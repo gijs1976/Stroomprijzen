@@ -5,11 +5,11 @@
   "rangeKm": 297,
   "charging": true,
   "plugged": true,
-  "powerKw": 1.0,
+  "powerKw": 2.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "chargeLimit": 80,
   "asleep": false,
-  "updatedAt": "2026-11-28T21:01:12+00:00"
+  "updatedAt": "2026-11-28T21:02:35+00:00"
 }
