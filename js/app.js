@@ -674,8 +674,11 @@ function renderTeslaStatus(data) {
       parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
     } else if (data.plugged) {
       parts.push("Aangesloten");
-    } else if (data.parked === false) {
-      parts.push("Rijden");
+    }
+    if (data.driving) {
+      parts.push(data.speedKmh ? `Rijden (${String(data.speedKmh).replace(".", ",")} km/u)` : "Rijden");
+    } else if (data.parked) {
+      parts.push("Geparkeerd");
     }
   }
   if (data.updatedAt) {

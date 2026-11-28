@@ -16,7 +16,11 @@ def build_status(data, display_name, vin):
     speed_mph = drive.get("speed")
     speed_kmh = round(speed_mph * MIJL_NAAR_KM, 1) if speed_mph else 0.0
     driving = bool(speed_mph)
-    range_miles = charge.get("est_battery_range")
+    range_miles = (
+        charge.get("est_battery_range")
+        or charge.get("battery_range")
+        or charge.get("ideal_battery_range")
+    )
     return {
         "vehicle": display_name or "Tesla",
         "vin": vin,
