@@ -10,7 +10,7 @@ import {
   niceScale,
   withSurcharge,
   zonedTimeToUtcMs,
-} from "./prices.js?v=20";
+} from "./prices.js?v=21";
 
 const API_URL = "https://api.energyzero.nl/v1/energyprices";
 const HOUR_MS = 3600000;
@@ -334,18 +334,30 @@ function renderChart() {
     scrollTimer = setTimeout(syncSelectedDay, 150);
   });
 
+  const selectBar = (bar) => {
+    const already = bar.classList.contains("selected");
+    bars.querySelectorAll(".bar.selected").forEach((item) => item.classList.remove("selected"));
+    if (!already) bar.classList.add("selected");
+  };
+
   let drag = null;
   scroller.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "touch" || event.button !== 0) return;
-    drag = { x: event.clientX, scroll: scroller.scrollLeft };
+    drag = { x: event.clientX, y: event.clientY, scroll: scroller.scrollLeft, moved: false };
     scroller.setPointerCapture(event.pointerId);
     scroller.classList.add("dragging");
   });
   scroller.addEventListener("pointermove", (event) => {
     if (!drag) return;
+    if (Math.abs(event.clientX - drag.x) > 5 || Math.abs(event.clientY - drag.y) > 5) drag.moved = true;
     scroller.scrollLeft = drag.scroll - (event.clientX - drag.x);
   });
-  const endDrag = () => {
+  const endDrag = (event) => {
+    if (drag && !drag.moved) {
+      const hit = document.elementFromPoint(event.clientX, event.clientY);
+      const bar = hit && hit.closest(".bar");
+      if (bar) selectBar(bar);
+    }
     drag = null;
     scroller.classList.remove("dragging");
   };
@@ -353,11 +365,9 @@ function renderChart() {
   scroller.addEventListener("pointercancel", endDrag);
 
   scroller.addEventListener("click", (event) => {
+    if (event.pointerType === "mouse") return;
     const bar = event.target.closest(".bar");
-    if (!bar) return;
-    const already = bar.classList.contains("selected");
-    bars.querySelectorAll(".bar.selected").forEach((item) => item.classList.remove("selected"));
-    if (!already) bar.classList.add("selected");
+    if (bar) selectBar(bar);
   });
 
   const targetDay = pendingScrollDay;
@@ -500,7 +510,7 @@ async function forceLeapPoll() {
         localStorage.removeItem(LEAP_PAT_KEY);
       } catch {}
       el.leapToken.hidden = false;
-      el.leapText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}. Voer een geldig token in.`;
+      el.leapText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}. Controleer of het token nog geldig is en de machtiging \u201cActions: read and write\u201d heeft.`;
       el.leapRefresh.disabled = false;
       leapPolling = false;
       return;
