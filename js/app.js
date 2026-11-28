@@ -22,6 +22,8 @@ const LEAP_PAT_KEY = "stroomprijzen.github-pat.v1";
 const LEAP_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor.yml/dispatches";
 const TESLA_STATUS_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-status.yml/dispatches";
 const TESLA_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-command.yml/dispatches";
+const LEAP_SLIM_KEY = "stroomprijzen.leap-slim.v1";
+const TESLA_SLIM_KEY = "stroomprijzen.tesla-slim.v1";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -68,6 +70,8 @@ const el = {
   leapPat: document.getElementById("leap-pat"),
   leapPatSave: document.getElementById("leap-pat-save"),
   leapTokenMsg: document.getElementById("leap-token-msg"),
+  leapSlim: document.getElementById("leap-slim"),
+  teslaSlim: document.getElementById("tesla-slim"),
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
   teslaDot: document.getElementById("tesla-dot"),
@@ -885,6 +889,26 @@ el.teslaDot.addEventListener("keydown", (event) => {
 });
 el.teslaStart.addEventListener("click", () => teslaCommand("charging-start"));
 el.teslaStop.addEventListener("click", () => teslaCommand("charging-stop"));
+
+function readBool(key) {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function bindSlimToggle(input, key) {
+  input.checked = readBool(key);
+  input.addEventListener("change", () => {
+    try {
+      localStorage.setItem(key, input.checked ? "1" : "0");
+    } catch {}
+  });
+}
+
+bindSlimToggle(el.leapSlim, LEAP_SLIM_KEY);
+bindSlimToggle(el.teslaSlim, TESLA_SLIM_KEY);
 
 loadLeapStatus();
 loadTeslaStatus();

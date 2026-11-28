@@ -559,6 +559,61 @@ h1 {
   display: none;
 }
 
+.slim-toggle {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.slim-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slim-track {
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+  background: #3a4a66;
+  position: relative;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.slim-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s;
+}
+
+.slim-toggle input:checked + .slim-track {
+  background: #4caf50;
+}
+
+.slim-toggle input:checked + .slim-track .slim-knob {
+  transform: translateX(16px);
+}
+
+.slim-toggle input:focus-visible + .slim-track {
+  outline: 1px solid var(--accent);
+}
+
+.slim-label {
+  white-space: nowrap;
+}
+
 .now-price-label {
   color: var(--text-dim);
   font-size: 0.85rem;

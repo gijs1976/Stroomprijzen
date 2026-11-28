@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=1">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="css/style.css?v=28">
+  <link rel="stylesheet" href="css/style.css?v=30">
 </head>
 <body>
   <main class="app">
@@ -24,6 +24,11 @@
     <section id="leap-status" class="leap-status" hidden>
       <span id="leap-dot" class="leap-dot" role="button" tabindex="0" aria-label="Leapmotor-status verversen" title="Status verversen"></span>
       <span id="leap-text" class="leap-text"></span>
+      <label class="slim-toggle" title="Slim laden">
+        <input id="leap-slim" type="checkbox">
+        <span class="slim-track"><span class="slim-knob"></span></span>
+        <span class="slim-label">Slim laden</span>
+      </label>
     </section>
 
     <section id="leap-token" class="leap-token" hidden>
@@ -38,6 +43,11 @@
     <section id="tesla-status" class="leap-status tesla-status" hidden>
       <span id="tesla-dot" class="leap-dot" role="button" tabindex="0" aria-label="Tesla-status verversen" title="Status verversen"></span>
       <span id="tesla-text" class="leap-text"></span>
+      <label class="slim-toggle" title="Slim laden">
+        <input id="tesla-slim" type="checkbox">
+        <span class="slim-track"><span class="slim-knob"></span></span>
+        <span class="slim-label">Slim laden</span>
+      </label>
     </section>
 
     <section id="tesla-actions" class="tesla-actions" hidden>
@@ -85,6 +95,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=29"></script>
+  <script type="module" src="js/app.js?v=30"></script>
 </body>
 </html>
