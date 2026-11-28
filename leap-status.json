@@ -5,8 +5,9 @@
   "charging": false,
   "plugged": false,
   "powerKw": 0.0,
+  "chargeLimit": 100,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
-  "updatedAt": "2026-11-28T21:38:43+00:00"
+  "updatedAt": "2026-11-28T21:44:26+00:00"
 }
