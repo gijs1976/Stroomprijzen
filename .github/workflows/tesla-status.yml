@@ -3,6 +3,10 @@ name: Tesla status
 on:
   workflow_dispatch:
 
+concurrency:
+  group: tesla-api
+  cancel-in-progress: false
+
 permissions:
   contents: write
   actions: write

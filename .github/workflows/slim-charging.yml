@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: slim-laden
+  group: tesla-api
   cancel-in-progress: false
 
 permissions:
