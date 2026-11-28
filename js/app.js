@@ -1302,7 +1302,9 @@ function bindSlimToggle(input, key, naam) {
       localStorage.setItem(key, input.checked ? "1" : "0");
     } catch {}
     slimCentraal.slim[naam] = input.checked;
-    schrijfSlimCentraal();
+    schrijfSlimCentraal().then(() => {
+      if (input.checked) dispatchWorkflow(SLIM_LADEN_URL);
+    });
     render();
   });
 }
@@ -1405,13 +1407,7 @@ function maybeAutoPollLeap() {
   forceLeapPoll();
 }
 
-function slimLadenBijOpen() {
-  if (!readLeapPat()) return;
-  dispatchWorkflow(SLIM_LADEN_URL);
-}
-
 loadLeapStatus().then(maybeAutoPollLeap);
 loadTeslaStatus().then(maybeAutoPollTesla);
 load();
 syncSlimCentraal();
-slimLadenBijOpen();
