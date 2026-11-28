@@ -100,7 +100,6 @@ const el = {
   leapDoelTijd: document.getElementById("leap-doel-tijd"),
   teslaDoelTijd: document.getElementById("tesla-doel-tijd"),
   blokConflict: document.getElementById("blok-conflict"),
-  blokSessies: document.getElementById("blok-sessies"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
@@ -1313,29 +1312,6 @@ function initDoel(nuEl, inputEl, key) {
 initDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY);
 initDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY);
 
-function updateBlokSessies() {
-  if (state.days.size === 0) {
-    el.blokSessies.hidden = true;
-    return;
-  }
-  const delen = [];
-  for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
-    if (!slimCentraal.slim[naam]) continue;
-    const info = laadBlokken[naam];
-    if (!info) continue;
-    if (info.nodigUur === 0) {
-      delen.push(`${label}: doel bereikt`);
-      continue;
-    }
-    if (info.nodigUur === null || info.uren.length === 0) continue;
-    const stukken = [info.duur === 1 ? "1 los uur" : `${info.duur} losse uren`];
-    if (info.eindTijd) stukken.push(`vóór ${info.eindTijd}`);
-    delen.push(`${label}: ${stukken.join(", ")}`);
-  }
-  el.blokSessies.textContent = delen.length ? `Laaduren — ${delen.join(" · ")}` : "";
-  el.blokSessies.hidden = delen.length === 0;
-}
-
 function updateBlokMelding() {
   el.blokConflict.innerHTML = "";
   let conflictAanwezig = false;
@@ -1367,7 +1343,6 @@ function updateBlokMelding() {
     el.blokConflict.appendChild(rij);
   }
   el.blokConflict.hidden = !conflictAanwezig;
-  updateBlokSessies();
 }
 
 function bindDoelTijd(input, naam, key) {

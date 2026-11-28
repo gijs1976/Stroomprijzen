@@ -755,13 +755,6 @@ h1 {
   color: #d99a5b;
 }
 
-.blok-sessies {
-  color: var(--text-dim);
-  font-size: 0.8rem;
-  padding: 0 16px;
-  margin: -8px 0 12px;
-}
-
 .bar.blok-leap .bar-fill {
   box-shadow: inset 0 -8px 0 #4fc3f7;
 }
