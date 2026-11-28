@@ -10,7 +10,7 @@ import {
   niceScale,
   withSurcharge,
   zonedTimeToUtcMs,
-} from "./prices.js?v=21";
+} from "./prices.js?v=22";
 
 const API_URL = "https://api.energyzero.nl/v1/energyprices";
 const HOUR_MS = 3600000;
@@ -65,6 +65,7 @@ const el = {
   leapToken: document.getElementById("leap-token"),
   leapPat: document.getElementById("leap-pat"),
   leapPatSave: document.getElementById("leap-pat-save"),
+  leapTokenMsg: document.getElementById("leap-token-msg"),
   summary: document.getElementById("summary"),
   chart: document.getElementById("chart"),
   empty: document.getElementById("empty"),
@@ -623,15 +624,64 @@ el.opslag.addEventListener("input", () => {
 
 el.refresh.addEventListener("click", load);
 el.leapRefresh.addEventListener("click", forceLeapPoll);
-el.leapPatSave.addEventListener("click", () => {
+
+async function saveLeapPat() {
   const value = el.leapPat.value.trim();
-  if (!value) return;
+  if (!value) {
+    el.leapTokenMsg.textContent = "Plak eerst een token.";
+    return;
+  }
+  el.leapPatSave.disabled = true;
+  el.leapTokenMsg.textContent = "Token controleren\u2026";
   try {
-    localStorage.setItem(LEAP_PAT_KEY, value);
-  } catch {}
-  el.leapPat.value = "";
-  el.leapToken.hidden = true;
-  forceLeapPoll();
+    const check = await fetch("https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows", {
+      headers: {
+        Authorization: `Bearer ${value}`,
+        Accept: "application/vnd.github+json",
+      },
+    });
+    if (check.status === 401) {
+      el.leapTokenMsg.textContent = "GitHub zegt 401: token ongeldig of verlopen. Genereer een nieuw token en plak het opnieuw.";
+      return;
+    }
+    if (check.status === 403) {
+      el.leapTokenMsg.textContent = "GitHub zegt 403: token heeft geen toegang. Zet bij het token Permissions: Actions = Read and write, en Repository access: Stroomprijzen.";
+      return;
+    }
+    if (check.status === 404) {
+      el.leapTokenMsg.textContent = "GitHub zegt 404: repository niet gevonden bij dit token. Zet Repository access op Stroomprijzen.";
+      return;
+    }
+    if (!check.ok) {
+      el.leapTokenMsg.textContent = `GitHub antwoordde ${check.status} bij het testen van het token.`;
+      return;
+    }
+    const data = await check.json();
+    const exists = (data.workflows ?? []).some((workflow) => workflow.name === "Leapmotor status");
+    if (!exists) {
+      el.leapTokenMsg.textContent = "Token werkt, maar de Leapmotor-workflow is niet gevonden in deze repo.";
+      return;
+    }
+    try {
+      localStorage.setItem(LEAP_PAT_KEY, value);
+    } catch {}
+    el.leapPat.value = "";
+    el.leapTokenMsg.textContent = "";
+    el.leapToken.hidden = true;
+    forceLeapPoll();
+  } catch (error) {
+    el.leapTokenMsg.textContent = `Token testen mislukt: ${error.message}`;
+  } finally {
+    el.leapPatSave.disabled = false;
+  }
+}
+
+el.leapPatSave.addEventListener("click", saveLeapPat);
+el.leapPat.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    saveLeapPat();
+  }
 });
 
 function readNumber(key, fallback) {

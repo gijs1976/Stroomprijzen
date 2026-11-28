@@ -505,6 +505,16 @@ h1 {
   margin-left: 0;
 }
 
+.leap-token-msg {
+  width: 100%;
+  font-size: 0.8rem;
+  color: #f0b4a8;
+}
+
+.leap-token-msg:empty {
+  display: none;
+}
+
 .now-price-label {
   color: var(--text-dim);
   font-size: 0.85rem;
