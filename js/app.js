@@ -72,6 +72,8 @@ const el = {
   leapTokenMsg: document.getElementById("leap-token-msg"),
   leapSlim: document.getElementById("leap-slim"),
   teslaSlim: document.getElementById("tesla-slim"),
+  leapCharge: document.getElementById("leap-charge"),
+  teslaCharge: document.getElementById("tesla-charge"),
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
   teslaDot: document.getElementById("tesla-dot"),
@@ -502,6 +504,10 @@ function renderLeapStatus(data) {
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
   el.leapText.textContent = parts.join(" \u00b7 ");
+  const leapOffline = data.soc === null || data.soc === undefined;
+  el.leapDot.classList.toggle("dot-red", leapOffline);
+  el.leapDot.classList.toggle("dot-orange", !leapOffline && !data.plugged && !data.charging);
+  el.leapCharge.classList.toggle("on", data.charging === true);
   el.leapStatus.hidden = false;
 }
 
@@ -695,6 +701,10 @@ function renderTeslaStatus(data) {
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;
   el.teslaText.textContent = parts.join(" \u00b7 ");
+  const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
+  el.teslaDot.classList.toggle("dot-red", teslaOffline);
+  el.teslaDot.classList.toggle("dot-orange", !teslaOffline && !data.charging && !data.plugged);
+  el.teslaCharge.classList.toggle("on", data.charging === true);
   el.teslaStatus.hidden = false;
   if (readLeapPat()) el.teslaActions.hidden = false;
   el.teslaStart.disabled = data.charging || data.asleep === true;

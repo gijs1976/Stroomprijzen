@@ -441,6 +441,26 @@ h1 {
   transition: box-shadow 0.15s;
 }
 
+.leap-dot.dot-red {
+  background: #e53935;
+}
+
+.leap-dot.dot-orange {
+  background: #ff9800;
+}
+
+.charge-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #3a4a66;
+  flex-shrink: 0;
+}
+
+.charge-indicator.on {
+  background: #4caf50;
+}
+
 .leap-dot:hover {
   box-shadow: 0 0 0 4px rgba(79, 195, 247, 0.25);
 }
@@ -614,10 +634,6 @@ h1 {
 
 .slim-toggle input:focus-visible + .slim-track {
   outline: 1px solid var(--accent);
-}
-
-.slim-label {
-  white-space: nowrap;
 }
 
 .now-price-label {
