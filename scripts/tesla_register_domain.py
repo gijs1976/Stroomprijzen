@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import sys
@@ -11,9 +12,17 @@ DOMAIN = "gijs1976.github.io"
 
 
 EXPECTED_PUBLIC_KEY = (
-    "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWwlY3/hArEfE8vgN5RYPy4E8xLUm"
-    "LgruhRL+nQuQempUI/fJvksrOZopH1vZk+NTu0FzWFXC1pxvNBpM8/5VHQ=="
+    "045b0958dff840ac47c4f2f80de5160fcb813cc4b5262e0aee8512fe9d0b"
+    "907a6a5423f7c9be4b2b399a291f5bd993e353bb41735855c2d69c6f341a4cf3fe551d"
 )
+
+
+def normalize_public_key(key):
+    key = key.strip()
+    if key.startswith("MFkw"):
+        der = base64.b64decode(key)
+        return der[-65:].hex()
+    return key.lower().replace(" ", "")
 
 
 def json_request(url, data=None, headers=None):
@@ -79,7 +88,7 @@ def main():
     if status != 200:
         print(f"Public key-controle mislukt: status {status}: {json.dumps(pubkey)[:500]}")
         return 1
-    key = pubkey.get("response", {}).get("public_key", "").replace("\n", "")
+    key = normalize_public_key(pubkey.get("response", {}).get("public_key", ""))
     print(f"Public key-controle: status {status}")
     print(f"Geregistreerde key begint met: {key[:60]}")
     if key != EXPECTED_PUBLIC_KEY:
