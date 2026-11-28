@@ -10,7 +10,7 @@ import {
   niceScale,
   withSurcharge,
   zonedTimeToUtcMs,
-} from "./prices.js?v=25";
+} from "./prices.js?v=26";
 
 const API_URL = "https://api.energyzero.nl/v1/energyprices";
 const HOUR_MS = 3600000;
@@ -464,7 +464,7 @@ function renderLeapStatus(data) {
   const parts = [];
   parts.push((data.vehicle || "Leapmotor").split(" \u00b7\u00b7\u00b7\u00b7")[0]);
   el.leapToken.hidden = true;
-  if (data.soc !== null && data.soc !== undefined) parts.push(`SOC ${Math.round(data.soc)}%`);
+  if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
   if (data.charging) {
     parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");

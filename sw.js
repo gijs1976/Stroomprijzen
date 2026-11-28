@@ -4,9 +4,9 @@ const ASSETS = [
   "./index.html",
   "./manifest.json",
   "./favicon.svg?v=1",
-  "./css/style.css?v=25",
-  "./js/app.js?v=25",
-  "./js/prices.js?v=25",
+  "./css/style.css?v=26",
+  "./js/app.js?v=26",
+  "./js/prices.js?v=26",
 ];
 
 self.addEventListener("install", (event) => {
