@@ -29,6 +29,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/leap-status.json")) return;
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;

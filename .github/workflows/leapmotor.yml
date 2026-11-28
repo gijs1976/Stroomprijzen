@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   leapmotor:
@@ -37,6 +38,7 @@ jobs:
         run: python scripts/leapmotor_status.py
 
       - name: Publiceer status
+        id: publiceer
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -44,6 +46,13 @@ jobs:
             git add leap-status.json
             git commit -m "Leapmotor status update"
             git push
+            echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
           else
             echo "Status ongewijzigd; niets te committen"
           fi
+
+      - name: Trigger Pages deploy
+        if: steps.publiceer.outputs.gewijzigd == 'ja'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Deploy naar GitHub Pages" --repo gijs1976/Stroomprijzen --ref main
