@@ -26,7 +26,7 @@ def build_status(data, display_name, vin):
         "vin": vin,
         "soc": charge.get("battery_level"),
         "rangeKm": round(range_miles * MIJL_NAAR_KM) if range_miles else None,
-        "charging": charging_state == "Charging",
+        "charging": charging_state in ("Charging", "Starting"),
         "plugged": charging_state != "Disconnected",
         "powerKw": float(charge.get("charger_power") or 0.0),
         "driving": driving,

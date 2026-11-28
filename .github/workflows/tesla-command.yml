@@ -51,4 +51,7 @@ jobs:
       - name: Status verversen
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
+        run: |
+          gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
+          sleep 90
+          gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
