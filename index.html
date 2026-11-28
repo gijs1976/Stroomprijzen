@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=1">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="css/style.css?v=24">
+  <link rel="stylesheet" href="css/style.css?v=25">
 </head>
 <body>
   <main class="app">
@@ -22,9 +22,8 @@
     <p id="error" class="error" hidden></p>
 
     <section id="leap-status" class="leap-status" hidden>
-      <span class="leap-dot"></span>
+      <span id="leap-dot" class="leap-dot" role="button" tabindex="0" aria-label="Leapmotor-status verversen" title="Status verversen"></span>
       <span id="leap-text" class="leap-text"></span>
-      <button id="leap-refresh" class="leap-refresh" type="button">Verversen</button>
     </section>
 
     <section id="leap-token" class="leap-token" hidden>
@@ -75,6 +74,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=24"></script>
+  <script type="module" src="js/app.js?v=25"></script>
 </body>
 </html>

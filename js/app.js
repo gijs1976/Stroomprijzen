@@ -10,7 +10,7 @@ import {
   niceScale,
   withSurcharge,
   zonedTimeToUtcMs,
-} from "./prices.js?v=24";
+} from "./prices.js?v=25";
 
 const API_URL = "https://api.energyzero.nl/v1/energyprices";
 const HOUR_MS = 3600000;
@@ -61,7 +61,7 @@ const el = {
   error: document.getElementById("error"),
   leapStatus: document.getElementById("leap-status"),
   leapText: document.getElementById("leap-text"),
-  leapRefresh: document.getElementById("leap-refresh"),
+  leapDot: document.getElementById("leap-dot"),
   leapToken: document.getElementById("leap-token"),
   leapPat: document.getElementById("leap-pat"),
   leapPatSave: document.getElementById("leap-pat-save"),
@@ -471,6 +471,11 @@ function renderLeapStatus(data) {
   } else if (data.plugged) {
     parts.push("Aangesloten");
   }
+  if (data.driving) {
+    parts.push(data.speedKmh ? `Rijden (${data.speedKmh} km/u)` : "Rijden");
+  } else if (data.parked) {
+    parts.push("Geparkeerd");
+  }
   if (data.updatedAt) {
     const time = new Intl.DateTimeFormat("nl-NL", {
       timeZone: TZ,
@@ -478,7 +483,7 @@ function renderLeapStatus(data) {
       minute: "2-digit",
       hourCycle: "h23",
     }).format(new Date(data.updatedAt));
-    parts.push(`bijgewerkt ${time}`);
+    parts.push(time);
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
   el.leapText.textContent = parts.join(" \u00b7 ");
@@ -493,7 +498,7 @@ async function forceLeapPoll() {
     return;
   }
   leapPolling = true;
-  el.leapRefresh.disabled = true;
+  el.leapDot.classList.add("polling");
   el.leapText.textContent = "Bezig met verversen \u2014 dit duurt ongeveer een minuut\u2026";
   const before = lastLeapUpdatedAt;
   try {
@@ -511,7 +516,7 @@ async function forceLeapPoll() {
       } catch {}
       el.leapToken.hidden = false;
       el.leapText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}. Controleer of het token nog geldig is en de machtiging \u201cActions: read and write\u201d heeft.`;
-      el.leapRefresh.disabled = false;
+      el.leapDot.classList.remove("polling");
       leapPolling = false;
       return;
     }
@@ -520,7 +525,7 @@ async function forceLeapPoll() {
     }
   } catch (error) {
     el.leapText.textContent = `Verversen mislukt: ${error.message}`;
-    el.leapRefresh.disabled = false;
+    el.leapDot.classList.remove("polling");
     leapPolling = false;
     return;
   }
@@ -534,7 +539,7 @@ async function forceLeapPoll() {
           clearInterval(timer);
           leapPolling = false;
           renderLeapStatus(data);
-          el.leapRefresh.disabled = false;
+          el.leapDot.classList.remove("polling");
           return;
         }
       }
@@ -543,7 +548,7 @@ async function forceLeapPoll() {
       clearInterval(timer);
       leapPolling = false;
       el.leapText.textContent = "Verversen duurde te lang; controleer de Actions-tab en probeer opnieuw";
-      el.leapRefresh.disabled = false;
+      el.leapDot.classList.remove("polling");
     }
   }, 10000);
 }
@@ -620,7 +625,13 @@ el.opslag.addEventListener("input", () => {
   render();
 });
 
-el.leapRefresh.addEventListener("click", forceLeapPoll);
+el.leapDot.addEventListener("click", forceLeapPoll);
+el.leapDot.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    forceLeapPoll();
+  }
+});
 
 async function saveLeapPat() {
   const value = el.leapPat.value.trim();

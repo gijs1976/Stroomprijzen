@@ -426,11 +426,34 @@ h1 {
 }
 
 .leap-dot {
-  width: 10px;
-  height: 10px;
+  width: 1em;
+  height: 1em;
   border-radius: 50%;
   background: #4caf50;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.leap-dot:hover {
+  box-shadow: 0 0 0 4px rgba(79, 195, 247, 0.25);
+}
+
+.leap-dot:focus-visible {
+  outline: 1px solid var(--accent);
+}
+
+.leap-dot.polling {
+  opacity: 0.4;
+  cursor: wait;
+  pointer-events: none;
+  animation: leap-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes leap-pulse {
+  50% {
+    opacity: 0.15;
+  }
 }
 
 .leap-text {

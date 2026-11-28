@@ -29,6 +29,8 @@ def main():
         status = client.get_vehicle_status(vehicle)
         battery = getattr(status, "battery", None)
         model = getattr(vehicle, "car_type", None) or "Leapmotor"
+        driving = getattr(status, "driving", None)
+        speed = getattr(driving, "speed", None) if driving else None
         payload = {
             "vehicle": model,
             "soc": getattr(battery, "soc", None),
@@ -36,6 +38,9 @@ def main():
             "charging": bool(getattr(status, "is_charging", False)),
             "plugged": bool(getattr(status, "is_plugged", False)),
             "powerKw": getattr(battery, "charging_power_kw", None),
+            "driving": bool(getattr(status, "is_driving", False)),
+            "parked": bool(getattr(status, "is_parked", False)),
+            "speedKmh": speed,
             "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
     finally:
