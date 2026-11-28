@@ -10,7 +10,7 @@ import {
   niceScale,
   withSurcharge,
   zonedTimeToUtcMs,
-} from "./prices.js?v=23";
+} from "./prices.js?v=24";
 
 const API_URL = "https://api.energyzero.nl/v1/energyprices";
 const HOUR_MS = 3600000;
@@ -70,7 +70,6 @@ const el = {
   chart: document.getElementById("chart"),
   empty: document.getElementById("empty"),
   updated: document.getElementById("updated"),
-  refresh: document.getElementById("refresh"),
 };
 
 function dayKeys() {
@@ -560,7 +559,6 @@ function renderUpdated() {
 
 async function load() {
   el.error.hidden = true;
-  el.refresh.disabled = true;
   try {
     const today = localDateKey(Date.now(), TZ);
     const from = new Date(zonedTimeToUtcMs(`${addDays(today, -1)}T00:00:00`, TZ));
@@ -579,11 +577,12 @@ async function load() {
     }
     const data = await response.json();
     state.days = groupByDay(data.Prices ?? [], TZ);
+    const firstLoad = state.selected === null;
     state.selected = state.selected ?? today;
     if (!state.days.has(today) && state.days.size > 0) {
       state.selected = dayKeys().at(-1);
     }
-    pendingScrollDay = state.selected;
+    if (firstLoad) pendingScrollDay = state.selected;
     renderDateNav();
     render();
     renderUpdated();
@@ -591,7 +590,6 @@ async function load() {
     el.error.textContent = `Ophalen van stroomprijzen mislukt: ${error.message}`;
     el.error.hidden = false;
   } finally {
-    el.refresh.disabled = false;
   }
 }
 
@@ -622,7 +620,6 @@ el.opslag.addEventListener("input", () => {
   render();
 });
 
-el.refresh.addEventListener("click", load);
 el.leapRefresh.addEventListener("click", forceLeapPoll);
 
 async function saveLeapPat() {
@@ -701,6 +698,7 @@ el.opslag.value = state.opslag.toFixed(2);
 
 setInterval(renderNowPrice, 60000);
 setInterval(loadLeapStatus, 300000);
+setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js");

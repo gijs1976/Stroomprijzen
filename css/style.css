@@ -51,25 +51,6 @@ h1 {
   font-size: 0.95rem;
 }
 
-.refresh {
-  background: var(--surface-raised);
-  color: var(--text);
-  border: 1px solid #3a4a66;
-  border-radius: var(--radius);
-  padding: 10px 18px;
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.refresh:hover:not(:disabled) {
-  background: #2b3b56;
-}
-
-.refresh:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
 .date-nav {
   display: flex;
   align-items: center;
