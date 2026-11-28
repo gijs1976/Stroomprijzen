@@ -480,11 +480,10 @@ function renderLeapStatus(data) {
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
   if (data.charging) {
     parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
+  } else if (data.driving) {
+    parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
   } else if (data.plugged) {
     parts.push("Aangesloten");
-  }
-  if (data.driving) {
-    parts.push(data.speedKmh ? `Rijden (${data.speedKmh} km/u)` : "Rijden");
   } else if (data.parked) {
     parts.push("Geparkeerd");
   }
@@ -668,15 +667,16 @@ function renderTeslaStatus(data) {
   if (data.asleep) {
     parts.push("Slaapt");
   } else {
-    if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
-    if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
+    if (data.soc !== null && data.soc !== undefined) {
+      parts.push(`${Math.round(data.soc)}%`);
+      parts.push(`${Math.round(data.soc * 3.4)} km`);
+    }
     if (data.charging) {
       parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
+    } else if (data.driving) {
+      parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
     } else if (data.plugged) {
       parts.push("Aangesloten");
-    }
-    if (data.driving) {
-      parts.push(data.speedKmh ? `Rijden (${String(data.speedKmh).replace(".", ",")} km/u)` : "Rijden");
     } else if (data.parked) {
       parts.push("Geparkeerd");
     }
