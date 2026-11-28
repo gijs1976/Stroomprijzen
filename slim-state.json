@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": true,
+    "leap": false,
     "tesla": false
   },
   "blokUur": 4,
