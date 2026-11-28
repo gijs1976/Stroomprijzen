@@ -1,7 +1,7 @@
 {
   "vehicle": "Max",
   "vin": "5YJSA3H19EFP29949",
-  "soc": 70,
+  "soc": 71,
   "rangeKm": 299,
   "charging": true,
   "plugged": true,
@@ -11,5 +11,5 @@
   "speedKmh": 0.0,
   "chargeLimit": 80,
   "asleep": false,
-  "updatedAt": "2026-11-28T21:29:17+00:00"
+  "updatedAt": "2026-11-28T21:30:17+00:00"
 }
