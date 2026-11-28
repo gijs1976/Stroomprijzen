@@ -329,7 +329,8 @@ function renderChart() {
   let totalSlots = 0;
   for (const key of keys) {
     for (const point of state.days.get(key)) {
-      maxPrice = Math.max(maxPrice, point.price);
+      const allIn = point.price + state.ebt + state.opslag;
+      maxPrice = Math.max(maxPrice, allIn);
       minPrice = Math.min(minPrice, point.price);
       totalSlots += 1;
     }
