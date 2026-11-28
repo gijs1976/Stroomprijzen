@@ -1306,6 +1306,8 @@ function bindSlimToggle(input, key, naam) {
       if (input.checked) dispatchWorkflow(SLIM_LADEN_URL);
     });
     render();
+    if (lastLeapData) renderLeapStatus(lastLeapData);
+    if (lastTeslaData) renderTeslaStatus(lastTeslaData);
   });
 }
 
