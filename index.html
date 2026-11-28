@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=1">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="css/style.css?v=47">
+  <link rel="stylesheet" href="css/style.css?v=48">
 </head>
 <body>
   <main class="app">
@@ -83,11 +83,29 @@
 
     <p id="empty" class="empty" hidden></p>
 
+    <section class="doelen">
+      <p class="doelen-titel">Laaddoelen</p>
+      <div class="doel-rij">
+        <span class="doel-naam">C10</span>
+        <span id="leap-doel-nu" class="doel-nu"></span>
+        <input id="leap-doel-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Nieuwe laadlimiet C10">
+        <span class="doel-pct">%</span>
+        <button id="leap-doel-opslaan" class="doel-opslaan" type="button">Opslaan</button>
+      </div>
+      <div class="doel-rij">
+        <span class="doel-naam">Max</span>
+        <span id="tesla-doel-nu" class="doel-nu"></span>
+        <input id="tesla-doel-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Nieuwe laadlimiet Max">
+        <span class="doel-pct">%</span>
+        <button id="tesla-doel-opslaan" class="doel-opslaan" type="button">Opslaan</button>
+      </div>
+    </section>
+
     <footer class="footer">
       <span>Bron: EnergyZero · €/kWh inclusief btw</span>
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=47"></script>
+  <script type="module" src="js/app.js?v=48"></script>
 </body>
 </html>

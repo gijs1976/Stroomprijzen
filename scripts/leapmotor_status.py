@@ -27,6 +27,10 @@ def main():
             return 1
         vehicle = vehicles[0]
         status = client.get_vehicle_status(vehicle)
+        try:
+            schedule = client.get_charge_schedule(vehicle.vin)
+        except Exception:
+            schedule = None
         battery = getattr(status, "battery", None)
         model = getattr(vehicle, "car_type", None) or "Leapmotor"
         driving = getattr(status, "driving", None)
@@ -38,6 +42,7 @@ def main():
             "charging": bool(getattr(status, "is_charging", False)),
             "plugged": bool(getattr(status, "is_plugged", False)),
             "powerKw": getattr(battery, "charging_power_kw", None),
+            "chargeLimit": (schedule or {}).get("chargesoc"),
             "driving": bool(getattr(status, "is_driving", False)),
             "parked": bool(getattr(status, "is_parked", False)),
             "speedKmh": speed,

@@ -24,6 +24,9 @@ const TESLA_STATUS_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomp
 const TESLA_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-command.yml/dispatches";
 const LEAP_SLIM_KEY = "stroomprijzen.leap-slim.v1";
 const TESLA_SLIM_KEY = "stroomprijzen.tesla-slim.v1";
+const LEAP_DOEL_KEY = "stroomprijzen.leap-doel.v1";
+const TESLA_DOEL_KEY = "stroomprijzen.tesla-doel.v1";
+const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -73,6 +76,12 @@ const el = {
   leapSlim: document.getElementById("leap-slim"),
   teslaSlim: document.getElementById("tesla-slim"),
   leapCharge: document.getElementById("leap-charge"),
+  leapDoelNu: document.getElementById("leap-doel-nu"),
+  leapDoelInput: document.getElementById("leap-doel-input"),
+  leapDoelOpslaan: document.getElementById("leap-doel-opslaan"),
+  teslaDoelNu: document.getElementById("tesla-doel-nu"),
+  teslaDoelInput: document.getElementById("tesla-doel-input"),
+  teslaDoelOpslaan: document.getElementById("tesla-doel-opslaan"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
@@ -508,6 +517,9 @@ function renderLeapStatus(data) {
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && !data.plugged && !data.charging);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   el.leapCharge.classList.toggle("on", data.charging === true);
+  if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
+    setDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY, data.chargeLimit);
+  }
   el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
   el.leapStatus.hidden = false;
 }
@@ -712,6 +724,9 @@ function renderTeslaStatus(data) {
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
   el.teslaCharge.classList.toggle("on", teslaCharging);
+  if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
+    setDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY, data.chargeLimit);
+  }
   el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
   if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
   el.teslaStatus.hidden = false;
@@ -935,11 +950,72 @@ el.teslaText.addEventListener("click", () => {
   if (teslaAsleep) teslaCommand("wake");
 });
 
+el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan(el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_COMMAND_URL, LEAP_DOEL_KEY));
+el.teslaDoelOpslaan.addEventListener("click", () => doelOpslaan(el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_COMMAND_URL, TESLA_DOEL_KEY));
+
 function readBool(key) {
   try {
     return localStorage.getItem(key) === "1";
   } catch {
     return false;
+  }
+}
+
+function setDoel(nuEl, inputEl, key, waarde) {
+  nuEl.textContent = `nu ${waarde}%`;
+  nuEl.classList.remove("fout");
+  try {
+    localStorage.setItem(key, String(waarde));
+  } catch {}
+  if (document.activeElement !== inputEl) {
+    inputEl.value = waarde;
+    inputEl.placeholder = String(waarde);
+  }
+}
+
+function leesDoelInvoer(nuEl, inputEl) {
+  const waarde = Number(inputEl.value);
+  if (!inputEl.value || !Number.isFinite(waarde) || waarde < 50 || waarde > 100) {
+    nuEl.textContent = "vul 50-100 in";
+    nuEl.classList.add("fout");
+    setTimeout(() => {
+      nuEl.classList.remove("fout");
+      try {
+        const opgeslagen = localStorage.getItem(nuEl === el.leapDoelNu ? LEAP_DOEL_KEY : TESLA_DOEL_KEY);
+        nuEl.textContent = opgeslagen ? `nu ${opgeslagen}%` : "";
+      } catch {}
+    }, 3000);
+    return null;
+  }
+  return Math.round(waarde);
+}
+
+async function doelOpslaan(nuEl, inputEl, knopEl, url, key) {
+  const waarde = leesDoelInvoer(nuEl, inputEl);
+  if (waarde === null) return;
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  knopEl.disabled = true;
+  try {
+    const response = await dispatchWorkflow(url, { actie: "set-charging-limit", percentage: String(waarde) });
+    if (response && response.ok) {
+      setDoel(nuEl, inputEl, key, waarde);
+      setTimeout(() => {
+        loadLeapStatus();
+        loadTeslaStatus();
+      }, 60000);
+    } else {
+      nuEl.textContent = `versturen mislukt (${response ? response.status : "fout"})`;
+      nuEl.classList.add("fout");
+    }
+  } catch (error) {
+    nuEl.textContent = `versturen mislukt: ${error.message}`;
+    nuEl.classList.add("fout");
+  } finally {
+    knopEl.disabled = false;
   }
 }
 
@@ -961,6 +1037,20 @@ function bindSlimToggle(input, key) {
 
 bindSlimToggle(el.leapSlim, LEAP_SLIM_KEY);
 bindSlimToggle(el.teslaSlim, TESLA_SLIM_KEY);
+
+function initDoel(nuEl, inputEl, key) {
+  try {
+    const waarde = localStorage.getItem(key);
+    if (waarde) {
+      nuEl.textContent = `nu ${waarde}%`;
+      inputEl.value = waarde;
+      inputEl.placeholder = waarde;
+    }
+  } catch {}
+}
+
+initDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY);
+initDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY);
 
 const TESLA_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;
 const LEAP_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;

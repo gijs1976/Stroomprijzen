@@ -639,6 +639,83 @@ h1 {
   color: var(--accent);
 }
 
+.doelen {
+  background: var(--surface);
+  border: 1px solid #3a4a66;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.doelen-titel {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  margin-bottom: 8px;
+}
+
+.doel-rij {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.doel-naam {
+  width: 3.2em;
+  color: var(--text);
+}
+
+.doel-nu {
+  color: var(--text-dim);
+  min-width: 5.5em;
+}
+
+.doel-nu.fout {
+  color: #e53935;
+}
+
+.doel-input {
+  width: 3.6em;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid #3a4a66;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.doel-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.doel-pct {
+  color: var(--text-dim);
+}
+
+.doel-opslaan {
+  margin-left: auto;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid #3a4a66;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.doel-opslaan:hover {
+  border-color: var(--accent);
+}
+
+.doel-opslaan:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .footer {
   display: flex;
   justify-content: space-between;

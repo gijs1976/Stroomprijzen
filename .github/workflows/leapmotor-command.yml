@@ -1,0 +1,55 @@
+name: Leapmotor commando
+
+on:
+  workflow_dispatch:
+    inputs:
+      actie:
+        description: "Uit te voeren actie"
+        type: choice
+        required: true
+        options:
+          - charging-start
+          - charging-stop
+          - set-charging-limit
+      percentage:
+        description: "Laadlimiet in % (alleen bij set-charging-limit)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  commando:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installeer leapmotor-api
+        run: pip install leapmotor-api
+
+      - name: Certificaten ophalen
+        run: |
+          wget -q https://github.com/markoceri/leapmotor-certs/archive/refs/tags/v1.0.0.zip
+          unzip -q v1.0.0.zip
+          mkdir -p certs
+          cp leapmotor-certs-1.0.0/app_cert.pem leapmotor-certs-1.0.0/app_key.pem certs/
+
+      - name: Voer commando uit
+        env:
+          LEAPMOTOR_USERNAME: ${{ secrets.LEAPMOTOR_USERNAME }}
+          LEAPMOTOR_PASSWORD: ${{ secrets.LEAPMOTOR_PASSWORD }}
+          LEAPMOTOR_PIN: ${{ secrets.LEAPMOTOR_PIN }}
+          ACTIE: ${{ inputs.actie }}
+          PERCENTAGE: ${{ inputs.percentage }}
+        run: python scripts/leapmotor_command.py
+
+      - name: Status verversen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Leapmotor status" --repo gijs1976/Stroomprijzen --ref main

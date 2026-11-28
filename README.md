@@ -46,7 +46,8 @@ Tesla Fleet API. Eenmalige setup:
    secret `TESLA_REFRESH_TOKEN`.
 3. **Secrets**: `TESLA_CLIENT_ID`, `TESLA_CLIENT_SECRET`,
    `TESLA_REFRESH_TOKEN` en `TESLA_GH_PAT` (classic PAT met repo-scope, zodat
-   geroteerde refresh-tokens automatisch teruggezet worden in het secret).
+   geroteerde refresh-tokens automatisch teruggezet worden in het secret). Voor de Leapmotor-commando's is daarnaast `LEAPMOTOR_PIN` nodig
+   (het voertuig-PIN uit de Leapmotor-app; required voor remote-commando's).
 
 De workflow "Tesla status" haalt elke 30 minuten de laadstatus op en schrijft
 `tesla-status.json`; "Tesla commando" verstuurt `charging-start`,
