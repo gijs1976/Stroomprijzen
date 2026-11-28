@@ -643,7 +643,7 @@ h1 {
   background: var(--surface);
   border: 1px solid #3a4a66;
   border-radius: var(--radius);
-  padding: 12px 16px;
+  padding: 12px 16px 12px 8px;
   margin-bottom: 16px;
 }
 
@@ -668,12 +668,12 @@ h1 {
 }
 
 .doel-nu {
-  color: var(--text-dim);
-  min-width: 5.5em;
+  color: #e53935;
+  font-size: 0.8rem;
 }
 
-.doel-nu.fout {
-  color: #e53935;
+.doel-nu:empty {
+  display: none;
 }
 
 .doel-invoer {

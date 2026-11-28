@@ -1136,7 +1136,7 @@ function readBool(key) {
 }
 
 function setDoel(nuEl, inputEl, key, waarde) {
-  nuEl.textContent = `nu ${waarde}%`;
+  nuEl.textContent = "";
   nuEl.classList.remove("fout");
   try {
     localStorage.setItem(key, String(waarde));
@@ -1154,10 +1154,7 @@ function leesDoelInvoer(nuEl, inputEl) {
     nuEl.classList.add("fout");
     setTimeout(() => {
       nuEl.classList.remove("fout");
-      try {
-        const opgeslagen = localStorage.getItem(nuEl === el.leapDoelNu ? LEAP_DOEL_KEY : TESLA_DOEL_KEY);
-        nuEl.textContent = opgeslagen ? `nu ${opgeslagen}%` : "";
-      } catch {}
+      nuEl.textContent = "";
     }, 3000);
     return null;
   }
@@ -1177,6 +1174,10 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key) {
     const response = await dispatchWorkflow(url, { actie: "set-charging-limit", percentage: String(waarde) });
     if (response && response.ok) {
       setDoel(nuEl, inputEl, key, waarde);
+      knopEl.textContent = "Opgeslagen ✓";
+      setTimeout(() => {
+        knopEl.textContent = "Opslaan";
+      }, 3000);
       setTimeout(() => {
         loadLeapStatus();
         loadTeslaStatus();
