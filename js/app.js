@@ -1296,6 +1296,7 @@ function bindSlimToggle(input, key, naam) {
     } catch {}
     slimCentraal.slim[naam] = input.checked;
     schrijfSlimCentraal();
+    render();
   });
 }
 
