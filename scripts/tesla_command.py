@@ -6,7 +6,9 @@ import urllib.error
 import urllib.request
 
 FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
-WAKE_WAIT = 20
+WAKE_TIMEOUT = 120
+WAKE_POLL = 10
+WAKE_REASONS = ("could_not_wake_buses", "vehicle_unavailable", "vehicle_offline", "unavailable")
 
 COMMANDS = {
     "charging-start": ("command/charge_start", None),
@@ -43,12 +45,27 @@ def send_command(token, vehicle_id, endpoint, body):
     return json_request(url, data, headers, method="POST")
 
 
-def looks_asleep(status, result):
+def needs_wake(status, result):
     if status in (408, 423, 504):
         return True
     response = result.get("response") or {}
     reason = str(response.get("reason", "")).lower()
-    return status == 200 and response.get("result") is False and "unavailable" in reason
+    return status == 200 and response.get("result") is False and any(w in reason for w in WAKE_REASONS)
+
+
+def wake_and_wait(token, vehicle_id):
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    json_request(
+        f"{FLEET_BASE}/api/1/vehicles/{vehicle_id}/wake_up", b"{}", headers, method="POST"
+    )
+    deadline = time.time() + WAKE_TIMEOUT
+    while time.time() < deadline:
+        time.sleep(WAKE_POLL)
+        status, data = json_request(f"{FLEET_BASE}/api/1/vehicles/{vehicle_id}", headers=headers)
+        state = str((data.get("response") or {}).get("state", "")).lower()
+        if state == "online":
+            return True
+    return False
 
 
 def main():
@@ -72,13 +89,11 @@ def main():
         body = {body_field: int(percentage)}
 
     status, result = send_command(token, vehicle_id, endpoint, body)
-    if looks_asleep(status, result):
-        print("Auto slaapt; wordt gewekt en het commando wordt herhaald…")
-        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-        json_request(
-            f"{FLEET_BASE}/api/1/vehicles/{vehicle_id}/wake_up", b"{}", headers, method="POST"
-        )
-        time.sleep(WAKE_WAIT)
+    if needs_wake(status, result):
+        print("Auto slaapt; wordt gewekt en gewacht tot hij online is…")
+        if not wake_and_wait(token, vehicle_id):
+            print("Auto kwam niet binnen 2 minuten online")
+            return 1
         status, result = send_command(token, vehicle_id, endpoint, body)
 
     response = result.get("response") or {}
