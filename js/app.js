@@ -911,6 +911,7 @@ bindSlimToggle(el.leapSlim, LEAP_SLIM_KEY);
 bindSlimToggle(el.teslaSlim, TESLA_SLIM_KEY);
 
 const TESLA_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;
+const LEAP_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;
 
 function maybeAutoPollTesla() {
   if (!readLeapPat()) return;
@@ -918,6 +919,12 @@ function maybeAutoPollTesla() {
   forceTeslaPoll();
 }
 
-loadLeapStatus();
+function maybeAutoPollLeap() {
+  if (!readLeapPat()) return;
+  if (lastLeapUpdatedAt && Date.now() - new Date(lastLeapUpdatedAt).getTime() < LEAP_AUTO_POLL_MAX_AGE) return;
+  forceLeapPoll();
+}
+
+loadLeapStatus().then(maybeAutoPollLeap);
 loadTeslaStatus().then(maybeAutoPollTesla);
 load();
