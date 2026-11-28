@@ -504,6 +504,10 @@ h1 {
   text-overflow: ellipsis;
 }
 
+.leap-text.wakeable {
+  cursor: pointer;
+}
+
 .leap-refresh {
   margin-left: auto;
   background: var(--surface-raised);

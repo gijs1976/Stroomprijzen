@@ -76,6 +76,13 @@ def main():
         return 1
 
     actie = os.environ.get("ACTIE", "")
+    if actie == "wake":
+        print("Auto wordt gewekt…")
+        if not wake_and_wait(token, vehicle_id):
+            print("Auto kwam niet binnen 2 minuten online")
+            return 1
+        print("Auto is online")
+        return 0
     if actie not in COMMANDS:
         print(f"Onbekende actie: {actie}")
         return 1

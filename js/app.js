@@ -450,6 +450,7 @@ let leapPolling = false;
 let lastTeslaUpdatedAt = null;
 let teslaPolling = false;
 let teslaCharging = false;
+let teslaAsleep = false;
 let teslaBusy = false;
 
 function readLeapPat() {
@@ -707,6 +708,9 @@ function renderTeslaStatus(data) {
   el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && !data.charging && !data.plugged);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
   teslaCharging = data.charging === true;
+  teslaAsleep = data.asleep === true;
+  el.teslaText.classList.toggle("wakeable", teslaAsleep);
+  el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
   el.teslaCharge.classList.toggle("on", teslaCharging);
   el.teslaCharge.hidden = !(data.plugged || teslaCharging);
   if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
@@ -791,7 +795,9 @@ async function teslaCommand(actie) {
   try {
     const response = await dispatchWorkflow(TESLA_COMMAND_URL, { actie });
     if (response && response.ok) {
-      if (actie === "charging-start") {
+      if (actie === "wake") {
+        el.teslaText.textContent = "Wordt gewekt\u2026";
+      } else if (actie === "charging-start") {
         teslaCharging = true;
         el.teslaText.textContent = "Laden wordt gestart…";
         el.teslaCharge.classList.add("on");
@@ -906,12 +912,21 @@ function teslaToggleCharge() {
   return teslaCommand(teslaCharging ? "charging-stop" : "charging-start");
 }
 
-el.teslaCharge.addEventListener("click", teslaToggleCharge);
+function teslaTapTile() {
+  if (teslaAsleep) return teslaCommand("wake");
+  return teslaToggleCharge();
+}
+
+el.teslaCharge.addEventListener("click", teslaTapTile);
 el.teslaCharge.addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
-    teslaToggleCharge();
+    teslaTapTile();
   }
+});
+
+el.teslaText.addEventListener("click", () => {
+  if (teslaAsleep) teslaCommand("wake");
 });
 
 function readBool(key) {

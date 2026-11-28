@@ -11,6 +11,7 @@ on:
           - charging-start
           - charging-stop
           - set-charging-limit
+          - wake
       percentage:
         description: "Laadlimiet in % (alleen bij set-charging-limit)"
         required: false
