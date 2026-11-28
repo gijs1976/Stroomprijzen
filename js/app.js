@@ -983,7 +983,6 @@ function watchLeapStatus(before, verwachting) {
 }
 
 async function leapCommand(actie) {
-  if (leapPolling && leapWatchTimer) return;
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
