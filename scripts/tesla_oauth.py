@@ -6,7 +6,7 @@ import secrets
 import sys
 import urllib.error
 import urllib.request
-from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 AUTH_URL = "https://auth.tesla.com/oauth2/v3/authorize"
 TOKEN_URL = "https://auth.tesla.com/oauth2/v3/token"
@@ -41,18 +41,17 @@ def main():
     )
     state = secrets.token_urlsafe(24)
 
-    authorize = AUTH_URL + "?" + urlencode(
-        {
-            "client_id": client_id,
-            "redirect_uri": REDIRECT_URI,
-            "response_type": "code",
-            "scope": SCOPES,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-            "state": state,
-            "audience": AUDIENCE,
-        }
-    )
+    parameters = {
+        "client_id": quote(client_id, safe=""),
+        "redirect_uri": quote(REDIRECT_URI, safe=":/"),
+        "response_type": "code",
+        "scope": quote(SCOPES, safe=""),
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+        "state": quote(state, safe=""),
+        "audience": quote(AUDIENCE, safe=":/"),
+    }
+    authorize = AUTH_URL + "?" + "&".join(f"{k}={v}" for k, v in parameters.items())
     print("Open deze URL in de browser en log in met je Tesla-account:")
     print()
     print(authorize)
