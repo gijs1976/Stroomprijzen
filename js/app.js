@@ -753,12 +753,8 @@ function watchTeslaStatus(before, verwachting) {
             before = data.updatedAt;
             return;
           }
-          clearInterval(teslaWatchTimer);
-          teslaWatchTimer = null;
-          teslaPolling = false;
+          before = data.updatedAt;
           renderTeslaStatus(data);
-          el.teslaDot.classList.remove("polling");
-          return;
         }
       }
       if (Date.now() > deadline) {
