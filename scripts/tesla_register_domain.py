@@ -58,7 +58,7 @@ def main():
     }
 
     status, result = json_request(
-        f"{BASE_URL}/api/1/partner_accounts/register",
+        f"{BASE_URL}/api/1/partner_accounts",
         data=json.dumps({"domain": DOMAIN}).encode(),
         headers=headers,
     )
