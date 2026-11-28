@@ -43,6 +43,8 @@ def main():
                 "grant_type": "client_credentials",
                 "client_id": client_id,
                 "client_secret": client_secret,
+                "audience": BASE_URL,
+                "scope": "openid vehicle_device_data vehicle_cmds vehicle_charging_cmds",
             }
         ).encode(),
         headers={"Content-Type": "application/x-www-form-urlencoded"},
