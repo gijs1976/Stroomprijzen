@@ -46,8 +46,14 @@ jobs:
         with:
           go-version: "stable"
 
-      - name: Installeer tesla-control
-        run: go install github.com/teslamotors/vehicle-command/cmd/tesla-control@latest
+      - uses: actions/checkout@v4
+        with:
+          repository: teslamotors/vehicle-command
+          path: vehicle-command
+
+      - name: Bouw tesla-control
+        run: go build -o /usr/local/bin/tesla-control ./cmd/tesla-control
+        working-directory: vehicle-command
 
       - name: Sleutel wegschrijven
         env:
