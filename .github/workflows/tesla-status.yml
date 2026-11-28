@@ -1,0 +1,52 @@
+name: Tesla status
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  tesla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installeer pynacl
+        run: pip install pynacl
+
+      - name: Haal Tesla-status op
+        env:
+          TESLA_CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+          TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
+          TESLA_VIN: ${{ secrets.TESLA_VIN }}
+          TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
+        run: python scripts/tesla_status.py
+
+      - name: Publiceer status
+        id: publiceer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain tesla-status.json)" ]; then
+            git add tesla-status.json
+            git commit -m "Tesla status update"
+            git push
+            echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
+          else
+            echo "Status ongewijzigd; niets te committen"
+          fi
+
+      - name: Trigger Pages deploy
+        if: steps.publiceer.outputs.gewijzigd == 'ja'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Deploy naar GitHub Pages" --repo gijs1976/Stroomprijzen --ref main

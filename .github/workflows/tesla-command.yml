@@ -1,0 +1,88 @@
+name: Tesla commando
+
+on:
+  workflow_dispatch:
+    inputs:
+      actie:
+        description: "Uit te voeren actie"
+        type: choice
+        required: true
+        options:
+          - charging-start
+          - charging-stop
+          - set-charging-limit
+      percentage:
+        description: "Laadlimiet in % (alleen bij set-charging-limit)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  commando:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installeer pynacl
+        run: pip install pynacl
+
+      - name: Access-token ophalen
+        env:
+          TESLA_CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+          TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
+          TESLA_VIN: ${{ secrets.TESLA_VIN }}
+          TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
+        run: python scripts/tesla_token.py
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - name: Installeer tesla-control
+        run: go install github.com/teslamotors/vehicle-command/cmd/tesla-control@latest
+
+      - name: Sleutel wegschrijven
+        env:
+          TESLA_PRIVATE_KEY: ${{ secrets.TESLA_PRIVATE_KEY }}
+        run: printf '%s\n' "$TESLA_PRIVATE_KEY" > tesla_key.pem
+
+      - name: Voer commando uit
+        env:
+          ACTIE: ${{ inputs.actie }}
+          PERCENTAGE: ${{ inputs.percentage }}
+          TESLA_KEY_FILE: tesla_key.pem
+          TESLA_TOKEN_FILE: tesla-token.txt
+        run: |
+          export TESLA_VIN="$(cat tesla-vin.txt)"
+          case "$ACTIE" in
+            charging-start)
+              tesla-control charging-start
+              ;;
+            charging-stop)
+              tesla-control charging-stop
+              ;;
+            set-charging-limit)
+              if [ -z "$PERCENTAGE" ]; then
+                echo "Percentage ontbreekt voor set-charging-limit"
+                exit 1
+              fi
+              tesla-control set-charging-limit "$PERCENTAGE"
+              ;;
+            *)
+              echo "Onbekende actie: $ACTIE"
+              exit 1
+              ;;
+          esac
+
+      - name: Status verversen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main

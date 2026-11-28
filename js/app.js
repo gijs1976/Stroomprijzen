@@ -20,6 +20,8 @@ const EBT_KEY = "stroomprijzen.energiebelasting.v3";
 const OPSLAG_KEY = "stroomprijzen.opslag.v3";
 const LEAP_PAT_KEY = "stroomprijzen.github-pat.v1";
 const LEAP_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor.yml/dispatches";
+const TESLA_STATUS_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-status.yml/dispatches";
+const TESLA_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-command.yml/dispatches";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -66,6 +68,13 @@ const el = {
   leapPat: document.getElementById("leap-pat"),
   leapPatSave: document.getElementById("leap-pat-save"),
   leapTokenMsg: document.getElementById("leap-token-msg"),
+  teslaStatus: document.getElementById("tesla-status"),
+  teslaText: document.getElementById("tesla-text"),
+  teslaDot: document.getElementById("tesla-dot"),
+  teslaActions: document.getElementById("tesla-actions"),
+  teslaStart: document.getElementById("tesla-charge-start"),
+  teslaStop: document.getElementById("tesla-charge-stop"),
+  teslaMsg: document.getElementById("tesla-msg"),
   summary: document.getElementById("summary"),
   chart: document.getElementById("chart"),
   empty: document.getElementById("empty"),
@@ -436,6 +445,9 @@ function render() {
 
 let lastLeapUpdatedAt = null;
 let leapPolling = false;
+let lastTeslaUpdatedAt = null;
+let teslaPolling = false;
+let teslaBusy = false;
 
 function readLeapPat() {
   try {
@@ -633,6 +645,151 @@ el.leapDot.addEventListener("keydown", (event) => {
   }
 });
 
+async function dispatchWorkflow(url, inputs) {
+  const token = readLeapPat();
+  if (!token) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return null;
+  }
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+    },
+    body: JSON.stringify({ ref: "main", ...(inputs ? { inputs } : {}) }),
+  });
+  return response;
+}
+
+function renderTeslaStatus(data) {
+  const parts = [data.vehicle || "Tesla"];
+  if (data.asleep) {
+    parts.push("Slaapt");
+  } else {
+    if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
+    if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
+    if (data.charging) {
+      parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
+    } else if (data.plugged) {
+      parts.push("Aangesloten");
+    } else if (data.parked === false) {
+      parts.push("Rijden");
+    }
+  }
+  if (data.updatedAt) {
+    const time = new Intl.DateTimeFormat("nl-NL", {
+      timeZone: TZ,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(data.updatedAt));
+    parts.push(time);
+  }
+  lastTeslaUpdatedAt = data.updatedAt ?? null;
+  el.teslaText.textContent = parts.join(" \u00b7 ");
+  el.teslaStatus.hidden = false;
+  if (readLeapPat()) el.teslaActions.hidden = false;
+  el.teslaStart.disabled = data.charging || data.asleep === true;
+  el.teslaStop.disabled = !data.charging;
+}
+
+async function loadTeslaStatus() {
+  try {
+    const response = await fetch("tesla-status.json", { cache: "no-store" });
+    if (!response.ok) {
+      el.teslaStatus.hidden = true;
+      el.teslaActions.hidden = true;
+      return;
+    }
+    const data = await response.json();
+    renderTeslaStatus(data);
+  } catch {
+    el.teslaStatus.hidden = true;
+    el.teslaActions.hidden = true;
+  }
+}
+
+async function forceTeslaPoll() {
+  if (teslaPolling) return;
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  teslaPolling = true;
+  el.teslaDot.classList.add("polling");
+  el.teslaText.textContent = "Bezig met verversen \u2014 dit duurt ongeveer een minuut\u2026";
+  const before = lastTeslaUpdatedAt;
+  try {
+    const response = await dispatchWorkflow(TESLA_STATUS_DISPATCH_URL);
+    if (response && !response.ok && response.status !== 204) {
+      el.teslaText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}.`;
+      el.teslaDot.classList.remove("polling");
+      teslaPolling = false;
+      return;
+    }
+  } catch (error) {
+    el.teslaText.textContent = `Verversen mislukt: ${error.message}`;
+    el.teslaDot.classList.remove("polling");
+    teslaPolling = false;
+    return;
+  }
+  const deadline = Date.now() + 180000;
+  const timer = setInterval(async () => {
+    try {
+      const response = await fetch("tesla-status.json", { cache: "no-store" });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.updatedAt && data.updatedAt !== before) {
+          clearInterval(timer);
+          teslaPolling = false;
+          renderTeslaStatus(data);
+          el.teslaDot.classList.remove("polling");
+          return;
+        }
+      }
+      if (Date.now() > deadline) {
+        clearInterval(timer);
+        teslaPolling = false;
+        el.teslaText.textContent = "Verversen duurde te lang; probeer het zo nog eens.";
+        el.teslaDot.classList.remove("polling");
+      }
+    } catch {}
+  }, 15000);
+}
+
+async function teslaCommand(actie) {
+  if (teslaBusy) return;
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  teslaBusy = true;
+  el.teslaMsg.textContent = "Commando wordt naar de auto gestuurd\u2026";
+  el.teslaStart.disabled = true;
+  el.teslaStop.disabled = true;
+  try {
+    const response = await dispatchWorkflow(TESLA_COMMAND_URL, { actie });
+    if (response && response.status === 204) {
+      el.teslaMsg.textContent = "Commando verstuurd; status wordt zo bijgewerkt.";
+      setTimeout(forceTeslaPoll, 20000);
+    } else {
+      el.teslaMsg.textContent = `Commando mislukt: GitHub antwoordde ${response ? response.status : "een fout"}.`;
+    }
+  } catch (error) {
+    el.teslaMsg.textContent = `Commando mislukt: ${error.message}`;
+  } finally {
+    teslaBusy = false;
+    setTimeout(async () => {
+      await loadTeslaStatus();
+      el.teslaMsg.textContent = "";
+    }, 45000);
+  }
+}
+
 async function saveLeapPat() {
   const value = el.leapPat.value.trim();
   if (!value) {
@@ -709,11 +866,23 @@ el.opslag.value = state.opslag.toFixed(2);
 
 setInterval(renderNowPrice, 60000);
 setInterval(loadLeapStatus, 300000);
+setInterval(loadTeslaStatus, 300000);
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js");
 }
 
+el.teslaDot.addEventListener("click", forceTeslaPoll);
+el.teslaDot.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    forceTeslaPoll();
+  }
+});
+el.teslaStart.addEventListener("click", () => teslaCommand("charging-start"));
+el.teslaStop.addEventListener("click", () => teslaCommand("charging-stop"));
+
 loadLeapStatus();
+loadTeslaStatus();
 load();

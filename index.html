@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=1">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="css/style.css?v=26">
+  <link rel="stylesheet" href="css/style.css?v=27">
 </head>
 <body>
   <main class="app">
@@ -33,6 +33,17 @@
       </div>
       <button id="leap-pat-save" class="leap-refresh" type="button">Opslaan</button>
       <p id="leap-token-msg" class="leap-token-msg"></p>
+    </section>
+
+    <section id="tesla-status" class="leap-status tesla-status" hidden>
+      <span id="tesla-dot" class="leap-dot" role="button" tabindex="0" aria-label="Tesla-status verversen" title="Status verversen"></span>
+      <span id="tesla-text" class="leap-text"></span>
+    </section>
+
+    <section id="tesla-actions" class="tesla-actions" hidden>
+      <button id="tesla-charge-start" class="tesla-btn" type="button">Laden starten</button>
+      <button id="tesla-charge-stop" class="tesla-btn" type="button">Laden stoppen</button>
+      <span id="tesla-msg" class="tesla-msg"></span>
     </section>
 
     <div class="block-control">
@@ -74,6 +85,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=26"></script>
+  <script type="module" src="js/app.js?v=27"></script>
 </body>
 </html>

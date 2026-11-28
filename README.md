@@ -32,6 +32,33 @@ blok (duur instelbaar) over vandaag en morgen.
 De app staat online via GitHub Pages:
 <https://gijs1976.github.io/Stroomprijzen/>.
 
+## Tesla-koppeling
+
+De statuskaart (soc, bereik, laadstatus) en de laadknoppen werken via de
+Tesla Fleet API. Eenmalige setup:
+
+1. **Domeinregistratie** (al gedaan): workflow "Tesla domeinregistratie";
+   de publieke sleutel staat op de profiel-site onder
+   `/.well-known/appspecific/com.tesla.3p.public-key.pem`.
+2. **Toestemming**: lokaal `scripts/tesla_oauth.py` draaien met
+   `TESLA_CLIENT_ID` en `TESLA_CLIENT_SECRET` in de omgeving; inloggen in de
+   browser en de callback-URL plakken. Het verkregen refresh-token zetten als
+   secret `TESLA_REFRESH_TOKEN`.
+3. **Secrets**: `TESLA_CLIENT_ID`, `TESLA_CLIENT_SECRET`,
+   `TESLA_REFRESH_TOKEN`, `TESLA_PRIVATE_KEY` (PEM van de private sleutel) en
+   `TESLA_GH_PAT` (classic PAT met repo-scope, zodat geroteerde
+   refresh-tokens automatisch teruggezet worden in het secret).
+4. **Sleutel koppelen aan de auto**: eenmalig in de Tesla-app openen:
+   <https://tesla.com/_ak/gijs1976.github.io>. Zonder deze stap worden
+   commando's geweigerd door de auto.
+
+De workflow "Tesla status" haalt elke 30 minuten de laadstatus op en schrijft
+`tesla-status.json`; "Tesla commando" verstuurt `charging-start`,
+`charging-stop` of `set-charging-limit` via `tesla-control` met de private
+sleutel. Zet bij het developer-app op developer.tesla.com de allowed origin
+`https://gijs1976.github.io` en de redirect URI
+`https://gijs1976.github.io/Stroomprijzen/`.
+
 ## Gebruik
 
 De app is een statische pagina zonder dependencies en build-stap. Omdat de

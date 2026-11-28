@@ -523,6 +523,46 @@ h1 {
   display: none;
 }
 
+.tesla-status {
+  border-color: #6b5a3a;
+}
+
+.tesla-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.tesla-btn {
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid #3a4a66;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.tesla-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.tesla-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tesla-msg {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.tesla-msg:empty {
+  display: none;
+}
+
 .now-price-label {
   color: var(--text-dim);
   font-size: 0.85rem;

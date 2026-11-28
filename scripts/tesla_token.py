@@ -1,0 +1,138 @@
+import base64
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from urllib.parse import urlencode
+
+TOKEN_URL = "https://auth.tesla.com/oauth2/v3/token"
+FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
+API_BASE = "https://api.github.com"
+REPO = "gijs1976/Stroomprijzen"
+SECRET_NAME = "TESLA_REFRESH_TOKEN"
+AUDIENCE = FLEET_BASE
+
+
+def json_request(url, data=None, headers=None, method=None):
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = resp.read().decode()
+            return resp.status, json.loads(body) if body else {}
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode())
+        except Exception:
+            return e.code, {}
+
+
+def rotate_refresh_secret(pat, new_refresh_token):
+    status, pk = json_request(
+        f"{API_BASE}/repos/{REPO}/actions/secrets/public-key",
+        headers={"Authorization": f"Bearer {pat}", "Accept": "application/vnd.github+json"},
+    )
+    if status != 200 or "key" not in pk:
+        print(f"Secret-roteren mislukt (public key ophalen): status {status}")
+        return False
+    import nacl.public
+    import nacl.encoding
+
+    sealed = nacl.public.SealedBox(nacl.public.PublicKey(pk["key"].encode(), nacl.encoding.Base64Encoder()))
+    encrypted = sealed.encrypt(new_refresh_token.encode())
+    status, _ = json_request(
+        f"{API_BASE}/repos/{REPO}/actions/secrets/{SECRET_NAME}",
+        data=json.dumps(
+            {
+                "encrypted_value": base64.b64encode(encrypted).decode(),
+                "key_id": pk["key_id"],
+            }
+        ).encode(),
+        headers={
+            "Authorization": f"Bearer {pat}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+        },
+        method="PUT",
+    )
+    if status not in (201, 204):
+        print(f"Secret-roteren mislukt: status {status}")
+        return False
+    print(f"Secret {SECRET_NAME} bijgewerkt met het nieuwe refresh-token")
+    return True
+
+
+def acquire():
+    client_id = os.environ.get("TESLA_CLIENT_ID")
+    client_secret = os.environ.get("TESLA_CLIENT_SECRET")
+    refresh_token = os.environ.get("TESLA_REFRESH_TOKEN")
+    if not client_id or not client_secret or not refresh_token:
+        print("Tesla-secrets ontbreken; overslaan")
+        return None
+
+    status, token = json_request(
+        TOKEN_URL,
+        urlencode(
+            {
+                "grant_type": "refresh_token",
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "refresh_token": refresh_token,
+            }
+        ).encode(),
+        {"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    if status != 200 or "access_token" not in token:
+        print(f"Token verversen mislukt: status {status}: {json.dumps(token)[:300]}")
+        return None
+
+    new_refresh = token.get("refresh_token")
+    if new_refresh and new_refresh != refresh_token:
+        pat = os.environ.get("TESLA_GH_PAT")
+        if pat:
+            if not rotate_refresh_secret(pat, new_refresh):
+                print("Waarschuwing: Tesla heeft het refresh-token geroteerd en het kon niet worden opgeslagen")
+        else:
+            print(
+                "Waarschuwing: Tesla heeft het refresh-token geroteerd; zet secret TESLA_GH_PAT "
+                f"(classic PAT met repo-scope) zodat {SECRET_NAME} automatisch wordt bijgewerkt"
+            )
+
+    access_token = token["access_token"]
+    vin = os.environ.get("TESLA_VIN", "")
+    headers = {"Authorization": f"Bearer {access_token}"}
+    status, vehicles = json_request(
+        f"{FLEET_BASE}/api/1/vehicles", headers={**headers, "Content-Type": "application/json"}
+    )
+    display_name = None
+    if status == 200 and vehicles.get("response"):
+        items = vehicles["response"]
+        chosen = items[0]
+        if vin:
+            for item in items:
+                if item.get("vin") == vin:
+                    chosen = item
+                    break
+        vin = chosen.get("vin", vin)
+        display_name = chosen.get("display_name")
+    else:
+        print(f"Voertuigen ophalen mislukt: status {status}: {json.dumps(vehicles)[:300]}")
+    return {"access_token": access_token, "vin": vin, "display_name": display_name}
+
+
+def main():
+    session = acquire()
+    if not session:
+        return 0
+    with open("tesla-token.txt", "w") as handle:
+        handle.write(session["access_token"])
+    with open("tesla-vin.txt", "w") as handle:
+        handle.write(session["vin"])
+    if session["display_name"]:
+        with open("tesla-name.txt", "w") as handle:
+            handle.write(session["display_name"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
