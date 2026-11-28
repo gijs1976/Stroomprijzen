@@ -218,6 +218,9 @@ function goedkopeUren(reeks, aantal) {
 }
 
 function blokVoorAuto(naam) {
+  if (!slimCentraal.slim?.[naam]) {
+    return { uren: [], duur: 0, nodigUur: benodigdeUur(naam), conflict: false, eindTijd: "" };
+  }
   const nu = Date.now();
   const reeks = prijsReeks();
   const eindTijd = slimCentraal.eindtijd?.[naam] || "";
