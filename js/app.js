@@ -67,7 +67,6 @@ const slimCentraal = {
 };
 
 const laadBlokken = { leap: null, tesla: null };
-let blokkenPerAuto = false;
 let lastLeapData = null;
 let lastTeslaData = null;
 const LEAP_SOC_KEY = "stroomprijzen.leap-soc.v1";
@@ -102,7 +101,6 @@ const el = {
   teslaDoelTijd: document.getElementById("tesla-doel-tijd"),
   blokConflict: document.getElementById("blok-conflict"),
   blokSessies: document.getElementById("blok-sessies"),
-  blokLegenda: document.getElementById("blok-legenda"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
@@ -316,7 +314,6 @@ function renderChart() {
   if (keys.length === 0) {
     laadBlokken.leap = null;
     laadBlokken.tesla = null;
-    blokkenPerAuto = false;
     updateBlokMelding();
     return;
   }
@@ -325,9 +322,6 @@ function renderChart() {
   const teslaBlokInfo = blokVoorAuto("tesla");
   laadBlokken.leap = leapBlokInfo;
   laadBlokken.tesla = teslaBlokInfo;
-  const leapSleutel = leapBlokInfo.uren.join(",");
-  const teslaSleutel = teslaBlokInfo.uren.join(",");
-  blokkenPerAuto = !(leapSleutel && leapSleutel === teslaSleutel);
   updateBlokMelding();
 
   let maxPrice = 0;
@@ -390,12 +384,8 @@ function renderChart() {
       bar.className = "bar";
       const leapIn = leapBlokInfo.uren.includes(point.start);
       const teslaIn = teslaBlokInfo.uren.includes(point.start);
-      if (leapIn && teslaIn) {
-        bar.classList.add("in-block");
-      } else {
-        if (leapIn) bar.classList.add("blok-leap");
-        if (teslaIn) bar.classList.add("blok-tesla");
-      }
+      if (leapIn) bar.classList.add("blok-leap");
+      if (teslaIn) bar.classList.add("blok-tesla");
       if (isCurrentHour(point, key)) bar.classList.add("now");
       bar.style.setProperty("--height", `${Math.min(100, Math.max(0, (adjusted / yMax) * 100))}%`);
       bar.style.setProperty("--hue", `${120 - ratio * 120}`);
@@ -1347,7 +1337,6 @@ function updateBlokSessies() {
 
 function updateBlokMelding() {
   el.blokConflict.innerHTML = "";
-  el.blokLegenda.innerHTML = "";
   let conflictAanwezig = false;
   for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
     const info = laadBlokken[naam];
@@ -1377,12 +1366,7 @@ function updateBlokMelding() {
     el.blokConflict.appendChild(rij);
   }
   el.blokConflict.hidden = !conflictAanwezig;
-  el.blokLegenda.hidden = !blokkenPerAuto;
   updateBlokSessies();
-  if (blokkenPerAuto) {
-    el.blokLegenda.innerHTML =
-      'Laadblok in grafiek: <span class="leg-leap">■ C10</span> · <span class="leg-tesla">■ Max</span>';
-  }
 }
 
 function bindDoelTijd(input, naam, key) {

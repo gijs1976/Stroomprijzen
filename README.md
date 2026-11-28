@@ -71,7 +71,7 @@ worden, wordt als terugval een vaste duur gebruikt:
   Tesla niet).
 - Onderweg, niet aangesloten of doel bereikt: niets gedaan.
 
-De gekozen uren staan in de grafiek gemarkeerd (streepje onder de staaf:
+De gekozen uren staan in de grafiek gemarkeerd (kleurrijk blokje onder de staaf:
 blauw = C10, geel = Max); de regel eronder noemt per auto het aantal uren.
 Is er een eindtijd ingesteld en past de benodigde laadtijd niet vóór die
 tijd, dan verschijnt de vraag of de **eindtijd** of de **laadtijd** voorgang
