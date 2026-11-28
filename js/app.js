@@ -1323,7 +1323,6 @@ function initDoel(nuEl, inputEl, key) {
   try {
     const waarde = localStorage.getItem(key);
     if (waarde) {
-      nuEl.textContent = `nu ${waarde}%`;
       inputEl.value = waarde;
       inputEl.placeholder = waarde;
     }
