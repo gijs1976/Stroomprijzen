@@ -29,7 +29,7 @@ const TESLA_DOEL_KEY = "stroomprijzen.tesla-doel.v1";
 const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
 const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
-const SLIM_STATE_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/contents/slim-state.json";
+const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
 const SLIM_BLOK_KEY = "stroomprijzen.blok-uur.v1";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
@@ -102,6 +102,7 @@ const el = {
   leapDoelTijd: document.getElementById("leap-doel-tijd"),
   teslaDoelTijd: document.getElementById("tesla-doel-tijd"),
   blokConflict: document.getElementById("blok-conflict"),
+  blokSessies: document.getElementById("blok-sessies"),
   blokLegenda: document.getElementById("blok-legenda"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaStatus: document.getElementById("tesla-status"),
@@ -1194,49 +1195,18 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key) {
   }
 }
 
-function base64VanTekst(tekst) {
-  const bytes = new TextEncoder().encode(tekst);
-  let binair = "";
-  for (const byte of bytes) binair += String.fromCharCode(byte);
-  return btoa(binair);
-}
-
 async function schrijfSlimCentraal() {
-  const token = readLeapPat();
-  if (!token) return;
-  const inhoud = `${JSON.stringify({ ...slimCentraal, updatedAt: new Date().toISOString() }, null, 2)}\n`;
-  for (let poging = 0; poging < 2; poging++) {
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-    };
-    let sha;
-    try {
-      const get = await fetch(SLIM_STATE_URL, { headers, cache: "no-store" });
-      if (get.ok) {
-        sha = (await get.json()).sha;
-      } else if (get.status !== 404) {
-        return;
-      }
-    } catch {
-      return;
-    }
-    const body = {
-      message: "Slim laden instellingen bijgewerkt",
-      content: base64VanTekst(inhoud),
-    };
-    if (sha) body.sha = sha;
-    try {
-      const put = await fetch(SLIM_STATE_URL, {
-        method: "PUT",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (put.ok) return;
-      if (put.status !== 409 && put.status !== 422) return;
-    } catch {
-      return;
-    }
+  const response = await dispatchWorkflow(SLIM_INSTELLINGEN_URL, {
+    slimLeap: slimCentraal.slim.leap ? "true" : "false",
+    slimTesla: slimCentraal.slim.tesla ? "true" : "false",
+    blokUur: String(slimCentraal.blokUur),
+    eindtijdLeap: slimCentraal.eindtijd.leap || "",
+    eindtijdTesla: slimCentraal.eindtijd.tesla || "",
+    prioLeap: slimCentraal.prioriteit.leap,
+    prioTesla: slimCentraal.prioriteit.tesla,
+  });
+  if (response && !response.ok) {
+    console.warn(`Slim-instellingen versturen mislukt: ${response.status}`);
   }
 }
 
@@ -1245,6 +1215,15 @@ async function syncSlimCentraal() {
     const response = await fetch("slim-state.json", { cache: "no-store" });
     if (!response.ok) return;
     const data = await response.json();
+    const centraalActief = typeof data.updatedAt === "string" && data.updatedAt !== "";
+    if (!centraalActief) {
+      if (slimCentraal.slim.leap || slimCentraal.slim.tesla
+        || slimCentraal.eindtijd.leap || slimCentraal.eindtijd.tesla
+        || slimCentraal.blokUur !== (data.blokUur ?? 4)) {
+        schrijfSlimCentraal();
+      }
+      return;
+    }
     if (typeof data.blokUur === "number" && data.blokUur >= 2 && data.blokUur <= 8) {
       slimCentraal.blokUur = data.blokUur;
       state.blockHours = data.blokUur;
@@ -1332,6 +1311,24 @@ function initDoel(nuEl, inputEl, key) {
 initDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY);
 initDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY);
 
+function updateBlokSessies() {
+  const delen = [];
+  for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
+    if (!slimCentraal.slim[naam]) continue;
+    const info = laadBlokken[naam];
+    if (!info || !info.blok) {
+      delen.push(`${label}: geen passend blok`);
+      continue;
+    }
+    const van = formatClock(info.blok.start);
+    const tot = formatClock(info.blok.start + info.uren * HOUR_MS);
+    const totTekst = info.eindTijd ? ` (voor ${info.eindTijd})` : "";
+    delen.push(`${label}: ${van}–${tot}${totTekst}`);
+  }
+  el.blokSessies.textContent = delen.length ? `Slim laden — ${delen.join(" · ")}` : "";
+  el.blokSessies.hidden = delen.length === 0;
+}
+
 function updateBlokMelding() {
   el.blokConflict.innerHTML = "";
   el.blokLegenda.innerHTML = "";
@@ -1361,6 +1358,7 @@ function updateBlokMelding() {
   }
   el.blokConflict.hidden = !conflictAanwezig;
   el.blokLegenda.hidden = !blokkenPerAuto;
+  updateBlokSessies();
   if (blokkenPerAuto) {
     el.blokLegenda.innerHTML =
       'Laadblok in grafiek: <span class="leg-leap">■ C10</span> · <span class="leg-tesla">■ Max</span>';

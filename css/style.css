@@ -768,6 +768,13 @@ h1 {
   color: #d99a5b;
 }
 
+.blok-sessies {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  padding: 0 16px;
+  margin: -8px 0 12px;
+}
+
 .blok-legenda {
   color: var(--text-dim);
   font-size: 0.75rem;

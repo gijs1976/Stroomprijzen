@@ -1,0 +1,87 @@
+name: Slim instellingen
+
+on:
+  workflow_dispatch:
+    inputs:
+      slimLeap:
+        description: "Slim laden C10 (true/false)"
+        required: true
+        default: "false"
+      slimTesla:
+        description: "Slim laden Max (true/false)"
+        required: true
+        default: "false"
+      blokUur:
+        description: "Blokduur in uren (2-8)"
+        required: true
+        default: "4"
+      eindtijdLeap:
+        description: "Eindtijd C10 (HH:MM of leeg)"
+        required: false
+        default: ""
+      eindtijdTesla:
+        description: "Eindtijd Max (HH:MM of leeg)"
+        required: false
+        default: ""
+      prioLeap:
+        description: "Leidend C10 (duur/soc)"
+        required: true
+        default: "soc"
+      prioTesla:
+        description: "Leidend Max (duur/soc)"
+        required: true
+        default: "soc"
+
+permissions:
+  contents: write
+
+jobs:
+  instellingen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instellingen wegschrijven
+        env:
+          SLIM_LEAP: ${{ inputs.slimLeap }}
+          SLIM_TESLA: ${{ inputs.slimTesla }}
+          BLOK_UUR: ${{ inputs.blokUur }}
+          EINDTIJD_LEAP: ${{ inputs.eindtijdLeap }}
+          EINDTIJD_TESLA: ${{ inputs.eindtijdTesla }}
+          PRIO_LEAP: ${{ inputs.prioLeap }}
+          PRIO_TESLA: ${{ inputs.prioTesla }}
+        run: python scripts/slim_instellingen.py
+
+      - name: Publiceer instellingen
+        id: publiceer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain slim-state.json)" ]; then
+            echo "Instellingen ongewijzigd; niets te committen"
+            exit 0
+          fi
+          cp slim-state.json /tmp/slim-state.json
+          for poging in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/slim-state.json slim-state.json
+            git add slim-state.json
+            git commit -m "Slim laden instellingen bijgewerkt" || true
+            if git push; then
+              echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push afgewezen; poging $poging mislukt"
+          done
+          exit 1
+
+      - name: Trigger Pages deploy
+        if: steps.publiceer.outputs.gewijzigd == 'ja'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Deploy naar GitHub Pages" --repo gijs1976/Stroomprijzen --ref main
