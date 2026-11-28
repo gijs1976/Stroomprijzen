@@ -9,7 +9,7 @@
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
-  "chargeLimit": 80,
+  "chargeLimit": 82,
   "asleep": false,
-  "updatedAt": "2026-11-28T21:39:25+00:00"
+  "updatedAt": "2026-11-28T21:40:40+00:00"
 }
