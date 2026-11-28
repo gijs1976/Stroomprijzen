@@ -54,5 +54,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
-          sleep 90
-          gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
+          for wacht in 60 60 60; do
+            sleep "$wacht"
+            gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
+          done

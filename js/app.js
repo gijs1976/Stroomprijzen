@@ -733,17 +733,26 @@ async function loadTeslaStatus() {
 
 let teslaWatchTimer = null;
 
-function watchTeslaStatus(before) {
+function watchTeslaStatus(before, verwachting) {
   if (teslaWatchTimer) clearInterval(teslaWatchTimer);
   teslaPolling = true;
   el.teslaDot.classList.add("polling");
   const deadline = Date.now() + 240000;
+  const optimistischTot = Date.now() + 180000;
   teslaWatchTimer = setInterval(async () => {
     try {
       const response = await fetch("tesla-status.json", { cache: "no-store" });
       if (response.ok) {
         const data = await response.json();
         if (data.updatedAt && data.updatedAt !== before) {
+          if (verwachting === "charging" && !data.charging && !data.asleep && Date.now() < optimistischTot) {
+            before = data.updatedAt;
+            return;
+          }
+          if (verwachting === "stopped" && data.charging && Date.now() < optimistischTot) {
+            before = data.updatedAt;
+            return;
+          }
           clearInterval(teslaWatchTimer);
           teslaWatchTimer = null;
           teslaPolling = false;
@@ -797,18 +806,19 @@ async function teslaCommand(actie) {
     if (response && response.ok) {
       if (actie === "wake") {
         el.teslaText.textContent = "Wordt gewekt\u2026";
+        watchTeslaStatus(lastTeslaUpdatedAt);
       } else if (actie === "charging-start") {
         teslaCharging = true;
         el.teslaText.textContent = "Laden wordt gestart…";
         el.teslaCharge.classList.add("on");
         setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
+        watchTeslaStatus(lastTeslaUpdatedAt, "charging");
       } else if (actie === "charging-stop") {
         teslaCharging = false;
         el.teslaText.textContent = "Laden wordt gestopt…";
         el.teslaCharge.classList.remove("on");
-      }
-      watchTeslaStatus(lastTeslaUpdatedAt);
-    } else {
+        watchTeslaStatus(lastTeslaUpdatedAt, "stopped");
+      }    } else {
       el.teslaText.textContent = `Commando mislukt: GitHub antwoordde ${response ? response.status : "een fout"}.`;
     }
   } catch (error) {
