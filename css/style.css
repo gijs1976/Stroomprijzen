@@ -45,10 +45,16 @@ h1 {
   font-size: 1.8rem;
 }
 
-.subtitle {
+.slim-hint {
   color: var(--text-dim);
-  margin-top: 4px;
-  font-size: 0.95rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  margin: -6px 0 12px;
+}
+
+.slim-hint strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .date-nav {
