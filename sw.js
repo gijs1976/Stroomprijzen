@@ -1,11 +1,11 @@
-const CACHE = "stroomprijzen-v2";
+const CACHE = "stroomprijzen-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./favicon.svg?v=1",
-  "./css/style.css?v=26",
-  "./js/app.js?v=26",
+  "./css/style.css?v=28",
+  "./js/app.js?v=28",
   "./js/prices.js?v=26",
 ];
 
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith("/leap-status.json")) return;
+  if (url.pathname.endsWith("/leap-status.json") || url.pathname.endsWith("/tesla-status.json")) return;
   if (request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname === "/") {
     event.respondWith(
       fetch(request)
