@@ -30,7 +30,6 @@ const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
 const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
-const SLIM_LADEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-charging.yml/dispatches";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -1302,9 +1301,7 @@ function bindSlimToggle(input, key, naam) {
       localStorage.setItem(key, input.checked ? "1" : "0");
     } catch {}
     slimCentraal.slim[naam] = input.checked;
-    schrijfSlimCentraal().then(() => {
-      if (input.checked) dispatchWorkflow(SLIM_LADEN_URL);
-    });
+    schrijfSlimCentraal();
     render();
     if (lastLeapData) renderLeapStatus(lastLeapData);
     if (lastTeslaData) renderTeslaStatus(lastTeslaData);
