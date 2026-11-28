@@ -446,7 +446,7 @@ h1 {
 }
 
 .leap-dot.dot-orange {
-  background: #ff9800;
+  background: #d99a5b;
 }
 
 .charge-indicator {
@@ -625,7 +625,7 @@ h1 {
 }
 
 .slim-toggle input:checked + .slim-track {
-  background: #4caf50;
+  background: #d99a5b;
 }
 
 .slim-toggle input:checked + .slim-track .slim-knob {
