@@ -58,9 +58,13 @@ Zet bij het developer-app op developer.tesla.com de allowed origin
 ## Slim laden
 
 Elke auto-tegel heeft een **slim laden**-toggle. Uit (standaard): de auto laadt
-meteen bij het aansluiten. Aan: de workflow "Slim laden" (elke 15 minuten)
+meteen bij het aansluiten. Aan: de workflow "Slim laden" (elke 15 minuten, en
+ook bij elke keer dat de app opent)
 zorgt dat er alleen in de **goedkoopste uren** geladen wordt tot het
-ingestelde doel-SOC. De benodigde laadtijd wordt berekend uit de
+ingestelde doel-SOC. De kleuren: toggle donkergrijs = uit, lichtgrijs = aan
+maar laadt nog niet, groen = aan en aan het laden; het laadvakje wordt alleen
+groen bij handmatig laden (tik op het vakje), wat de slim-toggle meteen op
+uit zet. De benodigde laadtijd wordt berekend uit de
 doel-SOC, de actuele SOC, de accucapaciteit en het laadvermogen; de auto
 laadt dan precies zoveel **losse uren** (geen aaneengesloten blok) met de
 laagste prijs vanaf nu. Alleen als de benodigde laadtijd niet berekend kan

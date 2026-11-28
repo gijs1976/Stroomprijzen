@@ -30,6 +30,7 @@ const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
 const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
+const SLIM_LADEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-charging.yml/dispatches";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -619,10 +620,10 @@ function renderLeapStatus(data) {
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
   el.leapDot.classList.toggle("dot-orange", !leapOffline && !data.plugged && !data.charging);
-  el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && !data.plugged && !data.charging);
+  el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && data.charging !== true);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   leapCharging = data.charging === true;
-  el.leapCharge.classList.toggle("on", leapCharging);
+  el.leapCharge.classList.toggle("on", leapCharging && !el.leapSlim.checked);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     setDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY, data.chargeLimit);
   }
@@ -823,18 +824,17 @@ function renderTeslaStatus(data) {
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
   el.teslaDot.classList.toggle("dot-orange", !teslaOffline && !data.charging && !data.plugged);
-  el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && !data.charging && !data.plugged);
+  el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && data.charging !== true);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
   teslaCharging = data.charging === true;
+  el.teslaCharge.classList.toggle("on", teslaCharging && !el.teslaSlim.checked);
   teslaAsleep = data.asleep === true;
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
-  el.teslaCharge.classList.toggle("on", teslaCharging);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     setDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY, data.chargeLimit);
   }
   el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
-  if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false, "tesla");
   el.teslaStatus.hidden = false;
   if (state.days.size > 0) render();
 }
@@ -997,6 +997,7 @@ async function leapCommand(actie) {
         leapCharging = true;
         el.leapText.textContent = "Laden wordt gestart" + E;
         el.leapCharge.classList.add("on");
+        setSlim(el.leapSlim, LEAP_SLIM_KEY, false, "leap");
         watchLeapStatus(lastLeapUpdatedAt, "charging");
       } else if (actie === "charging-stop") {
         leapCharging = false;
@@ -1404,7 +1405,13 @@ function maybeAutoPollLeap() {
   forceLeapPoll();
 }
 
+function slimLadenBijOpen() {
+  if (!readLeapPat()) return;
+  dispatchWorkflow(SLIM_LADEN_URL);
+}
+
 loadLeapStatus().then(maybeAutoPollLeap);
 loadTeslaStatus().then(maybeAutoPollTesla);
 load();
 syncSlimCentraal();
+slimLadenBijOpen();
