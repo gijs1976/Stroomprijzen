@@ -73,6 +73,8 @@ const laadBlokken = { leap: null, tesla: null };
 let blokkenPerAuto = false;
 let lastLeapData = null;
 let lastTeslaData = null;
+const LEAP_SOC_KEY = "stroomprijzen.leap-soc.v1";
+const TESLA_SOC_KEY = "stroomprijzen.tesla-soc.v1";
 
 const el = {
   prevDay: document.getElementById("prev-day"),
@@ -188,12 +190,19 @@ function volgendeEindtijdMs(tijd, nowMs) {
 
 function benodigdeUur(naam) {
   const data = naam === "leap" ? lastLeapData : lastTeslaData;
-  if (!data) return null;
-  const soc = data.soc;
+  const socKey = naam === "leap" ? LEAP_SOC_KEY : TESLA_SOC_KEY;
+  let soc = data ? data.soc : null;
+  if (soc === null || soc === undefined) {
+    try {
+      soc = Number(localStorage.getItem(socKey));
+    } catch {
+      soc = NaN;
+    }
+  }
   const cap = slimCentraal.capKwh?.[naam];
   const gemeten = slimCentraal.powerGemeten?.[naam];
   const power = typeof gemeten === "number" && gemeten >= 1 ? gemeten : slimCentraal.powerKw?.[naam];
-  let doel = data.chargeLimit;
+  let doel = data ? data.chargeLimit : null;
   if (doel === null || doel === undefined) {
     try {
       doel = Number(naam === "leap" ? localStorage.getItem(LEAP_DOEL_KEY) : localStorage.getItem(TESLA_DOEL_KEY));
@@ -201,7 +210,7 @@ function benodigdeUur(naam) {
       doel = NaN;
     }
   }
-  if (soc === null || soc === undefined || !Number.isFinite(doel) || !cap || !power || power <= 0) return null;
+  if (soc === null || soc === undefined || !Number.isFinite(soc) || !Number.isFinite(doel) || !cap || !power || power <= 0) return null;
   const nodig = ((doel - soc) / 100) * cap / power;
   if (!Number.isFinite(nodig)) return null;
   return Math.max(0, Math.ceil(nodig));
@@ -218,11 +227,16 @@ function blokVoorAuto(naam) {
   const nodig = benodigdeUur(naam);
   const socLeidend = slimCentraal.prioriteit?.[naam] !== "duur";
 
-  let duur = sliderUur;
+  let duur;
   let conflict = false;
-  if (nodig !== null && nodig > sliderUur) {
-    conflict = true;
-    if (socLeidend) duur = nodig;
+  if (nodig !== null) {
+    duur = nodig;
+    if (nodig > sliderUur) {
+      conflict = true;
+      if (!socLeidend) duur = sliderUur;
+    }
+  } else {
+    duur = sliderUur;
   }
   if (eindMs && windowUur < duur) {
     conflict = true;
@@ -601,6 +615,11 @@ async function loadLeapStatus() {
 
 function renderLeapStatus(data) {
   lastLeapData = data;
+  if (data.soc !== null && data.soc !== undefined) {
+    try {
+      localStorage.setItem(LEAP_SOC_KEY, String(data.soc));
+    } catch {}
+  }
   const parts = [];
   parts.push((data.vehicle || "Leapmotor").split(" \u00b7\u00b7\u00b7\u00b7")[0]);
   el.leapToken.hidden = true;
@@ -811,6 +830,11 @@ async function dispatchWorkflow(url, inputs) {
 
 function renderTeslaStatus(data) {
   lastTeslaData = data;
+  if (data.soc !== null && data.soc !== undefined) {
+    try {
+      localStorage.setItem(TESLA_SOC_KEY, String(data.soc));
+    } catch {}
+  }
   const parts = [data.vehicle || "Tesla"];
   if (data.asleep) {
     parts.push("Slaapt");
@@ -1351,20 +1375,18 @@ function updateBlokSessies() {
   }
   const delen = [];
   for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
+    if (!slimCentraal.slim[naam]) continue;
     const info = laadBlokken[naam];
-    if (info && info.nodigUur === 0) {
+    if (!info) continue;
+    if (info.nodigUur === 0) {
       delen.push(`${label}: doel bereikt`);
       continue;
     }
-    if (!info || !info.blok) {
-      if (info) delen.push(`${label}: geen berekening mogelijk`);
-      continue;
-    }
+    if (info.nodigUur === null || !info.blok) continue;
     const van = formatClock(info.blok.start);
     const tot = formatClock(info.blok.start + info.uren * HOUR_MS);
     const stukken = [`${van}–${tot} (±${info.uren} uur)`];
     if (info.eindTijd) stukken.push(`vóór ${info.eindTijd}`);
-    if (!slimCentraal.slim[naam]) stukken.push("slim uit");
     delen.push(`${label}: ${stukken.join(", ")}`);
   }
   el.blokSessies.textContent = delen.length ? `Laadperiode — ${delen.join(" · ")}` : "";

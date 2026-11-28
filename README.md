@@ -61,8 +61,11 @@ Zet bij het developer-app op developer.tesla.com de allowed origin
 
 Elke auto-tegel heeft een **slim laden**-toggle. Uit (standaard): de auto laadt
 meteen bij het aansluiten. Aan: de workflow "Slim laden" (elke 15 minuten)
-zorgt dat er alleen in het **goedkoopste blok** (vanaf nu, duur via de slider)
-geladen wordt tot het ingestelde doel-SOC:
+zorgt dat er alleen in het **goedkoopste blok** geladen wordt tot het
+ingestelde doel-SOC. De blokduur is de **echt benodigde laadtijd**: uit de
+doel-SOC, de actuele SOC, de accucapaciteit en het laadvermogen. Alleen als
+bewust "duur voorgang" is gekozen, of als de benodigde laadtijd niet
+berekend kan worden, geldt de duur van de slider:
 
 - Binnen het blok: laden gestart (een slapende auto wordt gewekt).
 - Buiten het blok: laden gestopt (nooit gewekt; status-controle wekt de
@@ -71,7 +74,8 @@ geladen wordt tot het ingestelde doel-SOC:
 
 Per auto wordt ook de **echt benodigde laadtijd** berekend uit de doel-SOC,
 de actuele SOC, de accucapaciteit en het laadvermogen. De berekende
-laadperiode staat onder de slider (ook voor auto's die niet aangesloten zijn)
+laadperiode staat onder de slider (alleen bij auto's met slim laden aan, ook
+voor auto's die niet aangesloten zijn)
 en wordt in de grafiek gemarkeerd (streepje onder de staaf: blauw = C10,
 geel = Max). Is de benodigde laadtijd langer dan de blokduur van de slider,
 of past het blok niet vóór de gewenste eindtijd, dan verschijnt bij de slider

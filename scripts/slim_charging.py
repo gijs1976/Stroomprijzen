@@ -133,7 +133,6 @@ def benodigde_uren(naam, status, state):
 
 def blok_voor_auto(naam, state, punten, nu, status):
     slider = state["blokUur"]
-    duur = slider
     soc_leidend = (state.get("prioriteit") or {}).get(naam) != "duur"
     nodig = benodigde_uren(naam, status, state)
 
@@ -143,18 +142,30 @@ def blok_voor_auto(naam, state, punten, nu, status):
     binnen = [p for p in reeks if p["start"] + timedelta(hours=1) <= eind] if eind else reeks
     window_uren = len(binnen)
 
-    melding = ""
-    if nodig is not None and nodig > slider:
-        melding = f"±{nodig} uur nodig voor het doel-SOC"
-        if soc_leidend:
-            duur = nodig
-    if eind is not None and window_uren < duur:
+    if nodig is not None:
+        duur = nodig
+        if nodig > slider and not soc_leidend:
+            duur = slider
+    else:
+        duur = slider
+    conflict = (nodig is not None and nodig > slider) or (
+        eind is not None and window_uren < duur
+    )
+    if eind is not None and window_uren < duur and soc_leidend:
+        duur = window_uren
+
+    if conflict:
         if nodig is not None and nodig > slider:
-            melding += f"; vóór {eindtijd} past maar {window_uren} uur"
+            if soc_leidend:
+                melding = f"±{nodig} uur nodig voor het doel-SOC; blok verlengd naar {duur} uur"
+            else:
+                melding = f"±{nodig} uur nodig voor het doel-SOC; blok blijft {duur} uur"
+        elif soc_leidend:
+            melding = f"blok van {slider} uur past niet vóór {eindtijd}; ingekort tot {duur} uur"
         else:
-            melding = f"blok van {duur} uur past niet vóór {eindtijd}"
-        if soc_leidend:
-            duur = window_uren
+            melding = f"blok van {slider} uur loopt voorbij de eindtijd {eindtijd}"
+    else:
+        melding = ""
 
     zoek = binnen if soc_leidend else reeks
     blok = goedkoopste_blok_in(zoek, min(duur, len(zoek))) if duur > 0 and zoek else None
