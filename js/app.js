@@ -514,7 +514,6 @@ async function forceLeapPoll() {
   }
   leapPolling = true;
   el.leapDot.classList.add("polling");
-  el.leapText.textContent = "Bezig met verversen \u2014 dit duurt ongeveer een minuut\u2026";
   const before = lastLeapUpdatedAt;
   try {
     const response = await fetch(LEAP_DISPATCH_URL, {
@@ -727,7 +726,6 @@ async function forceTeslaPoll() {
   }
   teslaPolling = true;
   el.teslaDot.classList.add("polling");
-  el.teslaText.textContent = "Bezig met verversen \u2014 dit duurt ongeveer een minuut\u2026";
   const before = lastTeslaUpdatedAt;
   try {
     const response = await dispatchWorkflow(TESLA_STATUS_DISPATCH_URL);

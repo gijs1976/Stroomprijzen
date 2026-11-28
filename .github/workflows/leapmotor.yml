@@ -43,6 +43,7 @@ jobs:
           if [ -n "$(git status --porcelain leap-status.json)" ]; then
             git add leap-status.json
             git commit -m "Leapmotor status update"
+            git pull --rebase --autostash origin main
             git push
             echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
           else
