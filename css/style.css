@@ -426,6 +426,57 @@ h1 {
   text-overflow: ellipsis;
 }
 
+.leap-refresh {
+  margin-left: auto;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid #3a4a66;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.leap-refresh:hover:not(:disabled) {
+  background: #2b3b56;
+}
+
+.leap-refresh:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.leap-token {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px dashed #3a4a66;
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  margin-bottom: 16px;
+}
+
+.leap-token input {
+  width: 260px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid #3a4a66;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.9rem;
+}
+
+.leap-token input:focus {
+  outline: 1px solid var(--accent);
+}
+
+.leap-token .leap-refresh {
+  margin-left: 0;
+}
+
 .now-price-label {
   color: var(--text-dim);
   font-size: 0.85rem;

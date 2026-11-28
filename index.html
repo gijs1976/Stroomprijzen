@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=1">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
   <main class="app">
@@ -22,7 +22,19 @@
 
     <p id="error" class="error" hidden></p>
 
-    <section id="leap-status" class="leap-status" hidden></section>
+    <section id="leap-status" class="leap-status" hidden>
+      <span class="leap-dot"></span>
+      <span id="leap-text" class="leap-text"></span>
+      <button id="leap-refresh" class="leap-refresh" type="button">Verversen</button>
+    </section>
+
+    <section id="leap-token" class="leap-token" hidden>
+      <div class="surcharge-field">
+        <label for="leap-pat">GitHub-token (Actions: read/write op deze repo)</label>
+        <input id="leap-pat" type="password" placeholder="github_pat_…" autocomplete="off">
+      </div>
+      <button id="leap-pat-save" class="leap-refresh" type="button">Opslaan</button>
+    </section>
 
     <div class="block-control">
       <label for="block-slider">Goedkoopste blok van</label>
@@ -63,6 +75,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=18"></script>
+  <script type="module" src="js/app.js?v=19"></script>
 </body>
 </html>
