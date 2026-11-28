@@ -71,6 +71,8 @@ const slimCentraal = {
 
 const laadBlokken = { leap: null, tesla: null };
 let blokkenPerAuto = false;
+let lastLeapData = null;
+let lastTeslaData = null;
 
 const el = {
   prevDay: document.getElementById("prev-day"),
@@ -184,24 +186,51 @@ function volgendeEindtijdMs(tijd, nowMs) {
   return null;
 }
 
+function benodigdeUur(naam) {
+  const data = naam === "leap" ? lastLeapData : lastTeslaData;
+  if (!data) return null;
+  const soc = data.soc;
+  const cap = slimCentraal.capKwh?.[naam];
+  const gemeten = slimCentraal.powerGemeten?.[naam];
+  const power = typeof gemeten === "number" && gemeten >= 1 ? gemeten : slimCentraal.powerKw?.[naam];
+  let doel = data.chargeLimit;
+  if (doel === null || doel === undefined) {
+    try {
+      doel = Number(naam === "leap" ? localStorage.getItem(LEAP_DOEL_KEY) : localStorage.getItem(TESLA_DOEL_KEY));
+    } catch {
+      doel = NaN;
+    }
+  }
+  if (soc === null || soc === undefined || !Number.isFinite(doel) || !cap || !power || power <= 0) return null;
+  const nodig = ((doel - soc) / 100) * cap / power;
+  if (!Number.isFinite(nodig)) return null;
+  return Math.max(0, Math.ceil(nodig));
+}
+
 function blokVoorAuto(naam) {
   const nu = Date.now();
   const reeks = prijsReeks();
-  const duur = state.blockHours;
+  const sliderUur = state.blockHours;
   const eindTijd = slimCentraal.eindtijd?.[naam] || "";
   const eindMs = volgendeEindtijdMs(eindTijd, nu);
-  if (!eindMs) {
-    return { blok: cheapestBlock(reeks, duur), uren: duur, conflict: false, eindTijd: "" };
+  const binnen = eindMs ? reeks.filter((p) => p.start + HOUR_MS <= eindMs) : reeks;
+  const windowUur = binnen.length;
+  const nodig = benodigdeUur(naam);
+  const socLeidend = slimCentraal.prioriteit?.[naam] !== "duur";
+
+  let duur = sliderUur;
+  let conflict = false;
+  if (nodig !== null && nodig > sliderUur) {
+    conflict = true;
+    if (socLeidend) duur = nodig;
   }
-  const binnen = reeks.filter((p) => p.start + HOUR_MS <= eindMs);
-  if (binnen.length >= duur) {
-    return { blok: cheapestBlock(binnen, duur), uren: duur, conflict: false, eindTijd };
+  if (eindMs && windowUur < duur) {
+    conflict = true;
+    if (socLeidend) duur = windowUur;
   }
-  if (slimCentraal.prioriteit?.[naam] === "duur") {
-    return { blok: cheapestBlock(reeks, duur), uren: duur, conflict: true, eindTijd };
-  }
-  const blok = binnen.length > 0 ? cheapestBlock(binnen, binnen.length) : null;
-  return { blok, uren: binnen.length, conflict: true, eindTijd };
+  const zoekreeks = socLeidend ? binnen : reeks;
+  const blok = duur > 0 ? cheapestBlock(zoekreeks, Math.min(duur, zoekreeks.length)) : null;
+  return { blok, uren: duur, nodigUur: nodig, conflict, eindTijd };
 }
 
 function renderDateNav() {
@@ -571,6 +600,7 @@ async function loadLeapStatus() {
 }
 
 function renderLeapStatus(data) {
+  lastLeapData = data;
   const parts = [];
   parts.push((data.vehicle || "Leapmotor").split(" \u00b7\u00b7\u00b7\u00b7")[0]);
   el.leapToken.hidden = true;
@@ -608,6 +638,7 @@ function renderLeapStatus(data) {
   }
   el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
   el.leapStatus.hidden = false;
+  if (state.days.size > 0) render();
 }
 
 async function forceLeapPoll() {
@@ -779,6 +810,7 @@ async function dispatchWorkflow(url, inputs) {
 }
 
 function renderTeslaStatus(data) {
+  lastTeslaData = data;
   const parts = [data.vehicle || "Tesla"];
   if (data.asleep) {
     parts.push("Slaapt");
@@ -824,6 +856,7 @@ function renderTeslaStatus(data) {
   el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
   if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false, "tesla");
   el.teslaStatus.hidden = false;
+  if (state.days.size > 0) render();
 }
 
 async function loadTeslaStatus() {
@@ -1312,20 +1345,29 @@ initDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY);
 initDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY);
 
 function updateBlokSessies() {
+  if (state.days.size === 0) {
+    el.blokSessies.hidden = true;
+    return;
+  }
   const delen = [];
   for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
-    if (!slimCentraal.slim[naam]) continue;
     const info = laadBlokken[naam];
+    if (info && info.nodigUur === 0) {
+      delen.push(`${label}: doel bereikt`);
+      continue;
+    }
     if (!info || !info.blok) {
-      delen.push(`${label}: geen passend blok`);
+      if (info) delen.push(`${label}: geen berekening mogelijk`);
       continue;
     }
     const van = formatClock(info.blok.start);
     const tot = formatClock(info.blok.start + info.uren * HOUR_MS);
-    const totTekst = info.eindTijd ? ` (voor ${info.eindTijd})` : "";
-    delen.push(`${label}: ${van}–${tot}${totTekst}`);
+    const stukken = [`${van}–${tot} (±${info.uren} uur)`];
+    if (info.eindTijd) stukken.push(`vóór ${info.eindTijd}`);
+    if (!slimCentraal.slim[naam]) stukken.push("slim uit");
+    delen.push(`${label}: ${stukken.join(", ")}`);
   }
-  el.blokSessies.textContent = delen.length ? `Slim laden — ${delen.join(" · ")}` : "";
+  el.blokSessies.textContent = delen.length ? `Laadperiode — ${delen.join(" · ")}` : "";
   el.blokSessies.hidden = delen.length === 0;
 }
 
@@ -1339,10 +1381,17 @@ function updateBlokMelding() {
     conflictAanwezig = true;
     const gekozen = slimCentraal.prioriteit?.[naam] === "duur" ? "duur" : "soc";
     const rij = document.createElement("div");
-    rij.textContent = gekozen === "duur"
-      ? `${label}: blok van ${state.blockHours} uur loopt voorbij de eindtijd ${info.eindTijd}.`
-      : `${label}: blok van ${state.blockHours} uur past niet vóór ${info.eindTijd}; ingekort tot ${info.uren} uur.`;
-    for (const [keuze, tekst] of [["duur", "Duur leidend"], ["soc", "Eindtijd leidend"]]) {
+    const nodigLanger = info.nodigUur !== null && info.nodigUur > state.blockHours;
+    if (nodigLanger) {
+      rij.textContent = gekozen === "duur"
+        ? `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; blok blijft ${state.blockHours} uur.`
+        : `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; blok verlengd naar ${info.uren} uur.`;
+    } else if (gekozen === "soc") {
+      rij.textContent = `${label}: blok van ${state.blockHours} uur past niet vóór ${info.eindTijd}; ingekort tot ${info.uren} uur.`;
+    } else {
+      rij.textContent = `${label}: blok van ${state.blockHours} uur loopt voorbij de eindtijd ${info.eindTijd}.`;
+    }
+    for (const [keuze, tekst] of [["soc", "SOC voorgang"], ["duur", "Duur voorgang"]]) {
       const knop = document.createElement("button");
       knop.type = "button";
       knop.className = "blok-keuze" + (gekozen === keuze ? " actief" : "");

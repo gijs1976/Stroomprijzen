@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import subprocess
@@ -110,26 +111,54 @@ def volgende_eindtijd(eindtijd, nu):
     return None
 
 
-def blok_voor_auto(naam, state, punten, nu):
-    duur = state["blokUur"]
-    eindtijd = (state.get("eindtijd") or {}).get(naam) or ""
-    if not eindtijd:
-        return goedkoopste_blok(punten, duur, nu), ""
-    eind = volgende_eindtijd(eindtijd, nu)
-    if eind is None:
-        return goedkoopste_blok(punten, duur, nu), ""
-    reeks = [p for p in punten if p["start"] + timedelta(hours=1) > nu]
-    binnen = [p for p in reeks if p["start"] + timedelta(hours=1) <= eind]
-    if len(binnen) >= duur:
-        return goedkoopste_blok_in(binnen, duur), ""
-    if (state.get("prioriteit") or {}).get(naam) == "duur":
-        return goedkoopste_blok(punten, duur, nu), (
-            f"let op: blok van {duur} uur loopt voorbij de eindtijd {eindtijd} (duur is leidend)"
-        )
-    blok = goedkoopste_blok_in(binnen, len(binnen))
-    return blok, (
-        f"let op: blok van {duur} uur past niet voor {eindtijd}; ingekort tot {len(binnen)} uur (eindtijd is leidend)"
+def benodigde_uren(naam, status, state):
+    if not status:
+        return None
+    soc = status.get("soc")
+    doel = status.get("chargeLimit")
+    cap = (state.get("capKwh") or {}).get(naam)
+    gemeten = (state.get("powerGemeten") or {}).get(naam)
+    power = (
+        gemeten
+        if isinstance(gemeten, (int, float)) and gemeten >= 1
+        else (state.get("powerKw") or {}).get(naam)
     )
+    if soc is None or doel is None or not cap or not power or power <= 0:
+        return None
+    nodig = ((doel - soc) / 100.0) * cap / power
+    if nodig != nodig or nodig in (float("inf"), float("-inf")):
+        return None
+    return max(0, math.ceil(nodig))
+
+
+def blok_voor_auto(naam, state, punten, nu, status):
+    slider = state["blokUur"]
+    duur = slider
+    soc_leidend = (state.get("prioriteit") or {}).get(naam) != "duur"
+    nodig = benodigde_uren(naam, status, state)
+
+    reeks = [p for p in punten if p["start"] + timedelta(hours=1) > nu]
+    eindtijd = (state.get("eindtijd") or {}).get(naam) or ""
+    eind = volgende_eindtijd(eindtijd, nu) if eindtijd else None
+    binnen = [p for p in reeks if p["start"] + timedelta(hours=1) <= eind] if eind else reeks
+    window_uren = len(binnen)
+
+    melding = ""
+    if nodig is not None and nodig > slider:
+        melding = f"±{nodig} uur nodig voor het doel-SOC"
+        if soc_leidend:
+            duur = nodig
+    if eind is not None and window_uren < duur:
+        if nodig is not None and nodig > slider:
+            melding += f"; vóór {eindtijd} past maar {window_uren} uur"
+        else:
+            melding = f"blok van {duur} uur past niet vóór {eindtijd}"
+        if soc_leidend:
+            duur = window_uren
+
+    zoek = binnen if soc_leidend else reeks
+    blok = goedkoopste_blok_in(zoek, min(duur, len(zoek))) if duur > 0 and zoek else None
+    return blok, melding
 
 
 def klok(moment):
@@ -223,13 +252,14 @@ def main():
         if status is not None:
             gewijzigde_status = True
         label = (status or {}).get("vehicle") or naam
-        blok, melding = blok_voor_auto(naam, state, punten, nu)
+        blok, melding = blok_voor_auto(naam, state, punten, nu, status)
         if melding:
             print(f"{label}: {melding}")
         if blok:
+            uren = round((blok["eind"] - blok["start"]).total_seconds() / 3600)
             print(
-                f"{label}: slim blok {klok(blok['start'])} - {klok(blok['eind'])} "
-                f"(gem. {blok['gem']:.4f} EUR/kWh)"
+                f"{label}: laadperiode {klok(blok['start'])} - {klok(blok['eind'])} "
+                f"(±{uren} uur, gem. {blok['gem']:.4f} EUR/kWh)"
             )
         actie, reden = beslis(naam, status, state, blok, nu)
         print(f"{label}: {reden}")

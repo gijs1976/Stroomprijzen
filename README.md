@@ -69,12 +69,14 @@ geladen wordt tot het ingestelde doel-SOC:
   Tesla niet).
 - Onderweg, niet aangesloten of doel bereikt: niets gedaan.
 
-Per auto kun je in de tegel **Laaddoelen** ook een **gewenste eindtijd**
-instellen ("klaar om"). Het laadblok wordt dan binnen de periode vanaf nu tot
-die eindtijd gekozen en in de grafiek gemarkeerd (streepje onder de staaf:
-blauw = C10, geel = Max). Past de blokduur van de slider niet vóór de
-eindtijd, dan verschijnt bij de slider de vraag of **blokduur** of **eindtijd
-(SOC)** leidend is; de keuze wordt per auto bewaard.
+Per auto wordt ook de **echt benodigde laadtijd** berekend uit de doel-SOC,
+de actuele SOC, de accucapaciteit en het laadvermogen. De berekende
+laadperiode staat onder de slider (ook voor auto's die niet aangesloten zijn)
+en wordt in de grafiek gemarkeerd (streepje onder de staaf: blauw = C10,
+geel = Max). Is de benodigde laadtijd langer dan de blokduur van de slider,
+of past het blok niet vóór de gewenste eindtijd, dan verschijnt bij de slider
+de vraag of **SOC** of **duur** voorgang heeft; de keuze wordt per auto
+bewaard.
 
 De stand van de toggles, de blokduur, de eindtijden en de keuze worden via
 het GitHub-token uit de app in `slim-state.json` bewaard, zodat de workflow ze
