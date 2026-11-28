@@ -4,6 +4,14 @@
     "tesla": false
   },
   "blokUur": 4,
+  "eindtijd": {
+    "leap": "",
+    "tesla": ""
+  },
+  "prioriteit": {
+    "leap": "soc",
+    "tesla": "soc"
+  },
   "powerKw": {
     "leap": 3.2,
     "tesla": 6.5

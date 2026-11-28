@@ -26,6 +26,8 @@ const LEAP_SLIM_KEY = "stroomprijzen.leap-slim.v1";
 const TESLA_SLIM_KEY = "stroomprijzen.tesla-slim.v1";
 const LEAP_DOEL_KEY = "stroomprijzen.leap-doel.v1";
 const TESLA_DOEL_KEY = "stroomprijzen.tesla-doel.v1";
+const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
+const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const SLIM_STATE_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/contents/slim-state.json";
 const SLIM_BLOK_KEY = "stroomprijzen.blok-uur.v1";
@@ -60,10 +62,15 @@ let pendingScrollBlock = false;
 const slimCentraal = {
   slim: { leap: false, tesla: false },
   blokUur: 4,
+  eindtijd: { leap: "", tesla: "" },
+  prioriteit: { leap: "soc", tesla: "soc" },
   powerKw: { leap: 3.2, tesla: 6.5 },
   capKwh: { leap: 28.4, tesla: 65 },
   powerGemeten: {},
 };
+
+const laadBlokken = { leap: null, tesla: null };
+let blokkenPerAuto = false;
 
 const el = {
   prevDay: document.getElementById("prev-day"),
@@ -92,6 +99,10 @@ const el = {
   teslaDoelNu: document.getElementById("tesla-doel-nu"),
   teslaDoelInput: document.getElementById("tesla-doel-input"),
   teslaDoelOpslaan: document.getElementById("tesla-doel-opslaan"),
+  leapDoelTijd: document.getElementById("leap-doel-tijd"),
+  teslaDoelTijd: document.getElementById("tesla-doel-tijd"),
+  blokConflict: document.getElementById("blok-conflict"),
+  blokLegenda: document.getElementById("blok-legenda"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
@@ -134,7 +145,7 @@ function isCurrentHour(point, dayKey) {
     && now < point.start + HOUR_MS;
 }
 
-function findCheapestBlock() {
+function prijsReeks() {
   const today = localDateKey(Date.now(), TZ);
   const now = Date.now();
   const series = [];
@@ -150,7 +161,46 @@ function findCheapestBlock() {
     }
   }
   series.sort((a, b) => a.start - b.start);
-  return cheapestBlock(series, state.blockHours);
+  return series;
+}
+
+function findCheapestBlock() {
+  return cheapestBlock(prijsReeks(), state.blockHours);
+}
+
+function volgendeEindtijdMs(tijd, nowMs) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(tijd || "");
+  if (!match) return null;
+  const uur = Number(match[1]);
+  const minuut = Number(match[2]);
+  if (uur > 23 || minuut > 59) return null;
+  const dagKey = localDateKey(nowMs, TZ);
+  const label = `${String(uur).padStart(2, "0")}:${String(minuut).padStart(2, "0")}:00`;
+  for (let dag = 0; dag <= 1; dag++) {
+    const ms = zonedTimeToUtcMs(`${addDays(dagKey, dag)}T${label}`, TZ);
+    if (ms > nowMs) return ms;
+  }
+  return null;
+}
+
+function blokVoorAuto(naam) {
+  const nu = Date.now();
+  const reeks = prijsReeks();
+  const duur = state.blockHours;
+  const eindTijd = slimCentraal.eindtijd?.[naam] || "";
+  const eindMs = volgendeEindtijdMs(eindTijd, nu);
+  if (!eindMs) {
+    return { blok: cheapestBlock(reeks, duur), uren: duur, conflict: false, eindTijd: "" };
+  }
+  const binnen = reeks.filter((p) => p.start + HOUR_MS <= eindMs);
+  if (binnen.length >= duur) {
+    return { blok: cheapestBlock(binnen, duur), uren: duur, conflict: false, eindTijd };
+  }
+  if (slimCentraal.prioriteit?.[naam] === "duur") {
+    return { blok: cheapestBlock(reeks, duur), uren: duur, conflict: true, eindTijd };
+  }
+  const blok = binnen.length > 0 ? cheapestBlock(binnen, binnen.length) : null;
+  return { blok, uren: binnen.length, conflict: true, eindTijd };
 }
 
 function renderDateNav() {
@@ -226,11 +276,25 @@ function renderChart() {
 
   el.chart.innerHTML = "";
   const keys = dayKeys();
-  if (keys.length === 0) return;
+  if (keys.length === 0) {
+    laadBlokken.leap = null;
+    laadBlokken.tesla = null;
+    blokkenPerAuto = false;
+    updateBlokMelding();
+    return;
+  }
 
-  const block = findCheapestBlock();
-  const blockStart = block ? block.start : null;
-  const blockEnd = block ? blockStart + state.blockHours * HOUR_MS : null;
+  const leapBlokInfo = blokVoorAuto("leap");
+  const teslaBlokInfo = blokVoorAuto("tesla");
+  laadBlokken.leap = leapBlokInfo;
+  laadBlokken.tesla = teslaBlokInfo;
+  blokkenPerAuto =
+    !(leapBlokInfo.blok && teslaBlokInfo.blok
+      && leapBlokInfo.blok.start === teslaBlokInfo.blok.start
+      && leapBlokInfo.uren === teslaBlokInfo.uren);
+  updateBlokMelding();
+  const blockStart = leapBlokInfo.blok ? leapBlokInfo.blok.start : null;
+  const blockEnd = blockStart !== null ? blockStart + leapBlokInfo.uren * HOUR_MS : null;
 
   let maxPrice = 0;
   let minPrice = Infinity;
@@ -290,8 +354,13 @@ function renderChart() {
       const ratio = (point.price - minPrice) / span;
       const bar = document.createElement("div");
       bar.className = "bar";
-      if (blockStart !== null && point.start >= blockStart && point.start < blockEnd) {
+      const leapIn = leapBlokInfo.blok && point.start >= leapBlokInfo.blok.start && point.start < leapBlokInfo.blok.start + leapBlokInfo.uren * HOUR_MS;
+      const teslaIn = teslaBlokInfo.blok && point.start >= teslaBlokInfo.blok.start && point.start < teslaBlokInfo.blok.start + teslaBlokInfo.uren * HOUR_MS;
+      if (leapIn && teslaIn) {
         bar.classList.add("in-block");
+      } else {
+        if (leapIn) bar.classList.add("blok-leap");
+        if (teslaIn) bar.classList.add("blok-tesla");
       }
       if (isCurrentHour(point, key)) bar.classList.add("now");
       bar.style.setProperty("--height", `${Math.min(100, Math.max(0, (adjusted / yMax) * 100))}%`);
@@ -299,7 +368,11 @@ function renderChart() {
 
       const fill = document.createElement("div");
       fill.className = "bar-fill";
-      const tooltip = `${formatClock(point.start)} – ${formatClock(point.start + HOUR_MS)}\n${formatEur(adjusted)}/kWh`;
+      const blokLabels = [];
+      if (leapIn) blokLabels.push("C10");
+      if (teslaIn) blokLabels.push("Max");
+      const blokTekst = blokLabels.length ? `\nLaadblok: ${blokLabels.join(" + ")}` : "";
+      const tooltip = `${formatClock(point.start)} – ${formatClock(point.start + HOUR_MS)}\n${formatEur(adjusted)}/kWh${blokTekst}`;
       bar.title = tooltip;
       bar.setAttribute("aria-label", tooltip);
       const priceTag = document.createElement("span");
@@ -404,7 +477,7 @@ function renderChart() {
   pendingScrollDay = null;
   if (pendingScrollBlock && blockStart !== null) {
     pendingScrollBlock = false;
-    const firstBlockBar = bars.querySelector(".in-block");
+    const firstBlockBar = bars.querySelector(".in-block, .blok-leap");
     if (firstBlockBar) {
       const center = firstBlockBar.offsetLeft + firstBlockBar.offsetWidth / 2;
       scroller.scrollLeft = center - scroller.clientWidth / 2;
@@ -1198,6 +1271,24 @@ async function syncSlimCentraal() {
     if (data.powerGemeten && typeof data.powerGemeten === "object") {
       slimCentraal.powerGemeten = data.powerGemeten;
     }
+    if (data.eindtijd && typeof data.eindtijd === "object") {
+      for (const [naam, input, key] of [["leap", el.leapDoelTijd, LEAP_TIJD_KEY], ["tesla", el.teslaDoelTijd, TESLA_TIJD_KEY]]) {
+        const waarde = typeof data.eindtijd[naam] === "string" ? data.eindtijd[naam] : "";
+        slimCentraal.eindtijd[naam] = waarde;
+        if (document.activeElement !== input) input.value = waarde;
+        try {
+          localStorage.setItem(key, waarde);
+        } catch {}
+      }
+    }
+    if (data.prioriteit && typeof data.prioriteit === "object") {
+      for (const naam of ["leap", "tesla"]) {
+        if (data.prioriteit[naam] === "duur" || data.prioriteit[naam] === "soc") {
+          slimCentraal.prioriteit[naam] = data.prioriteit[naam];
+        }
+      }
+    }
+    if (state.days.size > 0) render();
   } catch {}
 }
 
@@ -1240,6 +1331,63 @@ function initDoel(nuEl, inputEl, key) {
 
 initDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY);
 initDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY);
+
+function updateBlokMelding() {
+  el.blokConflict.innerHTML = "";
+  el.blokLegenda.innerHTML = "";
+  let conflictAanwezig = false;
+  for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
+    const info = laadBlokken[naam];
+    if (!info || !info.conflict) continue;
+    conflictAanwezig = true;
+    const gekozen = slimCentraal.prioriteit?.[naam] === "duur" ? "duur" : "soc";
+    const rij = document.createElement("div");
+    rij.textContent = gekozen === "duur"
+      ? `${label}: blok van ${state.blockHours} uur loopt voorbij de eindtijd ${info.eindTijd}.`
+      : `${label}: blok van ${state.blockHours} uur past niet vóór ${info.eindTijd}; ingekort tot ${info.uren} uur.`;
+    for (const [keuze, tekst] of [["duur", "Duur leidend"], ["soc", "Eindtijd leidend"]]) {
+      const knop = document.createElement("button");
+      knop.type = "button";
+      knop.className = "blok-keuze" + (gekozen === keuze ? " actief" : "");
+      knop.textContent = tekst;
+      knop.addEventListener("click", () => {
+        slimCentraal.prioriteit[naam] = keuze;
+        schrijfSlimCentraal();
+        render();
+      });
+      rij.appendChild(knop);
+    }
+    el.blokConflict.appendChild(rij);
+  }
+  el.blokConflict.hidden = !conflictAanwezig;
+  el.blokLegenda.hidden = !blokkenPerAuto;
+  if (blokkenPerAuto) {
+    el.blokLegenda.innerHTML =
+      'Laadblok in grafiek: <span class="leg-leap">■ C10</span> · <span class="leg-tesla">■ Max</span>';
+  }
+}
+
+function bindDoelTijd(input, naam, key) {
+  let waarde = "";
+  try {
+    waarde = localStorage.getItem(key) || "";
+  } catch {}
+  slimCentraal.eindtijd[naam] = waarde;
+  input.value = waarde;
+  input.addEventListener("change", () => {
+    const nieuw = /^([01]\d|2[0-3]):[0-5]\d$/.test(input.value) ? input.value : "";
+    slimCentraal.eindtijd[naam] = nieuw;
+    input.value = nieuw;
+    try {
+      localStorage.setItem(key, nieuw);
+    } catch {}
+    schrijfSlimCentraal();
+    render();
+  });
+}
+
+bindDoelTijd(el.leapDoelTijd, "leap", LEAP_TIJD_KEY);
+bindDoelTijd(el.teslaDoelTijd, "tesla", TESLA_TIJD_KEY);
 
 const TESLA_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;
 const LEAP_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;

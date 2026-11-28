@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.parse
@@ -23,6 +24,8 @@ CARS = ("leap", "tesla")
 DEFAULTS = {
     "slim": {"leap": False, "tesla": False},
     "blokUur": 4,
+    "eindtijd": {"leap": "", "tesla": ""},
+    "prioriteit": {"leap": "soc", "tesla": "soc"},
     "powerKw": {"leap": 3.2, "tesla": 6.5},
     "capKwh": {"leap": 28.4, "tesla": 65.0},
     "powerGemeten": {"leap": None, "tesla": None},
@@ -67,25 +70,66 @@ def haal_prijzen():
     return punten
 
 
-def goedkoopste_blok(punten, blok_uren, nu):
-    reeks = [p for p in punten if p["start"] + timedelta(hours=1) > nu]
-    if len(reeks) < blok_uren:
+def goedkoopste_blok_in(reeks, uren):
+    if uren <= 0 or len(reeks) < uren:
         return None
     beste = None
     som = 0.0
     for i, punt in enumerate(reeks):
         som += punt["price"]
-        if i >= blok_uren:
-            som -= reeks[i - blok_uren]["price"]
-        if i >= blok_uren - 1:
-            gem = som / blok_uren
+        if i >= uren:
+            som -= reeks[i - uren]["price"]
+        if i >= uren - 1:
+            gem = som / uren
             if beste is None or gem < beste["gem"]:
                 beste = {
-                    "start": reeks[i - blok_uren + 1]["start"],
+                    "start": reeks[i - uren + 1]["start"],
                     "eind": reeks[i]["start"] + timedelta(hours=1),
                     "gem": gem,
                 }
     return beste
+
+
+def goedkoopste_blok(punten, blok_uren, nu):
+    reeks = [p for p in punten if p["start"] + timedelta(hours=1) > nu]
+    return goedkoopste_blok_in(reeks, blok_uren)
+
+
+def volgende_eindtijd(eindtijd, nu):
+    match = re.fullmatch(r"(\d{1,2}):(\d{2})", eindtijd or "")
+    if not match:
+        return None
+    uur, minuut = int(match.group(1)), int(match.group(2))
+    if uur > 23 or minuut > 59:
+        return None
+    lokaal = nu.astimezone(TZ)
+    for dagen in (0, 1):
+        kandidaat = lokaal.replace(hour=uur, minute=minuut, second=0, microsecond=0) + timedelta(days=dagen)
+        if kandidaat > lokaal:
+            return kandidaat.astimezone(timezone.utc)
+    return None
+
+
+def blok_voor_auto(naam, state, punten, nu):
+    duur = state["blokUur"]
+    eindtijd = (state.get("eindtijd") or {}).get(naam) or ""
+    if not eindtijd:
+        return goedkoopste_blok(punten, duur, nu), ""
+    eind = volgende_eindtijd(eindtijd, nu)
+    if eind is None:
+        return goedkoopste_blok(punten, duur, nu), ""
+    reeks = [p for p in punten if p["start"] + timedelta(hours=1) > nu]
+    binnen = [p for p in reeks if p["start"] + timedelta(hours=1) <= eind]
+    if len(binnen) >= duur:
+        return goedkoopste_blok_in(binnen, duur), ""
+    if (state.get("prioriteit") or {}).get(naam) == "duur":
+        return goedkoopste_blok(punten, duur, nu), (
+            f"let op: blok van {duur} uur loopt voorbij de eindtijd {eindtijd} (duur is leidend)"
+        )
+    blok = goedkoopste_blok_in(binnen, len(binnen))
+    return blok, (
+        f"let op: blok van {duur} uur past niet voor {eindtijd}; ingekort tot {len(binnen)} uur (eindtijd is leidend)"
+    )
 
 
 def klok(moment):
@@ -154,7 +198,7 @@ def ververs_status(naam):
 def main():
     state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
     opgeslagen = load_json(STATE_FILE) or {}
-    for sleutel in ("slim", "powerKw", "capKwh", "powerGemeten"):
+    for sleutel in ("slim", "powerKw", "capKwh", "powerGemeten", "eindtijd", "prioriteit"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
     if isinstance(opgeslagen.get("blokUur"), int) and 2 <= opgeslagen["blokUur"] <= 8:
@@ -171,14 +215,6 @@ def main():
     except Exception as fout:
         print(f"Stroomprijzen ophalen mislukt: {fout}")
         return 1
-    blok = goedkoopste_blok(punten, state["blokUur"], nu)
-    if blok:
-        print(
-            f"Goedkoopste {state['blokUur']}-uurs blok (vanaf nu): "
-            f"{klok(blok['start'])} - {klok(blok['eind'])} (gem. {blok['gem']:.4f} EUR/kWh)"
-        )
-    else:
-        print("Onvoldoende prijzen voor een slim blok; niets doen")
 
     gewijzigde_status = False
     acties_gedaan = False
@@ -186,8 +222,16 @@ def main():
         status = ververs_status(naam)
         if status is not None:
             gewijzigde_status = True
-        actie, reden = beslis(naam, status, state, blok, nu)
         label = (status or {}).get("vehicle") or naam
+        blok, melding = blok_voor_auto(naam, state, punten, nu)
+        if melding:
+            print(f"{label}: {melding}")
+        if blok:
+            print(
+                f"{label}: slim blok {klok(blok['start'])} - {klok(blok['eind'])} "
+                f"(gem. {blok['gem']:.4f} EUR/kWh)"
+            )
+        actie, reden = beslis(naam, status, state, blok, nu)
         print(f"{label}: {reden}")
         if actie:
             print(f"  -> {actie} versturen...")

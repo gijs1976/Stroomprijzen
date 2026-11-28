@@ -69,8 +69,16 @@ geladen wordt tot het ingestelde doel-SOC:
   Tesla niet).
 - Onderweg, niet aangesloten of doel bereikt: niets gedaan.
 
-De stand van de toggles en de blokduur worden via het GitHub-token uit de app
-in `slim-state.json` bewaard, zodat de workflow ze kent. Daarnaast staat daar
+Per auto kun je in de tegel **Laaddoelen** ook een **gewenste eindtijd**
+instellen ("klaar om"). Het laadblok wordt dan binnen de periode vanaf nu tot
+die eindtijd gekozen en in de grafiek gemarkeerd (streepje onder de staaf:
+blauw = C10, geel = Max). Past de blokduur van de slider niet vóór de
+eindtijd, dan verschijnt bij de slider de vraag of **blokduur** of **eindtijd
+(SOC)** leidend is; de keuze wordt per auto bewaard.
+
+De stand van de toggles, de blokduur, de eindtijden en de keuze worden via
+het GitHub-token uit de app in `slim-state.json` bewaard, zodat de workflow ze
+kent. Daarnaast staat daar
 de accucapaciteit (C10: 28,4 kWh, Tesla: 65 kWh) en het laadvermogen (C10:
 3,2 kW, Tesla: 6,5 kW); het werkelijk gemeten vermogen wordt per laadsessie
 teruggeschreven (`powerGemeten`) als kalibratie.

@@ -692,6 +692,71 @@ h1 {
   border-color: var(--accent);
 }
 
+.doel-tijd {
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid #3a4a66;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 0.9rem;
+  color-scheme: dark;
+}
+
+.doel-tijd:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.blok-conflict {
+  color: #d99a5b;
+  font-size: 0.8rem;
+  padding: 0 16px;
+  margin: -8px 0 12px;
+}
+
+.blok-keuze {
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid #3a4a66;
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  margin-left: 6px;
+}
+
+.blok-keuze.actief {
+  border-color: #d99a5b;
+  color: #d99a5b;
+}
+
+.blok-legenda {
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  padding: 0 16px;
+  margin: -8px 0 12px;
+}
+
+.leg-leap {
+  color: #4fc3f7;
+}
+
+.leg-tesla {
+  color: #ffd54f;
+}
+
+.bar.blok-leap {
+  box-shadow: inset 0 -4px 0 #4fc3f7;
+}
+
+.bar.blok-tesla {
+  box-shadow: inset 0 -4px 0 #ffd54f;
+}
+
+.bar.blok-leap.blok-tesla {
+  box-shadow: inset 0 -8px 0 #4fc3f7, inset 0 -4px 0 #ffd54f;
+}
+
 .doel-pct {
   color: var(--text-dim);
 }
