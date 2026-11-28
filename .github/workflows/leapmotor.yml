@@ -40,15 +40,24 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain leap-status.json)" ]; then
-            git add leap-status.json
-            git commit -m "Leapmotor status update"
-            git pull --rebase --autostash origin main
-            git push
-            echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
-          else
+          if [ -z "$(git status --porcelain leap-status.json)" ]; then
             echo "Status ongewijzigd; niets te committen"
+            exit 0
           fi
+          cp leap-status.json /tmp/leap-status.json
+          for poging in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/leap-status.json leap-status.json
+            git add leap-status.json
+            git commit -m "Leapmotor status update" || true
+            if git push; then
+              echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push afgewezen; poging $poging mislukt"
+          done
+          exit 1
 
       - name: Trigger Pages deploy
         if: steps.publiceer.outputs.gewijzigd == 'ja'

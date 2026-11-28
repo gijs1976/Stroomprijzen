@@ -731,31 +731,10 @@ async function loadTeslaStatus() {
   }
 }
 
-async function forceTeslaPoll() {
-  if (teslaPolling) return;
-  if (!readLeapPat()) {
-    el.leapToken.hidden = false;
-    el.leapPat.focus();
-    return;
-  }
+function watchTeslaStatus(before) {
   teslaPolling = true;
   el.teslaDot.classList.add("polling");
-  const before = lastTeslaUpdatedAt;
-  try {
-    const response = await dispatchWorkflow(TESLA_STATUS_DISPATCH_URL);
-    if (response && !response.ok && response.status !== 204) {
-      el.teslaText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}.`;
-      el.teslaDot.classList.remove("polling");
-      teslaPolling = false;
-      return;
-    }
-  } catch (error) {
-    el.teslaText.textContent = `Verversen mislukt: ${error.message}`;
-    el.teslaDot.classList.remove("polling");
-    teslaPolling = false;
-    return;
-  }
-  const deadline = Date.now() + 180000;
+  const deadline = Date.now() + 240000;
   const timer = setInterval(async () => {
     try {
       const response = await fetch("tesla-status.json", { cache: "no-store" });
@@ -772,11 +751,31 @@ async function forceTeslaPoll() {
       if (Date.now() > deadline) {
         clearInterval(timer);
         teslaPolling = false;
-        el.teslaText.textContent = "Verversen duurde te lang; probeer het zo nog eens.";
         el.teslaDot.classList.remove("polling");
       }
     } catch {}
   }, 15000);
+}
+
+async function forceTeslaPoll() {
+  if (teslaPolling) return;
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  const before = lastTeslaUpdatedAt;
+  try {
+    const response = await dispatchWorkflow(TESLA_STATUS_DISPATCH_URL);
+    if (response && !response.ok && response.status !== 204) {
+      el.teslaText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}.`;
+      return;
+    }
+  } catch (error) {
+    el.teslaText.textContent = `Verversen mislukt: ${error.message}`;
+    return;
+  }
+  watchTeslaStatus(before);
 }
 
 async function teslaCommand(actie) {
@@ -793,8 +792,19 @@ async function teslaCommand(actie) {
   try {
     const response = await dispatchWorkflow(TESLA_COMMAND_URL, { actie });
     if (response && response.status === 204) {
+      if (actie === "charging-start") {
+        el.teslaText.textContent = "Laden…";
+        el.teslaCharge.classList.add("on");
+        el.teslaStart.disabled = true;
+        el.teslaStop.disabled = false;
+      } else if (actie === "charging-stop") {
+        el.teslaText.textContent = "Laden stopt…";
+        el.teslaCharge.classList.remove("on");
+        el.teslaStart.disabled = false;
+        el.teslaStop.disabled = true;
+      }
       el.teslaMsg.textContent = "Commando verstuurd; status wordt zo bijgewerkt.";
-      setTimeout(forceTeslaPoll, 20000);
+      watchTeslaStatus(lastTeslaUpdatedAt);
     } else {
       el.teslaMsg.textContent = `Commando mislukt: GitHub antwoordde ${response ? response.status : "een fout"}.`;
     }
