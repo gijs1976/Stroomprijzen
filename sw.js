@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith("/leap-status.json") || url.pathname.endsWith("/tesla-status.json")) return;
+  if (url.pathname.endsWith("/leap-status.json") || url.pathname.endsWith("/tesla-status.json") || url.pathname.endsWith("/slim-state.json")) return;
   if (request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname === "/") {
     event.respondWith(
       fetch(request)
