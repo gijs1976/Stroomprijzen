@@ -11,7 +11,6 @@ FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
 API_BASE = "https://api.github.com"
 REPO = "gijs1976/Stroomprijzen"
 SECRET_NAME = "TESLA_REFRESH_TOKEN"
-AUDIENCE = FLEET_BASE
 
 
 def json_request(url, data=None, headers=None, method=None):
