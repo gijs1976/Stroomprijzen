@@ -712,7 +712,7 @@ function renderTeslaStatus(data) {
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
   el.teslaCharge.classList.toggle("on", teslaCharging);
-  el.teslaCharge.hidden = !(data.plugged || teslaCharging || teslaAsleep);
+  el.teslaCharge.hidden = !(data.plugged || teslaCharging);
   if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
   el.teslaStatus.hidden = false;
 }
