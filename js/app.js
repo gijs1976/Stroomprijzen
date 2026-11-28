@@ -731,17 +731,21 @@ async function loadTeslaStatus() {
   }
 }
 
+let teslaWatchTimer = null;
+
 function watchTeslaStatus(before) {
+  if (teslaWatchTimer) clearInterval(teslaWatchTimer);
   teslaPolling = true;
   el.teslaDot.classList.add("polling");
   const deadline = Date.now() + 240000;
-  const timer = setInterval(async () => {
+  teslaWatchTimer = setInterval(async () => {
     try {
       const response = await fetch("tesla-status.json", { cache: "no-store" });
       if (response.ok) {
         const data = await response.json();
         if (data.updatedAt && data.updatedAt !== before) {
-          clearInterval(timer);
+          clearInterval(teslaWatchTimer);
+          teslaWatchTimer = null;
           teslaPolling = false;
           renderTeslaStatus(data);
           el.teslaDot.classList.remove("polling");
@@ -749,9 +753,11 @@ function watchTeslaStatus(before) {
         }
       }
       if (Date.now() > deadline) {
-        clearInterval(timer);
+        clearInterval(teslaWatchTimer);
+        teslaWatchTimer = null;
         teslaPolling = false;
         el.teslaDot.classList.remove("polling");
+        await loadTeslaStatus();
       }
     } catch {}
   }, 15000);
@@ -791,14 +797,14 @@ async function teslaCommand(actie) {
   el.teslaStop.disabled = true;
   try {
     const response = await dispatchWorkflow(TESLA_COMMAND_URL, { actie });
-    if (response && response.status === 204) {
+    if (response && response.ok) {
       if (actie === "charging-start") {
-        el.teslaText.textContent = "Laden…";
+        el.teslaText.textContent = "Laden wordt gestart…";
         el.teslaCharge.classList.add("on");
         el.teslaStart.disabled = true;
         el.teslaStop.disabled = false;
       } else if (actie === "charging-stop") {
-        el.teslaText.textContent = "Laden stopt…";
+        el.teslaText.textContent = "Laden wordt gestopt…";
         el.teslaCharge.classList.remove("on");
         el.teslaStart.disabled = false;
         el.teslaStop.disabled = true;
@@ -812,8 +818,7 @@ async function teslaCommand(actie) {
     el.teslaMsg.textContent = `Commando mislukt: ${error.message}`;
   } finally {
     teslaBusy = false;
-    setTimeout(async () => {
-      await loadTeslaStatus();
+    setTimeout(() => {
       el.teslaMsg.textContent = "";
     }, 45000);
   }
