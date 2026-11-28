@@ -352,17 +352,6 @@ h1 {
   white-space: nowrap;
 }
 
-.block-control input[type="range"] {
-  flex: 1;
-  accent-color: var(--accent);
-}
-
-.block-control output {
-  font-weight: 600;
-  min-width: 52px;
-  text-align: right;
-}
-
 .block-control input[type="number"] {
   width: 96px;
   background: var(--bg);

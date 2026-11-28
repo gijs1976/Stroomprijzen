@@ -1,8 +1,8 @@
 # Stroomprijzen
 
 Dagoverzicht van dynamische stroomprijzen (Nederland) via de publieke
-[EnergyZero API](https://api.energyzero.nl), met het goedkoopste aaneengesloten
-blok (duur instelbaar) over vandaag en morgen.
+[EnergyZero API](https://api.energyzero.nl), met het goedkoopste uur en slimme
+laaduren over vandaag en morgen.
 
 ## Functies
 
@@ -14,14 +14,12 @@ blok (duur instelbaar) over vandaag en morgen.
 - Staafdiagram met **y-as schaal** (rasterlijnen in €/kWh) en een kleurschaal
   van groen (goedkoop) naar rood (duur).
 - Actuele uur gemarkeerd met **nu**.
-- **Slider (2–8 uur)** waarmee de duur van het te zoeken blok ingesteld wordt.
 - **Actuele prijs** in een venstertje boven het overzicht, ververst elke minuut.
 - **Energiebelasting en opslag** invulbaar (inclusief btw), zodat het overzicht
   overeenkomt met je jaareindafrekening. De waarden worden bewaard in je
   browser.
 - Samenvattingskaarten: gemiddelde, laagste uur, hoogste uur van de gekozen dag
-  en het **goedkoopste blok** over vandaag en morgen vanaf het huidige uur
-  (start, eind en gemiddelde prijs).
+  en het **goedkoopste uur** over vandaag en morgen vanaf het huidige uur.
 - Duidelijke melding als de prijzen van morgen nog niet gepubliceerd zijn.
 - **Installeerbaar als app (PWA)**: op Android via Chrome-menu "App installeren"
   of "Toevoegen aan startscherm"; opent daarna fullscreen zonder adresbalk met
@@ -61,28 +59,27 @@ Zet bij het developer-app op developer.tesla.com de allowed origin
 
 Elke auto-tegel heeft een **slim laden**-toggle. Uit (standaard): de auto laadt
 meteen bij het aansluiten. Aan: de workflow "Slim laden" (elke 15 minuten)
-zorgt dat er alleen in het **goedkoopste blok** geladen wordt tot het
-ingestelde doel-SOC. De blokduur is de **echt benodigde laadtijd**: uit de
-doel-SOC, de actuele SOC, de accucapaciteit en het laadvermogen. Alleen als
-bewust "duur voorgang" is gekozen, of als de benodigde laadtijd niet
-berekend kan worden, geldt de duur van de slider:
+zorgt dat er alleen in de **goedkoopste uren** geladen wordt tot het
+ingestelde doel-SOC. De benodigde laadtijd wordt berekend uit de
+doel-SOC, de actuele SOC, de accucapaciteit en het laadvermogen; de auto
+laadt dan precies zoveel **losse uren** (geen aaneengesloten blok) met de
+laagste prijs vanaf nu. Alleen als de benodigde laadtijd niet berekend kan
+worden, wordt als terugval een vaste duur gebruikt:
 
-- Binnen het blok: laden gestart (een slapende auto wordt gewekt).
-- Buiten het blok: laden gestopt (nooit gewekt; status-controle wekt de
+- Binnen een slim uur: laden gestart (een slapende auto wordt gewekt).
+- Buiten de slimme uren: laden gestopt (nooit gewekt; status-controle wekt de
   Tesla niet).
 - Onderweg, niet aangesloten of doel bereikt: niets gedaan.
 
-Per auto wordt ook de **echt benodigde laadtijd** berekend uit de doel-SOC,
-de actuele SOC, de accucapaciteit en het laadvermogen. De berekende
-laadperiode staat onder de slider (alleen bij auto's met slim laden aan, ook
-voor auto's die niet aangesloten zijn)
-en wordt in de grafiek gemarkeerd (streepje onder de staaf: blauw = C10,
-geel = Max). Is de benodigde laadtijd langer dan de blokduur van de slider,
-of past het blok niet vóór de gewenste eindtijd, dan verschijnt bij de slider
-de vraag of **SOC** of **duur** voorgang heeft; de keuze wordt per auto
-bewaard.
+De gekozen uren staan in de grafiek gemarkeerd (streepje onder de staaf:
+blauw = C10, geel = Max); de regel eronder noemt per auto het aantal uren.
+Is er een eindtijd ingesteld en past de benodigde laadtijd niet vóór die
+tijd, dan verschijnt de vraag of de **eindtijd** of de **laadtijd** voorgang
+heeft: bij eindtijd-voorgang wordt alleen tot de eindtijd geladen, bij
+laadtijd-voorgang laadt de auto door ook voorbij de eindtijd. De keuze wordt
+per auto bewaard.
 
-De stand van de toggles, de blokduur, de eindtijden en de keuze worden via
+De stand van de toggles, de eindtijden en de keuze worden via
 het GitHub-token uit de app in `slim-state.json` bewaard, zodat de workflow ze
 kent. Daarnaast staat daar
 de accucapaciteit (C10: 28,4 kWh, Tesla: 65 kWh) en het laadvermogen (C10:
@@ -110,9 +107,8 @@ De pagina kan ook direct gehost worden, bijvoorbeeld via GitHub Pages.
 - De tijdzone `Europe/Amsterdam` wordt in de browser berekend, inclusief
   zomer- en wintertijd; het API-venster loopt van lokale middernacht vandaag
   tot lokale middernacht overmorgen.
-- De prijzen worden per lokale dag gegroepeerd; het goedkoopste blok is een
-  schuivend venster van aaneengesloten uren (stelbaar via de slider) met het
-  laagste gemiddelde.
+- De prijzen worden per lokale dag gegroepeerd; voor het slimme laden worden
+  per auto de goedkoopste losse uren gekozen (niet per se aaneengesloten).
 
 ## Ontwikkelen
 

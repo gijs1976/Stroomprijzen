@@ -71,31 +71,6 @@ def haal_prijzen():
     return punten
 
 
-def goedkoopste_blok_in(reeks, uren):
-    if uren <= 0 or len(reeks) < uren:
-        return None
-    beste = None
-    som = 0.0
-    for i, punt in enumerate(reeks):
-        som += punt["price"]
-        if i >= uren:
-            som -= reeks[i - uren]["price"]
-        if i >= uren - 1:
-            gem = som / uren
-            if beste is None or gem < beste["gem"]:
-                beste = {
-                    "start": reeks[i - uren + 1]["start"],
-                    "eind": reeks[i]["start"] + timedelta(hours=1),
-                    "gem": gem,
-                }
-    return beste
-
-
-def goedkoopste_blok(punten, blok_uren, nu):
-    reeks = [p for p in punten if p["start"] + timedelta(hours=1) > nu]
-    return goedkoopste_blok_in(reeks, blok_uren)
-
-
 def volgende_eindtijd(eindtijd, nu):
     match = re.fullmatch(r"(\d{1,2}):(\d{2})", eindtijd or "")
     if not match:
@@ -131,8 +106,12 @@ def benodigde_uren(naam, status, state):
     return max(0, math.ceil(nodig))
 
 
+def goedkope_uren(reeks, aantal):
+    gekozen = sorted(reeks, key=lambda p: p["price"])[:aantal]
+    return sorted(p["start"] for p in gekozen)
+
+
 def blok_voor_auto(naam, state, punten, nu, status):
-    slider = state["blokUur"]
     soc_leidend = (state.get("prioriteit") or {}).get(naam) != "duur"
     nodig = benodigde_uren(naam, status, state)
 
@@ -142,50 +121,45 @@ def blok_voor_auto(naam, state, punten, nu, status):
     binnen = [p for p in reeks if p["start"] + timedelta(hours=1) <= eind] if eind else reeks
     window_uren = len(binnen)
 
-    if nodig is not None:
-        duur = nodig
-        if nodig > slider and not soc_leidend:
-            duur = slider
-    else:
-        duur = slider
-    conflict = (nodig is not None and nodig > slider) or (
-        eind is not None and window_uren < duur
-    )
-    if eind is not None and window_uren < duur and soc_leidend:
-        duur = window_uren
+    duur = nodig if nodig is not None else state["blokUur"]
+    conflict = False
+    if eind is not None and window_uren < duur:
+        conflict = True
+        if soc_leidend:
+            duur = window_uren
 
     if conflict:
-        if nodig is not None and nodig > slider:
+        if nodig is not None:
             if soc_leidend:
-                melding = f"±{nodig} uur nodig voor het doel-SOC; blok verlengd naar {duur} uur"
+                melding = f"±{nodig} uur nodig; vóór {eindtijd} past maar {duur} uur"
             else:
-                melding = f"±{nodig} uur nodig voor het doel-SOC; blok blijft {duur} uur"
-        elif soc_leidend:
-            melding = f"blok van {slider} uur past niet vóór {eindtijd}; ingekort tot {duur} uur"
+                melding = f"±{nodig} uur nodig; laadt door voorbij de eindtijd {eindtijd}"
         else:
-            melding = f"blok van {slider} uur loopt voorbij de eindtijd {eindtijd}"
+            melding = f"{state['blokUur']} uur past niet vóór {eindtijd}; ingekort tot {duur} uur"
     else:
         melding = ""
 
     zoek = binnen if soc_leidend else reeks
-    blok = goedkoopste_blok_in(zoek, min(duur, len(zoek))) if duur > 0 and zoek else None
-    return blok, melding
+    uren = goedkope_uren(zoek, min(duur, len(zoek))) if duur > 0 and zoek else []
+    return uren, melding
 
 
 def klok(moment):
     return moment.astimezone(TZ).strftime("%H:%M")
 
 
-def beslis(naam, status, state, blok, nu):
+def beslis(naam, status, state, uren, nu):
     if not (state.get("slim") or {}).get(naam):
         return None, "slim uit"
     if not status:
         return None, "geen status"
     if status.get("driving"):
         return None, "onderweg"
+    uur_start = nu.replace(minute=0, second=0, microsecond=0)
+    in_blok = uur_start in uren
     if status.get("asleep"):
-        if blok and blok["start"] <= nu < blok["eind"]:
-            return "charging-start", "slim blok is begonnen (auto wordt gewekt)"
+        if in_blok:
+            return "charging-start", "slim uur is begonnen (auto wordt gewekt)"
         return None, "slaapt"
     if status.get("plugged") is not True:
         return None, "niet aangesloten"
@@ -193,14 +167,13 @@ def beslis(naam, status, state, blok, nu):
     limiet = status.get("chargeLimit")
     if soc is None or limiet is None or soc >= limiet:
         return None, "doel bereikt of onbekend"
-    in_blok = bool(blok and blok["start"] <= nu < blok["eind"])
     if in_blok:
         if status.get("charging"):
-            return None, "laadt al in het slimme blok"
-        return "charging-start", "slim blok is begonnen"
+            return None, "laadt al in een slim uur"
+        return "charging-start", "slim uur is begonnen"
     if status.get("charging"):
-        return "charging-stop", "buiten het slimme blok"
-    return None, "buiten het slimme blok"
+        return "charging-stop", "buiten de slimme uren"
+    return None, "buiten de slimme uren"
 
 
 def voer_commando(naam, actie):
@@ -263,16 +236,18 @@ def main():
         if status is not None:
             gewijzigde_status = True
         label = (status or {}).get("vehicle") or naam
-        blok, melding = blok_voor_auto(naam, state, punten, nu, status)
+        uren_lijst, melding = blok_voor_auto(naam, state, punten, nu, status)
         if melding:
             print(f"{label}: {melding}")
-        if blok:
-            uren = round((blok["eind"] - blok["start"]).total_seconds() / 3600)
+        if uren_lijst:
+            prijzen = {p["start"]: p["price"] for p in punten}
+            gem = sum(prijzen[u] for u in uren_lijst) / len(uren_lijst)
+            tekst = ", ".join(klok(u) for u in uren_lijst)
             print(
-                f"{label}: laadperiode {klok(blok['start'])} - {klok(blok['eind'])} "
-                f"(±{uren} uur, gem. {blok['gem']:.4f} EUR/kWh)"
+                f"{label}: laaduren {tekst} "
+                f"({len(uren_lijst)} uur, gem. {gem:.4f} EUR/kWh)"
             )
-        actie, reden = beslis(naam, status, state, blok, nu)
+        actie, reden = beslis(naam, status, state, uren_lijst, nu)
         print(f"{label}: {reden}")
         if actie:
             print(f"  -> {actie} versturen...")

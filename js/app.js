@@ -30,7 +30,6 @@ const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
 const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
-const SLIM_BLOK_KEY = "stroomprijzen.blok-uur.v1";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -51,13 +50,11 @@ const DATE_SHORT_FORMAT = new Intl.DateTimeFormat("nl-NL", {
 const state = {
   days: new Map(),
   selected: null,
-  blockHours: 4,
   ebt: DEFAULT_EBT,
   opslag: DEFAULT_OPSLAG,
 };
 
 let pendingScrollDay = null;
-let pendingScrollBlock = false;
 
 const slimCentraal = {
   slim: { leap: false, tesla: false },
@@ -81,8 +78,6 @@ const el = {
   nextDay: document.getElementById("next-day"),
   dateText: document.getElementById("date-text"),
   dateChip: document.getElementById("date-chip"),
-  slider: document.getElementById("block-slider"),
-  blockValue: document.getElementById("block-value"),
   ebt: document.getElementById("energiebelasting"),
   opslag: document.getElementById("opslag"),
   nowPrice: document.getElementById("now-price"),
@@ -169,8 +164,8 @@ function prijsReeks() {
   return series;
 }
 
-function findCheapestBlock() {
-  return cheapestBlock(prijsReeks(), state.blockHours);
+function findCheapestHour() {
+  return cheapestBlock(prijsReeks(), 1);
 }
 
 function volgendeEindtijdMs(tijd, nowMs) {
@@ -216,10 +211,18 @@ function benodigdeUur(naam) {
   return Math.max(0, Math.ceil(nodig));
 }
 
+function goedkopeUren(reeks, aantal) {
+  return reeks
+    .slice()
+    .sort((a, b) => a.price - b.price)
+    .slice(0, aantal)
+    .map((p) => p.start)
+    .sort((a, b) => a - b);
+}
+
 function blokVoorAuto(naam) {
   const nu = Date.now();
   const reeks = prijsReeks();
-  const sliderUur = state.blockHours;
   const eindTijd = slimCentraal.eindtijd?.[naam] || "";
   const eindMs = volgendeEindtijdMs(eindTijd, nu);
   const binnen = eindMs ? reeks.filter((p) => p.start + HOUR_MS <= eindMs) : reeks;
@@ -227,24 +230,15 @@ function blokVoorAuto(naam) {
   const nodig = benodigdeUur(naam);
   const socLeidend = slimCentraal.prioriteit?.[naam] !== "duur";
 
-  let duur;
+  let duur = nodig !== null ? nodig : (slimCentraal.blokUur || 4);
   let conflict = false;
-  if (nodig !== null) {
-    duur = nodig;
-    if (nodig > sliderUur) {
-      conflict = true;
-      if (!socLeidend) duur = sliderUur;
-    }
-  } else {
-    duur = sliderUur;
-  }
   if (eindMs && windowUur < duur) {
     conflict = true;
     if (socLeidend) duur = windowUur;
   }
   const zoekreeks = socLeidend ? binnen : reeks;
-  const blok = duur > 0 ? cheapestBlock(zoekreeks, Math.min(duur, zoekreeks.length)) : null;
-  return { blok, uren: duur, nodigUur: nodig, conflict, eindTijd };
+  const uren = duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : [];
+  return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd };
 }
 
 function renderDateNav() {
@@ -277,21 +271,20 @@ function goToDay(delta) {
 
 function renderSummary(prices) {
   const stats = dayStats(prices);
-  const block = findCheapestBlock();
+  const block = findCheapestHour();
   el.summary.innerHTML = "";
 
   let blockValue = "–";
   if (block) {
     const blockStart = block.start;
-    const blockEnd = blockStart + state.blockHours * HOUR_MS;
+    const blockEnd = blockStart + HOUR_MS;
     blockValue = `${dayPrefix(localDateKey(blockStart, TZ))}`
-      + `${formatClock(blockStart)} – ${formatClock(blockEnd)}`
-      + ` · gem. ${formatEur(block.avg)}`;
+      + `${formatClock(blockStart)} – ${formatClock(blockEnd)}`;
   }
 
   const cards = [
     {
-      label: `Goedkoopste ${state.blockHours}-uurs blok (vanaf nu)`,
+      label: "Goedkoopste uur (vanaf nu)",
       value: blockValue,
       highlight: true,
     },
@@ -332,13 +325,10 @@ function renderChart() {
   const teslaBlokInfo = blokVoorAuto("tesla");
   laadBlokken.leap = leapBlokInfo;
   laadBlokken.tesla = teslaBlokInfo;
-  blokkenPerAuto =
-    !(leapBlokInfo.blok && teslaBlokInfo.blok
-      && leapBlokInfo.blok.start === teslaBlokInfo.blok.start
-      && leapBlokInfo.uren === teslaBlokInfo.uren);
+  const leapSleutel = leapBlokInfo.uren.join(",");
+  const teslaSleutel = teslaBlokInfo.uren.join(",");
+  blokkenPerAuto = !(leapSleutel && leapSleutel === teslaSleutel);
   updateBlokMelding();
-  const blockStart = leapBlokInfo.blok ? leapBlokInfo.blok.start : null;
-  const blockEnd = blockStart !== null ? blockStart + leapBlokInfo.uren * HOUR_MS : null;
 
   let maxPrice = 0;
   let minPrice = Infinity;
@@ -398,8 +388,8 @@ function renderChart() {
       const ratio = (point.price - minPrice) / span;
       const bar = document.createElement("div");
       bar.className = "bar";
-      const leapIn = leapBlokInfo.blok && point.start >= leapBlokInfo.blok.start && point.start < leapBlokInfo.blok.start + leapBlokInfo.uren * HOUR_MS;
-      const teslaIn = teslaBlokInfo.blok && point.start >= teslaBlokInfo.blok.start && point.start < teslaBlokInfo.blok.start + teslaBlokInfo.uren * HOUR_MS;
+      const leapIn = leapBlokInfo.uren.includes(point.start);
+      const teslaIn = teslaBlokInfo.uren.includes(point.start);
       if (leapIn && teslaIn) {
         bar.classList.add("in-block");
       } else {
@@ -519,16 +509,6 @@ function renderChart() {
 
   const targetDay = pendingScrollDay;
   pendingScrollDay = null;
-  if (pendingScrollBlock && blockStart !== null) {
-    pendingScrollBlock = false;
-    const firstBlockBar = bars.querySelector(".in-block, .blok-leap");
-    if (firstBlockBar) {
-      const center = firstBlockBar.offsetLeft + firstBlockBar.offsetWidth / 2;
-      scroller.scrollLeft = center - scroller.clientWidth / 2;
-      return;
-    }
-  }
-  pendingScrollBlock = false;
   if (state.days.has(targetDay)) {
     scroller.scrollLeft = dayStartSlots.get(targetDay) * slotWidth;
   } else if (prevScroll !== null) {
@@ -539,7 +519,6 @@ function renderChart() {
 function renderEmpty(dayKey) {
   el.summary.innerHTML = "";
   el.chart.innerHTML = "";
-  el.slider.disabled = true;
   el.empty.hidden = false;
   el.empty.textContent = dayKey === localDateKey(Date.now(), TZ)
     ? "Er zijn nog geen prijzen voor vandaag bekend."
@@ -571,7 +550,6 @@ function render() {
   const raw = state.days.get(state.selected) ?? [];
   const prices = withSurcharge(raw, state.ebt + state.opslag);
   el.empty.hidden = true;
-  el.slider.disabled = raw.length === 0;
   renderNowPrice();
   if (raw.length === 0) {
     renderEmpty(state.selected);
@@ -769,21 +747,6 @@ async function load() {
 
 el.prevDay.addEventListener("click", () => goToDay(-1));
 el.nextDay.addEventListener("click", () => goToDay(1));
-
-el.slider.addEventListener("input", () => {
-  state.blockHours = Number(el.slider.value);
-  el.blockValue.textContent = `${state.blockHours} uur`;
-  pendingScrollBlock = true;
-  render();
-});
-
-el.slider.addEventListener("change", () => {
-  slimCentraal.blokUur = state.blockHours;
-  try {
-    localStorage.setItem(SLIM_BLOK_KEY, String(state.blockHours));
-  } catch {}
-  schrijfSlimCentraal();
-});
 
 el.ebt.addEventListener("input", () => {
   state.ebt = Number(el.ebt.value);
@@ -1131,9 +1094,6 @@ function readNumber(key, fallback) {
 
 state.ebt = readNumber(EBT_KEY, DEFAULT_EBT);
 state.opslag = readNumber(OPSLAG_KEY, DEFAULT_OPSLAG);
-state.blockHours = readNumber(SLIM_BLOK_KEY, 4);
-el.slider.value = String(state.blockHours);
-el.blockValue.textContent = `${state.blockHours} uur`;
 el.ebt.value = state.ebt.toFixed(5);
 el.opslag.value = state.opslag.toFixed(2);
 
@@ -1283,12 +1243,6 @@ async function syncSlimCentraal() {
     }
     if (typeof data.blokUur === "number" && data.blokUur >= 2 && data.blokUur <= 8) {
       slimCentraal.blokUur = data.blokUur;
-      state.blockHours = data.blokUur;
-      el.slider.value = String(data.blokUur);
-      el.blockValue.textContent = `${data.blokUur} uur`;
-      try {
-        localStorage.setItem(SLIM_BLOK_KEY, String(data.blokUur));
-      } catch {}
       render();
     }
     if (typeof data.slim?.leap === "boolean") {
@@ -1382,14 +1336,12 @@ function updateBlokSessies() {
       delen.push(`${label}: doel bereikt`);
       continue;
     }
-    if (info.nodigUur === null || !info.blok) continue;
-    const van = formatClock(info.blok.start);
-    const tot = formatClock(info.blok.start + info.uren * HOUR_MS);
-    const stukken = [`${van}–${tot} (±${info.uren} uur)`];
+    if (info.nodigUur === null || info.uren.length === 0) continue;
+    const stukken = [info.duur === 1 ? "1 los uur" : `${info.duur} losse uren`];
     if (info.eindTijd) stukken.push(`vóór ${info.eindTijd}`);
     delen.push(`${label}: ${stukken.join(", ")}`);
   }
-  el.blokSessies.textContent = delen.length ? `Laadperiode — ${delen.join(" · ")}` : "";
+  el.blokSessies.textContent = delen.length ? `Laaduren — ${delen.join(" · ")}` : "";
   el.blokSessies.hidden = delen.length === 0;
 }
 
@@ -1403,17 +1355,14 @@ function updateBlokMelding() {
     conflictAanwezig = true;
     const gekozen = slimCentraal.prioriteit?.[naam] === "duur" ? "duur" : "soc";
     const rij = document.createElement("div");
-    const nodigLanger = info.nodigUur !== null && info.nodigUur > state.blockHours;
-    if (nodigLanger) {
+    if (info.nodigUur !== null) {
       rij.textContent = gekozen === "duur"
-        ? `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; blok blijft ${state.blockHours} uur.`
-        : `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; blok verlengd naar ${info.uren} uur.`;
-    } else if (gekozen === "soc") {
-      rij.textContent = `${label}: blok van ${state.blockHours} uur past niet vóór ${info.eindTijd}; ingekort tot ${info.uren} uur.`;
+        ? `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; laadt door voorbij de eindtijd ${info.eindTijd}.`
+        : `${label}: ±${info.nodigUur} uur nodig; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
     } else {
-      rij.textContent = `${label}: blok van ${state.blockHours} uur loopt voorbij de eindtijd ${info.eindTijd}.`;
+      rij.textContent = `${label}: ${slimCentraal.blokUur} uur past niet vóór ${info.eindTijd}; ingekort tot ${info.duur} uur.`;
     }
-    for (const [keuze, tekst] of [["soc", "SOC voorgang"], ["duur", "Duur voorgang"]]) {
+    for (const [keuze, tekst] of [["soc", "Eindtijd voorgang"], ["duur", "Laadtijd voorgang"]]) {
       const knop = document.createElement("button");
       knop.type = "button";
       knop.className = "blok-keuze" + (gekozen === keuze ? " actief" : "");
