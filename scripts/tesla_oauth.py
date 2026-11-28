@@ -2,6 +2,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import sys
 import urllib.error
@@ -28,12 +29,19 @@ def json_request(url, data=None, headers=None):
 
 
 def main():
-    client_id = os.environ.get("TESLA_CLIENT_ID")
-    client_secret = os.environ.get("TESLA_CLIENT_SECRET")
+    client_id = os.environ.get("TESLA_CLIENT_ID", "")
+    client_secret = os.environ.get("TESLA_CLIENT_SECRET", "")
     if not client_id or not client_secret:
         print("Exporteer eerst TESLA_CLIENT_ID en TESLA_CLIENT_SECRET en voer dit script opnieuw uit")
         return 1
+    if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", client_id.strip()):
+        print(
+            "TESLA_CLIENT_ID ziet er niet uit als een UUID. Kopieer de echte waarde "
+            "uit developer.tesla.com (bijvoorbeeld: 1234abcd-12ab-34cd-56ef-1234567890ab)"
+        )
+        return 1
 
+    client_id = client_id.strip()
     verifier = base64.urlsafe_b64encode(secrets.token_bytes(48)).rstrip(b"=").decode()
     challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
