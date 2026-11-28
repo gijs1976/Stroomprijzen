@@ -507,6 +507,8 @@ function renderLeapStatus(data) {
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
   el.leapDot.classList.toggle("dot-orange", !leapOffline && !data.plugged && !data.charging);
+  el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && !data.plugged && !data.charging);
+  el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   el.leapCharge.classList.toggle("on", data.charging === true);
   el.leapStatus.hidden = false;
 }
@@ -704,6 +706,8 @@ function renderTeslaStatus(data) {
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
   el.teslaDot.classList.toggle("dot-orange", !teslaOffline && !data.charging && !data.plugged);
+  el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && !data.charging && !data.plugged);
+  el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
   el.teslaCharge.classList.toggle("on", data.charging === true);
   el.teslaStatus.hidden = false;
   if (readLeapPat()) el.teslaActions.hidden = false;
