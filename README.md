@@ -57,6 +57,24 @@ Zet bij het developer-app op developer.tesla.com de allowed origin
 `https://gijs1976.github.io` en de redirect URI
 `https://gijs1976.github.io/Stroomprijzen/`.
 
+## Slim laden
+
+Elke auto-tegel heeft een **slim laden**-toggle. Uit (standaard): de auto laadt
+meteen bij het aansluiten. Aan: de workflow "Slim laden" (elke 15 minuten)
+zorgt dat er alleen in het **goedkoopste blok** (vanaf nu, duur via de slider)
+geladen wordt tot het ingestelde doel-SOC:
+
+- Binnen het blok: laden gestart (een slapende auto wordt gewekt).
+- Buiten het blok: laden gestopt (nooit gewekt; status-controle wekt de
+  Tesla niet).
+- Onderweg, niet aangesloten of doel bereikt: niets gedaan.
+
+De stand van de toggles en de blokduur worden via het GitHub-token uit de app
+in `slim-state.json` bewaard, zodat de workflow ze kent. Daarnaast staat daar
+de accucapaciteit (C10: 28,4 kWh, Tesla: 65 kWh) en het laadvermogen (C10:
+3,2 kW, Tesla: 6,5 kW); het werkelijk gemeten vermogen wordt per laadsessie
+teruggeschreven (`powerGemeten`) als kalibratie.
+
 ## Gebruik
 
 De app is een statische pagina zonder dependencies en build-stap. Omdat de

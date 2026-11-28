@@ -1,0 +1,20 @@
+{
+  "slim": {
+    "leap": false,
+    "tesla": false
+  },
+  "blokUur": 4,
+  "powerKw": {
+    "leap": 3.2,
+    "tesla": 6.5
+  },
+  "capKwh": {
+    "leap": 28.4,
+    "tesla": 65.0
+  },
+  "powerGemeten": {
+    "leap": null,
+    "tesla": null
+  },
+  "updatedAt": ""
+}

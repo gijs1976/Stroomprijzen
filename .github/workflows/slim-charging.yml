@@ -1,0 +1,84 @@
+name: Slim laden
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: slim-laden
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  slim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installeer leapmotor-api en pynacl
+        run: pip install leapmotor-api pynacl
+
+      - name: Certificaten ophalen
+        run: |
+          wget -q https://github.com/markoceri/leapmotor-certs/archive/refs/tags/v1.0.0.zip
+          unzip -q v1.0.0.zip
+          mkdir -p certs
+          cp leapmotor-certs-1.0.0/app_cert.pem leapmotor-certs-1.0.0/app_key.pem certs/
+
+      - name: Tesla access-token ophalen
+        env:
+          TESLA_CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+          TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
+          TESLA_VIN: ${{ secrets.TESLA_VIN }}
+          TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
+        run: python scripts/tesla_token.py
+
+      - name: Slim laden uitvoeren
+        env:
+          TESLA_CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+          TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
+          TESLA_VIN: ${{ secrets.TESLA_VIN }}
+          TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
+          LEAPMOTOR_USERNAME: ${{ secrets.LEAPMOTOR_USERNAME }}
+          LEAPMOTOR_PASSWORD: ${{ secrets.LEAPMOTOR_PASSWORD }}
+          LEAPMOTOR_PIN: ${{ secrets.LEAPMOTOR_PIN }}
+        run: python scripts/slim_charging.py
+
+      - name: Publiceer status en instellingen
+        id: publiceer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain slim-state.json leap-status.json tesla-status.json)" ]; then
+            echo "Niets gewijzigd; niets te committen"
+            exit 0
+          fi
+          cp slim-state.json leap-status.json tesla-status.json /tmp/ 2>/dev/null || true
+          for poging in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/slim-state.json /tmp/leap-status.json /tmp/tesla-status.json . 2>/dev/null || true
+            git add slim-state.json leap-status.json tesla-status.json
+            git commit -m "Slim laden update" || true
+            if git push; then
+              echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push afgewezen; poging $poging mislukt"
+          done
+          exit 1
+
+      - name: Trigger Pages deploy
+        if: steps.publiceer.outputs.gewijzigd == 'ja'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Deploy naar GitHub Pages" --repo gijs1976/Stroomprijzen --ref main

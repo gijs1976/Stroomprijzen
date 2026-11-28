@@ -27,6 +27,8 @@ const TESLA_SLIM_KEY = "stroomprijzen.tesla-slim.v1";
 const LEAP_DOEL_KEY = "stroomprijzen.leap-doel.v1";
 const TESLA_DOEL_KEY = "stroomprijzen.tesla-doel.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
+const SLIM_STATE_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/contents/slim-state.json";
+const SLIM_BLOK_KEY = "stroomprijzen.blok-uur.v1";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -54,6 +56,14 @@ const state = {
 
 let pendingScrollDay = null;
 let pendingScrollBlock = false;
+
+const slimCentraal = {
+  slim: { leap: false, tesla: false },
+  blokUur: 4,
+  powerKw: { leap: 3.2, tesla: 6.5 },
+  capKwh: { leap: 28.4, tesla: 65 },
+  powerGemeten: {},
+};
 
 const el = {
   prevDay: document.getElementById("prev-day"),
@@ -643,6 +653,14 @@ el.slider.addEventListener("input", () => {
   render();
 });
 
+el.slider.addEventListener("change", () => {
+  slimCentraal.blokUur = state.blockHours;
+  try {
+    localStorage.setItem(SLIM_BLOK_KEY, String(state.blockHours));
+  } catch {}
+  schrijfSlimCentraal();
+});
+
 el.ebt.addEventListener("input", () => {
   state.ebt = Number(el.ebt.value);
   if (!Number.isFinite(state.ebt)) state.ebt = 0;
@@ -730,7 +748,7 @@ function renderTeslaStatus(data) {
     setDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY, data.chargeLimit);
   }
   el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
-  if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
+  if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false, "tesla");
   el.teslaStatus.hidden = false;
 }
 
@@ -824,7 +842,7 @@ async function teslaCommand(actie) {
         teslaCharging = true;
         el.teslaText.textContent = "Laden wordt gestart…";
         el.teslaCharge.classList.add("on");
-        setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
+        setSlim(el.teslaSlim, TESLA_SLIM_KEY, false, "tesla");
         watchTeslaStatus(lastTeslaUpdatedAt, "charging");
       } else if (actie === "charging-stop") {
         teslaCharging = false;
@@ -982,6 +1000,9 @@ function readNumber(key, fallback) {
 
 state.ebt = readNumber(EBT_KEY, DEFAULT_EBT);
 state.opslag = readNumber(OPSLAG_KEY, DEFAULT_OPSLAG);
+state.blockHours = readNumber(SLIM_BLOK_KEY, 4);
+el.slider.value = String(state.blockHours);
+el.blockValue.textContent = `${state.blockHours} uur`;
 el.ebt.value = state.ebt.toFixed(5);
 el.opslag.value = state.opslag.toFixed(2);
 
@@ -1099,24 +1120,112 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key) {
   }
 }
 
-function setSlim(input, key, value) {
+function base64VanTekst(tekst) {
+  const bytes = new TextEncoder().encode(tekst);
+  let binair = "";
+  for (const byte of bytes) binair += String.fromCharCode(byte);
+  return btoa(binair);
+}
+
+async function schrijfSlimCentraal() {
+  const token = readLeapPat();
+  if (!token) return;
+  const inhoud = `${JSON.stringify({ ...slimCentraal, updatedAt: new Date().toISOString() }, null, 2)}\n`;
+  for (let poging = 0; poging < 2; poging++) {
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+    };
+    let sha;
+    try {
+      const get = await fetch(SLIM_STATE_URL, { headers, cache: "no-store" });
+      if (get.ok) {
+        sha = (await get.json()).sha;
+      } else if (get.status !== 404) {
+        return;
+      }
+    } catch {
+      return;
+    }
+    const body = {
+      message: "Slim laden instellingen bijgewerkt",
+      content: base64VanTekst(inhoud),
+    };
+    if (sha) body.sha = sha;
+    try {
+      const put = await fetch(SLIM_STATE_URL, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (put.ok) return;
+      if (put.status !== 409 && put.status !== 422) return;
+    } catch {
+      return;
+    }
+  }
+}
+
+async function syncSlimCentraal() {
+  try {
+    const response = await fetch("slim-state.json", { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (typeof data.blokUur === "number" && data.blokUur >= 2 && data.blokUur <= 8) {
+      slimCentraal.blokUur = data.blokUur;
+      state.blockHours = data.blokUur;
+      el.slider.value = String(data.blokUur);
+      el.blockValue.textContent = `${data.blokUur} uur`;
+      try {
+        localStorage.setItem(SLIM_BLOK_KEY, String(data.blokUur));
+      } catch {}
+      render();
+    }
+    if (typeof data.slim?.leap === "boolean") {
+      slimCentraal.slim.leap = data.slim.leap;
+      setSlim(el.leapSlim, LEAP_SLIM_KEY, data.slim.leap);
+    }
+    if (typeof data.slim?.tesla === "boolean") {
+      slimCentraal.slim.tesla = data.slim.tesla;
+      setSlim(el.teslaSlim, TESLA_SLIM_KEY, data.slim.tesla);
+    }
+    if (data.powerKw && typeof data.powerKw === "object") {
+      slimCentraal.powerKw = { ...slimCentraal.powerKw, ...data.powerKw };
+    }
+    if (data.capKwh && typeof data.capKwh === "object") {
+      slimCentraal.capKwh = { ...slimCentraal.capKwh, ...data.capKwh };
+    }
+    if (data.powerGemeten && typeof data.powerGemeten === "object") {
+      slimCentraal.powerGemeten = data.powerGemeten;
+    }
+  } catch {}
+}
+
+function setSlim(input, key, value, naam) {
   input.checked = value;
   try {
     localStorage.setItem(key, value ? "1" : "0");
   } catch {}
+  if (naam) {
+    slimCentraal.slim[naam] = value;
+    schrijfSlimCentraal();
+  }
 }
 
-function bindSlimToggle(input, key) {
+function bindSlimToggle(input, key, naam) {
   input.checked = readBool(key);
+  slimCentraal.slim[naam] = input.checked;
   input.addEventListener("change", () => {
     try {
       localStorage.setItem(key, input.checked ? "1" : "0");
     } catch {}
+    slimCentraal.slim[naam] = input.checked;
+    schrijfSlimCentraal();
   });
 }
 
-bindSlimToggle(el.leapSlim, LEAP_SLIM_KEY);
-bindSlimToggle(el.teslaSlim, TESLA_SLIM_KEY);
+bindSlimToggle(el.leapSlim, LEAP_SLIM_KEY, "leap");
+bindSlimToggle(el.teslaSlim, TESLA_SLIM_KEY, "tesla");
 
 function initDoel(nuEl, inputEl, key) {
   try {
@@ -1150,3 +1259,4 @@ function maybeAutoPollLeap() {
 loadLeapStatus().then(maybeAutoPollLeap);
 loadTeslaStatus().then(maybeAutoPollTesla);
 load();
+syncSlimCentraal();
