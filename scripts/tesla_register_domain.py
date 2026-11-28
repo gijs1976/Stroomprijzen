@@ -10,6 +10,12 @@ TOKEN_URL = "https://auth.tesla.com/oauth2/v3/token"
 DOMAIN = "gijs1976.github.io"
 
 
+EXPECTED_PUBLIC_KEY = (
+    "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWwlY3/hArEfE8vgN5RYPy4E8xLUm"
+    "LgruhRL+nQuQempUI/fJvksrOZopH1vZk+NTu0FzWFXC1pxvNBpM8/5VHQ=="
+)
+
+
 def json_request(url, data=None, headers=None):
     req = urllib.request.Request(url, data=data, headers=headers or {})
     try:
@@ -71,10 +77,10 @@ def main():
     if status != 200:
         print(f"Public key-controle mislukt: status {status}: {json.dumps(pubkey)[:500]}")
         return 1
-    key = pubkey.get("response", {}).get("public_key", "")
+    key = pubkey.get("response", {}).get("public_key", "").replace("\n", "")
     print(f"Public key-controle: status {status}")
     print(f"Geregistreerde key begint met: {key[:60]}")
-    if "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEc4miEqKOudy9gAnjWC3pr2g5KEtW" not in key:
+    if key != EXPECTED_PUBLIC_KEY:
         print("Waarschuwing: geregistreerde key komt niet overeen met verwachte key")
         return 1
     print("Domeinregistratie voltooid")
