@@ -18,6 +18,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Installeer leapmotor-api
+        run: pip install leapmotor-api
+
       - name: Download Leapmotor app-certificaten
         run: |
           mkdir -p certs certs-src
