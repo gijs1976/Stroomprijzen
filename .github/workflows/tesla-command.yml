@@ -42,51 +42,11 @@ jobs:
           TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
         run: python scripts/tesla_token.py
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "stable"
-
-      - uses: actions/checkout@v4
-        with:
-          repository: teslamotors/vehicle-command
-          path: vehicle-command
-
-      - name: Bouw tesla-control
-        run: go build -o /usr/local/bin/tesla-control ./cmd/tesla-control
-        working-directory: vehicle-command
-
-      - name: Sleutel wegschrijven
-        env:
-          TESLA_PRIVATE_KEY: ${{ secrets.TESLA_PRIVATE_KEY }}
-        run: printf '%s\n' "$TESLA_PRIVATE_KEY" > tesla_key.pem
-
       - name: Voer commando uit
         env:
           ACTIE: ${{ inputs.actie }}
           PERCENTAGE: ${{ inputs.percentage }}
-          TESLA_KEY_FILE: tesla_key.pem
-          TESLA_TOKEN_FILE: tesla-token.txt
-        run: |
-          export TESLA_VIN="$(cat tesla-vin.txt)"
-          case "$ACTIE" in
-            charging-start)
-              tesla-control charging-start
-              ;;
-            charging-stop)
-              tesla-control charging-stop
-              ;;
-            set-charging-limit)
-              if [ -z "$PERCENTAGE" ]; then
-                echo "Percentage ontbreekt voor set-charging-limit"
-                exit 1
-              fi
-              tesla-control set-charging-limit "$PERCENTAGE"
-              ;;
-            *)
-              echo "Onbekende actie: $ACTIE"
-              exit 1
-              ;;
-          esac
+        run: python scripts/tesla_command.py
 
       - name: Status verversen
         env:

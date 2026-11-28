@@ -45,17 +45,14 @@ Tesla Fleet API. Eenmalige setup:
    browser en de callback-URL plakken. Het verkregen refresh-token zetten als
    secret `TESLA_REFRESH_TOKEN`.
 3. **Secrets**: `TESLA_CLIENT_ID`, `TESLA_CLIENT_SECRET`,
-   `TESLA_REFRESH_TOKEN`, `TESLA_PRIVATE_KEY` (PEM van de private sleutel) en
-   `TESLA_GH_PAT` (classic PAT met repo-scope, zodat geroteerde
-   refresh-tokens automatisch teruggezet worden in het secret).
-4. **Sleutel koppelen aan de auto**: eenmalig in de Tesla-app openen:
-   <https://tesla.com/_ak/gijs1976.github.io>. Zonder deze stap worden
-   commando's geweigerd door de auto.
+   `TESLA_REFRESH_TOKEN` en `TESLA_GH_PAT` (classic PAT met repo-scope, zodat
+   geroteerde refresh-tokens automatisch teruggezet worden in het secret).
 
 De workflow "Tesla status" haalt elke 30 minuten de laadstatus op en schrijft
 `tesla-status.json`; "Tesla commando" verstuurt `charging-start`,
-`charging-stop` of `set-charging-limit` via `tesla-control` met de private
-sleutel. Zet bij het developer-app op developer.tesla.com de allowed origin
+`charging-stop` of `set-charging-limit` via de REST Fleet API (de Model S is
+een legacy-voertuig en ondersteunt het ondertekende commandoprotocol niet).
+Zet bij het developer-app op developer.tesla.com de allowed origin
 `https://gijs1976.github.io` en de redirect URI
 `https://gijs1976.github.io/Stroomprijzen/`.
 

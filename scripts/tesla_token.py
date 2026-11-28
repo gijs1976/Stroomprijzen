@@ -104,6 +104,7 @@ def acquire():
         f"{FLEET_BASE}/api/1/vehicles", headers={**headers, "Content-Type": "application/json"}
     )
     display_name = None
+    chosen_id = ""
     if status == 200 and vehicles.get("response"):
         items = vehicles["response"]
         chosen = items[0]
@@ -114,9 +115,15 @@ def acquire():
                     break
         vin = chosen.get("vin", vin)
         display_name = chosen.get("display_name")
+        chosen_id = chosen.get("id", "")
     else:
         print(f"Voertuigen ophalen mislukt: status {status}: {json.dumps(vehicles)[:300]}")
-    return {"access_token": access_token, "vin": vin, "display_name": display_name}
+    return {
+        "access_token": access_token,
+        "vin": vin,
+        "display_name": display_name,
+        "vehicle_id": chosen_id,
+    }
 
 
 def main():
@@ -130,6 +137,8 @@ def main():
     if session["display_name"]:
         with open("tesla-name.txt", "w") as handle:
             handle.write(session["display_name"])
+    with open("tesla-id.txt", "w") as handle:
+        handle.write(str(session["vehicle_id"]))
     return 0
 
 
