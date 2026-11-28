@@ -20,9 +20,12 @@ jobs:
 
       - name: Download Leapmotor app-certificaten
         run: |
-          mkdir -p certs
+          mkdir -p certs certs-src
           wget -q https://github.com/markoceri/leapmotor-certs/archive/refs/tags/v1.0.0.zip
-          unzip -q -j v1.0.0.zip "*/app_cert.pem" "*/app_key.pem" -d certs
+          unzip -q v1.0.0.zip -d certs-src
+          find certs-src -name "app.crt" -exec cp {} certs/app_cert.pem \;
+          find certs-src -name "app.key" -exec cp {} certs/app_key.pem \;
+          ls -l certs
 
       - name: Haal voertuigstatus op
         env:
