@@ -677,12 +677,12 @@ h1 {
 }
 
 .doel-input {
-  width: 3.6em;
+  width: 4.6em;
   background: var(--surface-raised);
   color: var(--text);
   border: 1px solid #3a4a66;
   border-radius: 8px;
-  padding: 5px 8px;
+  padding: 5px 24px 5px 8px;
   font-size: 0.9rem;
   text-align: right;
 }
