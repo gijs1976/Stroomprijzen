@@ -8,11 +8,10 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 
-AUTH_URL = "https://auth.tesla.com/oauth2/v3/authorize"
-TOKEN_URL = "https://auth.tesla.com/oauth2/v3/token"
+AUTH_URL = "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/authorize"
+TOKEN_URL = "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token"
 REDIRECT_URI = "https://gijs1976.github.io/Stroomprijzen/"
 SCOPES = "openid offline_access vehicle_device_data vehicle_cmds vehicle_charging_cmds"
-AUDIENCE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
 
 
 def json_request(url, data=None, headers=None):
@@ -49,7 +48,8 @@ def main():
         "code_challenge": challenge,
         "code_challenge_method": "S256",
         "state": quote(state, safe=""),
-        "audience": quote(AUDIENCE, safe=":/"),
+        "prompt": "login",
+        "prompt_missing_scopes": "true",
     }
     authorize = AUTH_URL + "?" + "&".join(f"{k}={v}" for k, v in parameters.items())
     print("Open deze URL in de browser en log in met je Tesla-account:")
@@ -81,7 +81,6 @@ def main():
                 "client_secret": client_secret,
                 "code": code,
                 "redirect_uri": REDIRECT_URI,
-                "audience": AUDIENCE,
                 "code_verifier": verifier,
             }
         ).encode(),

@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlencode
 
-TOKEN_URL = "https://auth.tesla.com/oauth2/v3/token"
+TOKEN_URL = "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token"
 FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
 API_BASE = "https://api.github.com"
 REPO = "gijs1976/Stroomprijzen"
