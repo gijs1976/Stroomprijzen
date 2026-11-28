@@ -459,6 +459,7 @@ let leapPolling = false;
 let lastTeslaUpdatedAt = null;
 let teslaPolling = false;
 let teslaCharging = false;
+let leapCharging = false;
 let teslaAsleep = false;
 let teslaBusy = false;
 
@@ -516,7 +517,8 @@ function renderLeapStatus(data) {
   el.leapDot.classList.toggle("dot-orange", !leapOffline && !data.plugged && !data.charging);
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && !data.plugged && !data.charging);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
-  el.leapCharge.classList.toggle("on", data.charging === true);
+  leapCharging = data.charging === true;
+  el.leapCharge.classList.toggle("on", leapCharging);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     setDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY, data.chargeLimit);
   }
@@ -839,6 +841,76 @@ async function teslaCommand(actie) {
   }
 }
 
+let leapWatchTimer = null;
+
+function watchLeapStatus(before, verwachting) {
+  if (leapWatchTimer) clearInterval(leapWatchTimer);
+  leapPolling = true;
+  el.leapDot.classList.add("polling");
+  const deadline = Date.now() + (verwachting === "stopped" ? 60000 : 240000);
+  const optimistischTot = Date.now() + 180000;
+  leapWatchTimer = setInterval(async () => {
+    try {
+      const response = await fetch("leap-status.json", { cache: "no-store" });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.updatedAt && data.updatedAt !== before) {
+          if (verwachting === "charging" && !data.charging && Date.now() < optimistischTot) {
+            before = data.updatedAt;
+            return;
+          }
+          if (verwachting === "stopped" && data.charging && Date.now() < optimistischTot) {
+            before = data.updatedAt;
+            return;
+          }
+          before = data.updatedAt;
+          renderLeapStatus(data);
+        }
+      }
+      if (Date.now() > deadline) {
+        clearInterval(leapWatchTimer);
+        leapWatchTimer = null;
+        leapPolling = false;
+        el.leapDot.classList.remove("polling");
+        await loadLeapStatus();
+      }
+    } catch {}
+  }, 10000);
+}
+
+async function leapCommand(actie) {
+  if (leapPolling && leapWatchTimer) return;
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  try {
+    const response = await dispatchWorkflow(LEAP_COMMAND_URL, { actie });
+    if (response && response.ok) {
+      if (actie === "charging-start") {
+        leapCharging = true;
+        el.leapText.textContent = "Laden wordt gestart" + E;
+        el.leapCharge.classList.add("on");
+        watchLeapStatus(lastLeapUpdatedAt, "charging");
+      } else if (actie === "charging-stop") {
+        leapCharging = false;
+        el.leapText.textContent = "Laden wordt gestopt" + E;
+        el.leapCharge.classList.remove("on");
+        watchLeapStatus(lastLeapUpdatedAt, "stopped");
+      }
+    } else {
+      el.leapText.textContent = `Commando mislukt: GitHub antwoordde ${response ? response.status : "een fout"}.`;
+    }
+  } catch (error) {
+    el.leapText.textContent = `Commando mislukt: ${error.message}`;
+  }
+}
+
+function leapToggleCharge() {
+  return leapCommand(leapCharging ? "charging-stop" : "charging-start");
+}
+
 async function saveLeapPat() {
   const value = el.leapPat.value.trim();
   if (!value) {
@@ -948,6 +1020,14 @@ el.teslaCharge.addEventListener("keydown", (event) => {
 
 el.teslaText.addEventListener("click", () => {
   if (teslaAsleep) teslaCommand("wake");
+});
+
+el.leapCharge.addEventListener("click", leapToggleCharge);
+el.leapCharge.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    leapToggleCharge();
+  }
 });
 
 el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan(el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_COMMAND_URL, LEAP_DOEL_KEY));
