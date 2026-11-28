@@ -29,9 +29,8 @@ def main():
         status = client.get_vehicle_status(vehicle)
         battery = getattr(status, "battery", None)
         model = getattr(vehicle, "car_type", None) or "Leapmotor"
-        vin = getattr(vehicle, "vin", None) or ""
         payload = {
-            "vehicle": model + (f" \u00b7\u00b7\u00b7\u00b7{vin[-4:]}" if vin else ""),
+            "vehicle": model,
             "soc": getattr(battery, "soc", None),
             "rangeKm": getattr(battery, "expected_mileage", None),
             "charging": bool(getattr(status, "is_charging", False)),

@@ -10,7 +10,7 @@ import {
   niceScale,
   withSurcharge,
   zonedTimeToUtcMs,
-} from "./prices.js?v=19";
+} from "./prices.js?v=20";
 
 const API_URL = "https://api.energyzero.nl/v1/energyprices";
 const HOUR_MS = 3600000;
@@ -272,7 +272,10 @@ function renderChart() {
       const tooltip = `${formatClock(point.start)} – ${formatClock(point.start + HOUR_MS)}\n${formatEur(adjusted)}/kWh`;
       bar.title = tooltip;
       bar.setAttribute("aria-label", tooltip);
-      bar.appendChild(fill);
+      const priceTag = document.createElement("span");
+      priceTag.className = "price-tag";
+      priceTag.textContent = formatEur(adjusted);
+      bar.append(fill, priceTag);
       bars.appendChild(bar);
 
       const hour = document.createElement("div");
@@ -348,6 +351,14 @@ function renderChart() {
   };
   scroller.addEventListener("pointerup", endDrag);
   scroller.addEventListener("pointercancel", endDrag);
+
+  scroller.addEventListener("click", (event) => {
+    const bar = event.target.closest(".bar");
+    if (!bar) return;
+    const already = bar.classList.contains("selected");
+    bars.querySelectorAll(".bar.selected").forEach((item) => item.classList.remove("selected"));
+    if (!already) bar.classList.add("selected");
+  });
 
   const targetDay = pendingScrollDay;
   pendingScrollDay = null;
@@ -441,7 +452,8 @@ async function loadLeapStatus() {
 
 function renderLeapStatus(data) {
   const parts = [];
-  parts.push(data.vehicle || "Leapmotor");
+  parts.push((data.vehicle || "Leapmotor").split(" \u00b7\u00b7\u00b7\u00b7")[0]);
+  el.leapToken.hidden = true;
   if (data.soc !== null && data.soc !== undefined) parts.push(`SOC ${Math.round(data.soc)}%`);
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
   if (data.charging) {
