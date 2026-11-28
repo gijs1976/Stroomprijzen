@@ -450,15 +450,31 @@ h1 {
 }
 
 .charge-indicator {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
   background: #3a4a66;
   flex-shrink: 0;
 }
 
+.charge-indicator[hidden] {
+  display: none;
+}
+
 .charge-indicator.on {
   background: #4caf50;
+}
+
+.charge-action {
+  cursor: pointer;
+}
+
+.charge-action:hover {
+  box-shadow: 0 0 0 3px rgba(79, 195, 247, 0.25);
+}
+
+.charge-action:focus-visible {
+  outline: 1px solid var(--accent);
 }
 
 .leap-dot:hover {
@@ -546,42 +562,6 @@ h1 {
 }
 
 .leap-token-msg:empty {
-  display: none;
-}
-
-.tesla-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.tesla-btn {
-  background: var(--surface-raised);
-  color: var(--text);
-  border: 1px solid #3a4a66;
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.tesla-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.tesla-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.tesla-msg {
-  font-size: 0.8rem;
-  color: var(--text-dim);
-}
-
-.tesla-msg:empty {
   display: none;
 }
 

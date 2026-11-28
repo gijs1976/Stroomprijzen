@@ -77,10 +77,6 @@ const el = {
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
   teslaDot: document.getElementById("tesla-dot"),
-  teslaActions: document.getElementById("tesla-actions"),
-  teslaStart: document.getElementById("tesla-charge-start"),
-  teslaStop: document.getElementById("tesla-charge-stop"),
-  teslaMsg: document.getElementById("tesla-msg"),
   summary: document.getElementById("summary"),
   chart: document.getElementById("chart"),
   empty: document.getElementById("empty"),
@@ -453,6 +449,7 @@ let lastLeapUpdatedAt = null;
 let leapPolling = false;
 let lastTeslaUpdatedAt = null;
 let teslaPolling = false;
+let teslaCharging = false;
 let teslaBusy = false;
 
 function readLeapPat() {
@@ -510,6 +507,7 @@ function renderLeapStatus(data) {
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && !data.plugged && !data.charging);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   el.leapCharge.classList.toggle("on", data.charging === true);
+  el.leapCharge.hidden = !(data.plugged || data.charging);
   el.leapStatus.hidden = false;
 }
 
@@ -708,11 +706,11 @@ function renderTeslaStatus(data) {
   el.teslaDot.classList.toggle("dot-orange", !teslaOffline && !data.charging && !data.plugged);
   el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && !data.charging && !data.plugged);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
-  el.teslaCharge.classList.toggle("on", data.charging === true);
+  teslaCharging = data.charging === true;
+  el.teslaCharge.classList.toggle("on", teslaCharging);
+  el.teslaCharge.hidden = !(data.plugged || teslaCharging);
+  if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
   el.teslaStatus.hidden = false;
-  if (readLeapPat()) el.teslaActions.hidden = false;
-  el.teslaStart.disabled = data.charging || data.asleep === true;
-  el.teslaStop.disabled = !data.charging;
 }
 
 async function loadTeslaStatus() {
@@ -720,14 +718,12 @@ async function loadTeslaStatus() {
     const response = await fetch("tesla-status.json", { cache: "no-store" });
     if (!response.ok) {
       el.teslaStatus.hidden = true;
-      el.teslaActions.hidden = true;
       return;
     }
     const data = await response.json();
     renderTeslaStatus(data);
   } catch {
     el.teslaStatus.hidden = true;
-    el.teslaActions.hidden = true;
   }
 }
 
@@ -792,35 +788,27 @@ async function teslaCommand(actie) {
     return;
   }
   teslaBusy = true;
-  el.teslaMsg.textContent = "Commando wordt naar de auto gestuurd\u2026";
-  el.teslaStart.disabled = true;
-  el.teslaStop.disabled = true;
   try {
     const response = await dispatchWorkflow(TESLA_COMMAND_URL, { actie });
     if (response && response.ok) {
       if (actie === "charging-start") {
+        teslaCharging = true;
         el.teslaText.textContent = "Laden wordt gestart…";
         el.teslaCharge.classList.add("on");
-        el.teslaStart.disabled = true;
-        el.teslaStop.disabled = false;
+        setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
       } else if (actie === "charging-stop") {
+        teslaCharging = false;
         el.teslaText.textContent = "Laden wordt gestopt…";
         el.teslaCharge.classList.remove("on");
-        el.teslaStart.disabled = false;
-        el.teslaStop.disabled = true;
       }
-      el.teslaMsg.textContent = "Commando verstuurd; status wordt zo bijgewerkt.";
       watchTeslaStatus(lastTeslaUpdatedAt);
     } else {
-      el.teslaMsg.textContent = `Commando mislukt: GitHub antwoordde ${response ? response.status : "een fout"}.`;
+      el.teslaText.textContent = `Commando mislukt: GitHub antwoordde ${response ? response.status : "een fout"}.`;
     }
   } catch (error) {
-    el.teslaMsg.textContent = `Commando mislukt: ${error.message}`;
+    el.teslaText.textContent = `Commando mislukt: ${error.message}`;
   } finally {
     teslaBusy = false;
-    setTimeout(() => {
-      el.teslaMsg.textContent = "";
-    }, 45000);
   }
 }
 
@@ -914,8 +902,17 @@ el.teslaDot.addEventListener("keydown", (event) => {
     forceTeslaPoll();
   }
 });
-el.teslaStart.addEventListener("click", () => teslaCommand("charging-start"));
-el.teslaStop.addEventListener("click", () => teslaCommand("charging-stop"));
+function teslaToggleCharge() {
+  return teslaCommand(teslaCharging ? "charging-stop" : "charging-start");
+}
+
+el.teslaCharge.addEventListener("click", teslaToggleCharge);
+el.teslaCharge.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    teslaToggleCharge();
+  }
+});
 
 function readBool(key) {
   try {
@@ -923,6 +920,13 @@ function readBool(key) {
   } catch {
     return false;
   }
+}
+
+function setSlim(input, key, value) {
+  input.checked = value;
+  try {
+    localStorage.setItem(key, value ? "1" : "0");
+  } catch {}
 }
 
 function bindSlimToggle(input, key) {

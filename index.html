@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=1">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="css/style.css?v=39">
+  <link rel="stylesheet" href="css/style.css?v=40">
 </head>
 <body>
   <main class="app">
@@ -46,13 +46,7 @@
         <input id="tesla-slim" type="checkbox">
         <span class="slim-track"><span class="slim-knob"></span></span>
       </label>
-      <span id="tesla-charge" class="charge-indicator" title="Laadindicator"></span>
-    </section>
-
-    <section id="tesla-actions" class="tesla-actions" hidden>
-      <button id="tesla-charge-start" class="tesla-btn" type="button">Laden starten</button>
-      <button id="tesla-charge-stop" class="tesla-btn" type="button">Laden stoppen</button>
-      <span id="tesla-msg" class="tesla-msg"></span>
+      <span id="tesla-charge" class="charge-indicator charge-action" role="button" tabindex="0" aria-label="Laden starten of stoppen" title="Laden starten of stoppen"></span>
     </section>
 
     <div class="block-control">
@@ -94,6 +88,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=39"></script>
+  <script type="module" src="js/app.js?v=40"></script>
 </body>
 </html>
