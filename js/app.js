@@ -508,7 +508,7 @@ function renderLeapStatus(data) {
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && !data.plugged && !data.charging);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   el.leapCharge.classList.toggle("on", data.charging === true);
-  el.leapCharge.hidden = !(data.plugged || data.charging);
+  el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
   el.leapStatus.hidden = false;
 }
 
@@ -712,7 +712,7 @@ function renderTeslaStatus(data) {
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
   el.teslaCharge.classList.toggle("on", teslaCharging);
-  el.teslaCharge.hidden = !(data.plugged || teslaCharging);
+  el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
   if (teslaCharging) setSlim(el.teslaSlim, TESLA_SLIM_KEY, false);
   el.teslaStatus.hidden = false;
 }

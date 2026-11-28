@@ -457,8 +457,8 @@ h1 {
   flex-shrink: 0;
 }
 
-.charge-indicator[hidden] {
-  display: none;
+.charge-indicator.off {
+  visibility: hidden;
 }
 
 .charge-indicator.on {
