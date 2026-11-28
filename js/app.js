@@ -1205,7 +1205,10 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key) {
   }
 }
 
+let syncKlaar = false;
+
 async function schrijfSlimCentraal() {
+  if (!syncKlaar) return;
   const response = await dispatchWorkflow(SLIM_INSTELLINGEN_URL, {
     slimLeap: slimCentraal.slim.leap ? "true" : "false",
     slimTesla: slimCentraal.slim.tesla ? "true" : "false",
@@ -1225,6 +1228,7 @@ async function syncSlimCentraal() {
     const response = await fetch("slim-state.json", { cache: "no-store" });
     if (!response.ok) return;
     const data = await response.json();
+    syncKlaar = true;
     const centraalActief = typeof data.updatedAt === "string" && data.updatedAt !== "";
     if (!centraalActief) {
       if (slimCentraal.slim.leap || slimCentraal.slim.tesla
@@ -1273,7 +1277,9 @@ async function syncSlimCentraal() {
       }
     }
     if (state.days.size > 0) render();
-  } catch {}
+  } catch {} finally {
+    syncKlaar = true;
+  }
 }
 
 function setSlim(input, key, value, naam) {
