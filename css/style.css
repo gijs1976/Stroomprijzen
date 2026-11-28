@@ -676,15 +676,53 @@ h1 {
   color: #e53935;
 }
 
+.doel-invoer {
+  position: relative;
+  display: inline-flex;
+}
+
 .doel-input {
   width: 4.6em;
   background: var(--surface-raised);
   color: var(--text);
   border: 1px solid #3a4a66;
   border-radius: 8px;
-  padding: 5px 24px 5px 8px;
+  padding: 5px 26px 5px 8px;
   font-size: 0.9rem;
   text-align: right;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.doel-input::-webkit-outer-spin-button,
+.doel-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.doel-pijl {
+  position: absolute;
+  right: 3px;
+  width: 14px;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 8px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.doel-pijl.omhoog {
+  top: 4px;
+}
+
+.doel-pijl.omlaag {
+  bottom: 4px;
+}
+
+.doel-pijl:hover {
+  color: var(--text);
 }
 
 .doel-input:focus {

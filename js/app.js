@@ -1389,6 +1389,18 @@ function bindDoelTijd(input, naam, key) {
 bindDoelTijd(el.leapDoelTijd, "leap", LEAP_TIJD_KEY);
 bindDoelTijd(el.teslaDoelTijd, "tesla", TESLA_TIJD_KEY);
 
+function bindDoelPijlen(wrapper, input) {
+  const stap = (delta) => {
+    const huidig = Number(input.value) || 50;
+    input.value = String(Math.min(100, Math.max(50, huidig + delta)));
+  };
+  wrapper.querySelector(".omhoog").addEventListener("click", () => stap(1));
+  wrapper.querySelector(".omlaag").addEventListener("click", () => stap(-1));
+}
+
+bindDoelPijlen(el.leapDoelInput.closest(".doel-invoer"), el.leapDoelInput);
+bindDoelPijlen(el.teslaDoelInput.closest(".doel-invoer"), el.teslaDoelInput);
+
 const TESLA_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;
 const LEAP_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;
 
