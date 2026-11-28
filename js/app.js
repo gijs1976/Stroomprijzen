@@ -737,7 +737,7 @@ function watchTeslaStatus(before, verwachting) {
   if (teslaWatchTimer) clearInterval(teslaWatchTimer);
   teslaPolling = true;
   el.teslaDot.classList.add("polling");
-  const deadline = Date.now() + 240000;
+  const deadline = Date.now() + (verwachting === "stopped" ? 60000 : 240000);
   const optimistischTot = Date.now() + 180000;
   teslaWatchTimer = setInterval(async () => {
     try {
