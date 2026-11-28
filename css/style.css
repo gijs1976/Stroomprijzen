@@ -523,10 +523,6 @@ h1 {
   display: none;
 }
 
-.tesla-status {
-  border-color: #6b5a3a;
-}
-
 .tesla-actions {
   display: flex;
   align-items: center;
