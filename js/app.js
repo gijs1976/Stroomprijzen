@@ -1305,6 +1305,10 @@ function bindSlimToggle(input, key, naam) {
     render();
     if (lastLeapData) renderLeapStatus(lastLeapData);
     if (lastTeslaData) renderTeslaStatus(lastTeslaData);
+    if (input.checked) {
+      if (naam === "tesla") forceTeslaPoll();
+      else forceLeapPoll();
+    }
   });
 }
 
