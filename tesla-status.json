@@ -3,13 +3,13 @@
   "vin": "5YJSA3H19EFP29949",
   "soc": 70,
   "rangeKm": 299,
-  "charging": true,
+  "charging": false,
   "plugged": true,
-  "powerKw": 2.0,
+  "powerKw": 0.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "chargeLimit": 80,
   "asleep": false,
-  "updatedAt": "2026-11-28T21:22:53+00:00"
+  "updatedAt": "2026-11-28T21:24:04+00:00"
 }
