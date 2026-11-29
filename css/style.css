@@ -529,6 +529,11 @@ h1 {
   cursor: pointer;
 }
 
+.leap-text.waarschuwing {
+  color: #e53935;
+  font-weight: 600;
+}
+
 .leap-refresh {
   margin-left: auto;
   background: var(--surface-raised);

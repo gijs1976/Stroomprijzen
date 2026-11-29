@@ -24,6 +24,8 @@ const TESLA_STATUS_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomp
 const TESLA_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-command.yml/dispatches";
 const LEAP_SLIM_KEY = "stroomprijzen.leap-slim.v1";
 const TESLA_SLIM_KEY = "stroomprijzen.tesla-slim.v1";
+const LEAP_WASLADEN_KEY = "stroomprijzen.leap.wasladen.v1";
+const TESLA_WASLADEN_KEY = "stroomprijzen.tesla.wasladen.v1";
 const LEAP_DOEL_KEY = "stroomprijzen.leap-doel.v1";
 const TESLA_DOEL_KEY = "stroomprijzen.tesla-doel.v1";
 const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
@@ -591,9 +593,37 @@ let leapPolling = false;
 let lastTeslaUpdatedAt = null;
 let teslaPolling = false;
 let teslaCharging = false;
+let teslaWasLaden = readWasLaden(TESLA_WASLADEN_KEY);
+let teslaStopGezien = false;
 let leapCharging = false;
+let leapWasLaden = readWasLaden(LEAP_WASLADEN_KEY);
+let leapStopGezien = false;
 let teslaAsleep = false;
 let teslaBusy = false;
+
+function readWasLaden(key) {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function schrijfWasLaden(key, waarde) {
+  try {
+    localStorage.setItem(key, waarde ? "1" : "0");
+  } catch {}
+}
+
+function onverwachteStop(data, stopGezien) {
+  if (data.charging === true) return false;
+  if (data.plugged !== true) return false;
+  if (data.asleep === true || data.driving === true) return false;
+  if (data.soc === null || data.soc === undefined) return false;
+  if (data.chargeLimit === null || data.chargeLimit === undefined) return false;
+  if (data.soc >= data.chargeLimit) return false;
+  return !stopGezien;
+}
 
 function readLeapPat() {
   try {
@@ -620,6 +650,9 @@ async function loadLeapStatus() {
 
 function renderLeapStatus(data) {
   lastLeapData = data;
+  const onverwacht = leapWasLaden && onverwachteStop(data, leapStopGezien);
+  leapWasLaden = data.charging === true || onverwacht;
+  schrijfWasLaden(LEAP_WASLADEN_KEY, leapWasLaden);
   if (data.soc !== null && data.soc !== undefined) {
     try {
       localStorage.setItem(LEAP_SOC_KEY, String(data.soc));
@@ -632,6 +665,8 @@ function renderLeapStatus(data) {
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
   if (data.charging) {
     parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
+  } else if (onverwacht) {
+    parts.push("Laden onverwacht gestopt");
   } else if (data.driving) {
     parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
   } else if (data.plugged) {
@@ -650,6 +685,7 @@ function renderLeapStatus(data) {
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
   el.leapText.textContent = parts.join(" \u00b7 ");
+  el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
   el.leapDot.classList.toggle("dot-orange", !leapOffline && !data.plugged && !data.charging);
@@ -820,6 +856,9 @@ async function dispatchWorkflow(url, inputs) {
 
 function renderTeslaStatus(data) {
   lastTeslaData = data;
+  const onverwacht = teslaWasLaden && onverwachteStop(data, teslaStopGezien);
+  teslaWasLaden = data.charging === true || onverwacht;
+  schrijfWasLaden(TESLA_WASLADEN_KEY, teslaWasLaden);
   if (data.soc !== null && data.soc !== undefined) {
     try {
       localStorage.setItem(TESLA_SOC_KEY, String(data.soc));
@@ -835,6 +874,8 @@ function renderTeslaStatus(data) {
     }
     if (data.charging) {
       parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
+    } else if (onverwacht) {
+      parts.push("Laden onverwacht gestopt");
     } else if (data.driving) {
       parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
     } else if (data.plugged) {
@@ -854,6 +895,7 @@ function renderTeslaStatus(data) {
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;
   el.teslaText.textContent = parts.join(" \u00b7 ");
+  el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
   el.teslaDot.classList.toggle("dot-orange", !teslaOffline && !data.charging && !data.plugged);
@@ -960,12 +1002,14 @@ async function teslaCommand(actie) {
         watchTeslaStatus(lastTeslaUpdatedAt);
       } else if (actie === "charging-start") {
         teslaCharging = true;
+        teslaStopGezien = false;
         el.teslaText.textContent = "Laden wordt gestart…";
         el.teslaCharge.classList.add("on");
         setSlim(el.teslaSlim, TESLA_SLIM_KEY, false, "tesla");
         watchTeslaStatus(lastTeslaUpdatedAt, "charging");
       } else if (actie === "charging-stop") {
         teslaCharging = false;
+        teslaStopGezien = true;
         el.teslaText.textContent = "Laden wordt gestopt…";
         el.teslaCharge.classList.remove("on");
         watchTeslaStatus(lastTeslaUpdatedAt, "stopped");
@@ -1027,12 +1071,14 @@ async function leapCommand(actie) {
     if (response && response.ok) {
       if (actie === "charging-start") {
         leapCharging = true;
+        leapStopGezien = false;
         el.leapText.textContent = "Laden wordt gestart" + E;
         el.leapCharge.classList.add("on");
         setSlim(el.leapSlim, LEAP_SLIM_KEY, false, "leap");
         watchLeapStatus(lastLeapUpdatedAt, "charging");
       } else if (actie === "charging-stop") {
         leapCharging = false;
+        leapStopGezien = true;
         el.leapText.textContent = "Laden wordt gestopt" + E;
         el.leapCharge.classList.remove("on");
         watchLeapStatus(lastLeapUpdatedAt, "stopped");
