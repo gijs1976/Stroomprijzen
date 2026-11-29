@@ -2,19 +2,19 @@
   "vehicle": "Max",
   "vin": "5YJSA3H19EFP29949",
   "soc": 17,
-  "rangeKm": 72,
+  "rangeKm": 71,
   "charging": false,
   "plugged": false,
   "laadstaat": "Disconnected",
   "powerKw": 0.0,
   "driving": true,
   "parked": false,
-  "speedKmh": 99.8,
+  "speedKmh": 96.6,
   "chargeLimit": 86,
   "thuis": false,
   "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-11-29T19:27:20+00:00"
+  "updatedAt": "2026-11-29T19:27:41+00:00"
 }
