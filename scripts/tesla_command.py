@@ -8,7 +8,7 @@ import urllib.request
 FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
 WAKE_TIMEOUT = 120
 WAKE_POLL = 10
-WAKE_REASONS = ("could_not_wake_buses", "vehicle_unavailable", "vehicle_offline", "unavailable")
+WAKE_REASONS = ("could_not_wake_buses", "vehicle_unavailable", "vehicle_offline", "unavailable", "requested")
 
 COMMANDS = {
     "charging-start": ("command/charge_start", None),
@@ -105,7 +105,7 @@ def main():
 
     response = result.get("response") or {}
     reason = str(response.get("reason", "")).lower()
-    if "already" in reason:
+    if "already" in reason or reason == "requested":
         print(f"Commando {actie}: {reason}")
         return 0
     if status != 200 or not response.get("result"):
