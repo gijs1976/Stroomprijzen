@@ -845,6 +845,11 @@ h1 {
   color: var(--text);
 }
 
+.doel-opslaan.doel-opgeslagen {
+  border-color: #4caf50;
+  color: #4caf50;
+}
+
 .doel-opslaan:disabled {
   opacity: 0.45;
   cursor: default;

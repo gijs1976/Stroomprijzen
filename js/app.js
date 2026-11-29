@@ -1273,9 +1273,12 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key) {
     const response = await dispatchWorkflow(url, { actie: "set-charging-limit", percentage: String(waarde) });
     if (response && response.ok) {
       setDoel(nuEl, inputEl, key, waarde);
-      knopEl.textContent = "Opgeslagen ✓";
+      const origineel = knopEl.innerHTML;
+      knopEl.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+      knopEl.classList.add("doel-opgeslagen");
       setTimeout(() => {
-        knopEl.textContent = "Opslaan";
+        knopEl.innerHTML = origineel;
+        knopEl.classList.remove("doel-opgeslagen");
       }, 3000);
       setTimeout(() => {
         loadLeapStatus();
