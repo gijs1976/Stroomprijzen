@@ -977,27 +977,32 @@ async function forceLeapPoll() {
     leapPolling = false;
     el.leapDot.classList.remove("polling");
   };
+  const startMetPendel = !!doelVerwacht.leap;
   const timer = setInterval(async () => {
-    const pendel = doelVerwacht.leap;
     try {
       const data = await haalStatusBestand("leap-status.json");
       if (data && data.updatedAt && data.updatedAt !== before) {
         renderLeapStatus(data);
-        if (pendel && Date.now() < pendel.tot) {
+        if (doelVerwacht.leap && Date.now() < doelVerwacht.leap.tot) {
           before = data.updatedAt;
           return;
         }
         stop();
         return;
       }
+      const pendel = doelVerwacht.leap;
       if (pendel && Date.now() >= pendel.tot) {
         stop();
         if (data) renderLeapStatus(data);
         else await loadLeapStatus();
         return;
       }
+      if (startMetPendel && !pendel) {
+        stop();
+        return;
+      }
     } catch {}
-    if (!pendel && Date.now() > deadline) {
+    if (!startMetPendel && Date.now() > deadline) {
       stop();
       el.leapText.textContent = "Verversen duurde te lang; controleer de Actions-tab en probeer opnieuw";
     }
@@ -1234,6 +1239,7 @@ function watchTeslaStatus(before, verwachting) {
   if (teslaWatchTimer) clearInterval(teslaWatchTimer);
   teslaPolling = true;
   el.teslaDot.classList.add("polling");
+  const startMetPendel = !!doelVerwacht.tesla;
   const deadline = Date.now() + (verwachting ? 240000 : 180000);
   const optimistischTot = Date.now() + 180000;
   const stop = () => {
@@ -1269,7 +1275,11 @@ function watchTeslaStatus(before, verwachting) {
         else await loadTeslaStatus();
         return;
       }
-      if (!pendel && Date.now() > deadline) {
+      if (startMetPendel && !pendel) {
+        stop();
+        return;
+      }
+      if (!startMetPendel && Date.now() > deadline) {
         stop();
         await loadTeslaStatus();
       }
@@ -1347,6 +1357,7 @@ function watchLeapStatus(before, verwachting) {
   if (leapWatchTimer) clearInterval(leapWatchTimer);
   leapPolling = true;
   el.leapDot.classList.add("polling");
+  const startMetPendel = !!doelVerwacht.leap;
   const deadline = Date.now() + (verwachting === "stopped" ? 60000 : 240000);
   const optimistischTot = Date.now() + 180000;
   const stop = () => {
@@ -1382,7 +1393,11 @@ function watchLeapStatus(before, verwachting) {
         else await loadLeapStatus();
         return;
       }
-      if (!pendel && Date.now() > deadline) {
+      if (startMetPendel && !pendel) {
+        stop();
+        return;
+      }
+      if (!startMetPendel && Date.now() > deadline) {
         stop();
         await loadLeapStatus();
       }
