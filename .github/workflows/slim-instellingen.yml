@@ -11,10 +11,6 @@ on:
         description: "Slim laden Max (true/false)"
         required: true
         default: "false"
-      blokUur:
-        description: "Blokduur in uren (2-8)"
-        required: true
-        default: "4"
       eindtijdLeap:
         description: "Eindtijd C10 (HH:MM of leeg)"
         required: false
@@ -50,7 +46,6 @@ jobs:
         env:
           SLIM_LEAP: ${{ inputs.slimLeap }}
           SLIM_TESLA: ${{ inputs.slimTesla }}
-          BLOK_UUR: ${{ inputs.blokUur }}
           EINDTIJD_LEAP: ${{ inputs.eindtijdLeap }}
           EINDTIJD_TESLA: ${{ inputs.eindtijdTesla }}
           PRIO_LEAP: ${{ inputs.prioLeap }}

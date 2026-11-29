@@ -24,13 +24,13 @@ COMMAND_SCRIPTS = {
 CARS = ("leap", "tesla")
 DEFAULTS = {
     "slim": {"leap": False, "tesla": False},
-    "blokUur": 4,
     "eindtijd": {"leap": "", "tesla": ""},
     "prioriteit": {"leap": "soc", "tesla": "soc"},
-    "powerKw": {"leap": 3.2, "tesla": 6.5},
+    "powerKw": {"leap": 3.5, "tesla": 6.5},
     "capKwh": {"leap": 28.4, "tesla": 65.0},
-    "powerGemeten": {"leap": None, "tesla": None},
-    "powerMetingen": {"leap": [], "tesla": []},
+    "laatsteSoc": {"leap": None, "tesla": None},
+    "laatsteLimiet": {"leap": None, "tesla": None},
+    "teLangzaam": {"leap": "", "tesla": ""},
 }
 
 
@@ -88,17 +88,14 @@ def volgende_eindtijd(eindtijd, nu):
 
 
 def benodigde_uren(naam, status, state):
-    if not status:
-        return None
-    soc = status.get("soc")
-    doel = status.get("chargeLimit")
+    soc = (status or {}).get("soc")
+    if soc is None:
+        soc = (state.get("laatsteSoc") or {}).get(naam)
+    doel = (status or {}).get("chargeLimit")
+    if doel is None:
+        doel = (state.get("laatsteLimiet") or {}).get(naam)
     cap = (state.get("capKwh") or {}).get(naam)
-    gemeten = (state.get("powerGemeten") or {}).get(naam)
-    power = (
-        gemeten
-        if isinstance(gemeten, (int, float)) and gemeten >= 1
-        else (state.get("powerKw") or {}).get(naam)
-    )
+    power = (state.get("powerKw") or {}).get(naam)
     if soc is None or doel is None or not cap or not power or power <= 0:
         return None
     nodig = ((doel - soc) / 100.0) * cap / power
@@ -122,7 +119,7 @@ def blok_voor_auto(naam, state, punten, nu, status):
     binnen = [p for p in reeks if p["start"] + timedelta(hours=1) <= eind] if eind else reeks
     window_uren = len(binnen)
 
-    duur = nodig if nodig is not None else state["blokUur"]
+    duur = nodig if nodig is not None else 0
     conflict = False
     if eind is not None and window_uren < duur:
         conflict = True
@@ -130,13 +127,10 @@ def blok_voor_auto(naam, state, punten, nu, status):
             duur = window_uren
 
     if conflict:
-        if nodig is not None:
-            if soc_leidend:
-                melding = f"±{nodig} uur nodig; vóór {eindtijd} past maar {duur} uur"
-            else:
-                melding = f"±{nodig} uur nodig; laadt door voorbij de eindtijd {eindtijd}"
+        if soc_leidend:
+            melding = f"±{nodig} uur nodig; vóór {eindtijd} past maar {duur} uur"
         else:
-            melding = f"{state['blokUur']} uur past niet vóór {eindtijd}; ingekort tot {duur} uur"
+            melding = f"±{nodig} uur nodig; laadt door voorbij de eindtijd {eindtijd}"
     else:
         melding = ""
 
@@ -147,6 +141,34 @@ def blok_voor_auto(naam, state, punten, nu, status):
 
 def klok(moment):
     return moment.astimezone(TZ).strftime("%H:%M")
+
+
+def te_langzaam_melding(naam, status, state, nu):
+    if not status or not status.get("charging"):
+        return ""
+    werkelijk = status.get("powerKw") or 0
+    vast = (state.get("powerKw") or {}).get(naam)
+    if not werkelijk or werkelijk < 1 or not vast or werkelijk >= vast * 0.8:
+        return ""
+    soc = status.get("soc")
+    doel = status.get("chargeLimit")
+    cap = (state.get("capKwh") or {}).get(naam)
+    if soc is None or doel is None or soc >= doel or not cap:
+        return ""
+    eindtijd = (state.get("eindtijd") or {}).get(naam) or ""
+    eind = volgende_eindtijd(eindtijd, nu) if eindtijd else None
+    if eind is None:
+        return ""
+    nodig_uur = ((doel - soc) / 100.0) * cap / werkelijk
+    uren_tot_eind = (eind - nu).total_seconds() / 3600.0
+    if nodig_uur <= uren_tot_eind:
+        return ""
+    werkelijk_txt = f"{werkelijk:.1f}".replace(".", ",")
+    vast_txt = f"{vast:.1f}".replace(".", ",")
+    return (
+        f"laadt langzamer ({werkelijk_txt} kW i.p.v. {vast_txt} kW); "
+        f"eindtijd {eindtijd} wordt niet gehaald"
+    )
 
 
 def beslis(naam, status, state, uren, nu):
@@ -212,11 +234,9 @@ def ververs_status(naam):
 def main():
     state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
     opgeslagen = load_json(STATE_FILE) or {}
-    for sleutel in ("slim", "powerKw", "capKwh", "powerGemeten", "powerMetingen", "eindtijd", "prioriteit"):
+    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "teLangzaam"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
-    if isinstance(opgeslagen.get("blokUur"), int) and 2 <= opgeslagen["blokUur"] <= 8:
-        state["blokUur"] = opgeslagen["blokUur"]
 
     actieve_autos = [naam for naam in CARS if (state.get("slim") or {}).get(naam)]
     if not actieve_autos:
@@ -250,6 +270,15 @@ def main():
             )
         actie, reden = beslis(naam, status, state, uren_lijst, nu)
         print(f"{label}: {reden}")
+        if status:
+            if status.get("soc") is not None:
+                state.setdefault("laatsteSoc", {})[naam] = status["soc"]
+            if status.get("chargeLimit") is not None:
+                state.setdefault("laatsteLimiet", {})[naam] = status["chargeLimit"]
+        waarschuwing = te_langzaam_melding(naam, status, state, nu)
+        state.setdefault("teLangzaam", {})[naam] = waarschuwing
+        if waarschuwing:
+            print(f"{label}: waarschuwing {waarschuwing}")
         if actie:
             print(f"  -> {actie} versturen...")
             gelukt, samenvatting = voer_commando(naam, actie)
@@ -260,16 +289,6 @@ def main():
                 if nieuwe_status is not None:
                     status = nieuwe_status
                     gewijzigde_status = True
-        if status and status.get("charging") and (status.get("powerKw") or 0) >= 1:
-            oud = [
-                m
-                for m in (state.get("powerMetingen") or {}).get(naam) or []
-                if isinstance(m, (int, float))
-            ]
-            oud.append(round(float(status["powerKw"]), 2))
-            nieuw = oud[-10:]
-            state.setdefault("powerMetingen", {})[naam] = nieuw
-            state["powerGemeten"][naam] = round(sum(nieuw) / len(nieuw), 2)
 
     if gewijzigde_status or acties_gedaan:
         state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")

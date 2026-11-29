@@ -163,11 +163,18 @@ h1 {
   transform: translateX(-50%);
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 4px 16px;
   font-size: 13px;
   color: var(--text-dim);
   white-space: nowrap;
   pointer-events: none;
+}
+
+.grafiek-info .waarschuwing {
+  color: #e53935;
+  font-weight: 600;
 }
 
 .grafiek-info .swatch {

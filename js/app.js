@@ -62,12 +62,13 @@ let pendingScrollDay = null;
 
 const slimCentraal = {
   slim: { leap: false, tesla: false },
-  blokUur: 4,
   eindtijd: { leap: "", tesla: "" },
   prioriteit: { leap: "soc", tesla: "soc" },
-  powerKw: { leap: 3.2, tesla: 6.5 },
+  powerKw: { leap: 3.5, tesla: 6.5 },
   capKwh: { leap: 28.4, tesla: 65 },
-  powerGemeten: {},
+  laatsteSoc: { leap: null, tesla: null },
+  laatsteLimiet: { leap: null, tesla: null },
+  teLangzaam: { leap: "", tesla: "" },
 };
 
 const laadBlokken = { leap: null, tesla: null };
@@ -190,6 +191,9 @@ function benodigdeUur(naam) {
   const socKey = naam === "leap" ? LEAP_SOC_KEY : TESLA_SOC_KEY;
   let soc = data ? data.soc : null;
   if (soc === null || soc === undefined) {
+    soc = slimCentraal.laatsteSoc?.[naam];
+  }
+  if (soc === null || soc === undefined) {
     try {
       soc = Number(localStorage.getItem(socKey));
     } catch {
@@ -197,9 +201,11 @@ function benodigdeUur(naam) {
     }
   }
   const cap = slimCentraal.capKwh?.[naam];
-  const gemeten = slimCentraal.powerGemeten?.[naam];
-  const power = typeof gemeten === "number" && gemeten >= 1 ? gemeten : slimCentraal.powerKw?.[naam];
+  const power = slimCentraal.powerKw?.[naam];
   let doel = data ? data.chargeLimit : null;
+  if (doel === null || doel === undefined) {
+    doel = slimCentraal.laatsteLimiet?.[naam];
+  }
   if (doel === null || doel === undefined) {
     try {
       doel = Number(naam === "leap" ? localStorage.getItem(LEAP_DOEL_KEY) : localStorage.getItem(TESLA_DOEL_KEY));
@@ -223,12 +229,9 @@ function updateGrafiekInfo(leapInfo, teslaInfo) {
     if (!slimCentraal.slim?.[naam]) continue;
     const info = naam === "leap" ? leapInfo : teslaInfo;
     const nodig = info ? info.nodigUur : null;
-    const gemeten = slimCentraal.powerGemeten?.[naam];
-    const gemetenGeldig = typeof gemeten === "number" && gemeten >= 1;
-    const power = gemetenGeldig ? gemeten : slimCentraal.powerKw?.[naam];
+    const power = slimCentraal.powerKw?.[naam];
     if (!power) continue;
     const kW = String(power).replace(".", ",");
-    const bron = gemetenGeldig ? "" : " (standaard)";
     const duur = nodig !== null && nodig !== undefined ? ` · ±${nodig} uur` : "";
     let gem = "";
     if (info && info.uren.length > 0) {
@@ -237,8 +240,12 @@ function updateGrafiekInfo(leapInfo, teslaInfo) {
       gem = ` (€${(Math.round(gemWaarde * 100) / 100).toFixed(2).replace(".", ",")}/kWh)`;
     }
     items.push(
-      `<span class="ginfo"><span class="swatch ${naam}"></span>${label}: ${kW} kW${bron}${duur}${gem}</span>`
+      `<span class="ginfo"><span class="swatch ${naam}"></span>${label}: ${kW} kW${duur}${gem}</span>`
     );
+    const langzaam = slimCentraal.teLangzaam?.[naam];
+    if (langzaam) {
+      items.push(`<span class="ginfo waarschuwing">⚠ ${label}: ${langzaam}</span>`);
+    }
   }
   el.grafiekInfo.hidden = items.length === 0;
   el.grafiekInfo.innerHTML = items.join("");
@@ -266,7 +273,7 @@ function blokVoorAuto(naam) {
   const nodig = benodigdeUur(naam);
   const socLeidend = slimCentraal.prioriteit?.[naam] !== "duur";
 
-  let duur = nodig !== null ? nodig : (slimCentraal.blokUur || 4);
+  let duur = nodig !== null ? nodig : 0;
   let conflict = false;
   if (eindMs && windowUur < duur) {
     conflict = true;
@@ -1293,7 +1300,6 @@ async function schrijfSlimCentraal() {
   const response = await dispatchWorkflow(SLIM_INSTELLINGEN_URL, {
     slimLeap: slimCentraal.slim.leap ? "true" : "false",
     slimTesla: slimCentraal.slim.tesla ? "true" : "false",
-    blokUur: String(slimCentraal.blokUur),
     eindtijdLeap: slimCentraal.eindtijd.leap || "",
     eindtijdTesla: slimCentraal.eindtijd.tesla || "",
     prioLeap: slimCentraal.prioriteit.leap,
@@ -1313,15 +1319,10 @@ async function syncSlimCentraal() {
     const centraalActief = typeof data.updatedAt === "string" && data.updatedAt !== "";
     if (!centraalActief) {
       if (slimCentraal.slim.leap || slimCentraal.slim.tesla
-        || slimCentraal.eindtijd.leap || slimCentraal.eindtijd.tesla
-        || slimCentraal.blokUur !== (data.blokUur ?? 4)) {
+        || slimCentraal.eindtijd.leap || slimCentraal.eindtijd.tesla) {
         schrijfSlimCentraal();
       }
       return;
-    }
-    if (typeof data.blokUur === "number" && data.blokUur >= 2 && data.blokUur <= 8) {
-      slimCentraal.blokUur = data.blokUur;
-      render();
     }
     if (typeof data.slim?.leap === "boolean") {
       slimCentraal.slim.leap = data.slim.leap;
@@ -1337,8 +1338,14 @@ async function syncSlimCentraal() {
     if (data.capKwh && typeof data.capKwh === "object") {
       slimCentraal.capKwh = { ...slimCentraal.capKwh, ...data.capKwh };
     }
-    if (data.powerGemeten && typeof data.powerGemeten === "object") {
-      slimCentraal.powerGemeten = data.powerGemeten;
+    if (data.laatsteSoc && typeof data.laatsteSoc === "object") {
+      slimCentraal.laatsteSoc = { ...slimCentraal.laatsteSoc, ...data.laatsteSoc };
+    }
+    if (data.laatsteLimiet && typeof data.laatsteLimiet === "object") {
+      slimCentraal.laatsteLimiet = { ...slimCentraal.laatsteLimiet, ...data.laatsteLimiet };
+    }
+    if (data.teLangzaam && typeof data.teLangzaam === "object") {
+      slimCentraal.teLangzaam = { ...slimCentraal.teLangzaam, ...data.teLangzaam };
     }
     if (data.eindtijd && typeof data.eindtijd === "object") {
       for (const [naam, input, key] of [["leap", el.leapDoelTijd, LEAP_TIJD_KEY], ["tesla", el.teslaDoelTijd, TESLA_TIJD_KEY]]) {
@@ -1424,7 +1431,7 @@ function updateBlokMelding() {
         ? `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; laadt door voorbij de eindtijd ${info.eindTijd}.`
         : `${label}: ±${info.nodigUur} uur nodig; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
     } else {
-      rij.textContent = `${label}: ${slimCentraal.blokUur} uur past niet vóór ${info.eindTijd}; ingekort tot ${info.duur} uur.`;
+      rij.textContent = `${label}: geen SOC bekend; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
     }
     for (const [keuze, tekst] of [["soc", "Eindtijd voorgang"], ["duur", "Laadtijd voorgang"]]) {
       const knop = document.createElement("button");

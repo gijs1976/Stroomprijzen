@@ -8,13 +8,13 @@ STATE_FILE = "slim-state.json"
 
 DEFAULTS = {
     "slim": {"leap": False, "tesla": False},
-    "blokUur": 4,
     "eindtijd": {"leap": "", "tesla": ""},
     "prioriteit": {"leap": "soc", "tesla": "soc"},
-    "powerKw": {"leap": 3.2, "tesla": 6.5},
+    "powerKw": {"leap": 3.5, "tesla": 6.5},
     "capKwh": {"leap": 28.4, "tesla": 65.0},
-    "powerGemeten": {"leap": None, "tesla": None},
-    "powerMetingen": {"leap": [], "tesla": []},
+    "laatsteSoc": {"leap": None, "tesla": None},
+    "laatsteLimiet": {"leap": None, "tesla": None},
+    "teLangzaam": {"leap": "", "tesla": ""},
 }
 
 
@@ -29,17 +29,13 @@ def main():
             state = json.load(handle)
     except (OSError, ValueError):
         state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
-    for sleutel in ("slim", "eindtijd", "prioriteit", "powerKw", "capKwh", "powerGemeten", "powerMetingen"):
+    for sleutel in ("slim", "eindtijd", "prioriteit", "powerKw", "capKwh", "laatsteSoc", "laatsteLimiet", "teLangzaam"):
         if not isinstance(state.get(sleutel), dict):
             state[sleutel] = dict(DEFAULTS[sleutel])
         state[sleutel] = {**DEFAULTS[sleutel], **state[sleutel]}
 
     state["slim"]["leap"] = os.environ.get("SLIM_LEAP") == "true"
     state["slim"]["tesla"] = os.environ.get("SLIM_TESLA") == "true"
-
-    blok = (os.environ.get("BLOK_UUR") or "").strip()
-    if blok.isdigit() and 2 <= int(blok) <= 8:
-        state["blokUur"] = int(blok)
 
     state["eindtijd"]["leap"] = geldige_tijd(os.environ.get("EINDTIJD_LEAP"))
     state["eindtijd"]["tesla"] = geldige_tijd(os.environ.get("EINDTIJD_TESLA"))
@@ -58,7 +54,6 @@ def main():
     print(
         "Instellingen: "
         f"slim C10={state['slim']['leap']} Max={state['slim']['tesla']}, "
-        f"blok {state['blokUur']} uur, "
         f"eindtijd C10={state['eindtijd']['leap'] or 'geen'} Max={state['eindtijd']['tesla'] or 'geen'}, "
         f"leidend C10={state['prioriteit']['leap']} Max={state['prioriteit']['tesla']}"
     )
