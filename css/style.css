@@ -160,7 +160,7 @@ h1 {
 .grafiek-info {
   position: absolute;
   top: 3px;
-  left: 50%;
+  left: calc(50% + 26px);
   transform: translateX(-50%);
   z-index: 2;
   display: flex;
