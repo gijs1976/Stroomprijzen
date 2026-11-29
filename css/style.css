@@ -41,6 +41,36 @@ body {
   margin-bottom: 20px;
 }
 
+.install-knop {
+  display: block;
+  margin: 0 auto 16px;
+  padding: 10px 22px;
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.install-knop:active {
+  background: var(--accent);
+  color: #10202e;
+}
+
+.install-hint {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 0 0 16px;
+}
+
+.install-hint strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 h1 {
   font-size: 1.8rem;
 }

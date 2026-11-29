@@ -92,6 +92,8 @@ const el = {
   opslagVeld: document.getElementById("opslag-veld"),
   nowPrice: document.getElementById("now-price"),
   error: document.getElementById("error"),
+  installKnop: document.getElementById("install-knop"),
+  installHint: document.getElementById("install-hint"),
   leapStatus: document.getElementById("leap-status"),
   leapText: document.getElementById("leap-text"),
   leapDot: document.getElementById("leap-dot"),
@@ -1970,3 +1972,32 @@ loadLeapStatus().then(maybeAutoPollLeap);
 loadTeslaStatus().then(maybeAutoPollTesla);
 load();
 syncSlimCentraal().then(slimLadenBijOpen);
+
+let installPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  el.installKnop.hidden = false;
+});
+
+el.installKnop.addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  el.installKnop.hidden = true;
+});
+
+window.addEventListener("appinstalled", () => {
+  el.installKnop.hidden = true;
+  el.installHint.hidden = true;
+});
+
+const standalone = window.matchMedia("(display-mode: standalone)").matches
+  || window.navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+  || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (!standalone && isIOS) {
+  el.installHint.hidden = false;
+}
