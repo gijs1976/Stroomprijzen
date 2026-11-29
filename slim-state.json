@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": true,
+    "leap": false,
     "tesla": true
   },
   "blokUur": 8,
@@ -24,7 +24,7 @@
     "leap": null,
     "tesla": 2.0
   },
-  "updatedAt": "2026-11-29T00:17:12+00:00",
+  "updatedAt": "2026-11-29T00:17:27+00:00",
   "powerMetingen": {
     "leap": [],
     "tesla": []
