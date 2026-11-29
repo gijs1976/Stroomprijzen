@@ -210,6 +210,10 @@ function benodigdeUur(naam) {
 }
 
 function updateGrafiekInfo(leapInfo, teslaInfo) {
+  const prijzen = new Map();
+  for (const punten of state.days.values()) {
+    for (const punt of punten) prijzen.set(punt.start, punt.price);
+  }
   const items = [];
   for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
     if (!slimCentraal.slim?.[naam]) continue;
@@ -222,8 +226,13 @@ function updateGrafiekInfo(leapInfo, teslaInfo) {
     const kW = String(power).replace(".", ",");
     const bron = gemetenGeldig ? "" : " (standaard)";
     const duur = nodig !== null && nodig !== undefined ? ` · ±${nodig} uur` : "";
+    let gem = "";
+    if (info && info.uren.length > 0) {
+      const totaal = info.uren.reduce((som, start) => som + (prijzen.get(start) ?? 0), 0);
+      gem = ` (${formatEur((totaal + state.ebt + state.opslag * info.uren.length) / info.uren.length)}/kWh)`;
+    }
     items.push(
-      `<span class="ginfo"><span class="swatch ${naam}"></span>${label}: ${kW} kW${bron}${duur}</span>`
+      `<span class="ginfo"><span class="swatch ${naam}"></span>${label}: ${kW} kW${bron}${duur}${gem}</span>`
     );
   }
   el.grafiekInfo.hidden = items.length === 0;
