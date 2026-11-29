@@ -1702,6 +1702,8 @@ async function minSocOpslaan() {
       console.warn(`Minimale lading versturen mislukt: ${response ? response.status : "fout"}`);
     }
     werkMinSocKnopBij();
+    if (lastLeapData) renderLeapStatus(lastLeapData);
+    if (lastTeslaData) renderTeslaStatus(lastTeslaData);
   } finally {
     el.minSocOpslaan.disabled = false;
   }
