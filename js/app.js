@@ -34,6 +34,7 @@ const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/ac
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
 const SLIM_LADEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-charging.yml/dispatches";
 const SLIM_KICK_KEY = "stroomprijzen.slim-kick.v1";
+const REPO_CONTENTS_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/contents";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -643,14 +644,32 @@ function readLeapPat() {
   }
 }
 
+async function haalStatusBestand(bestand) {
+  const token = readLeapPat();
+  if (token) {
+    try {
+      const response = await fetch(`${REPO_CONTENTS_URL}/${bestand}?ref=main`, {
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github.raw+json",
+        },
+      });
+      if (response.ok) return await response.json();
+    } catch {}
+  }
+  const response = await fetch(bestand, { cache: "no-store" });
+  if (!response.ok) return null;
+  return await response.json();
+}
+
 async function loadLeapStatus() {
   try {
-    const response = await fetch("leap-status.json", { cache: "no-store" });
-    if (!response.ok) {
-      if (response.status === 404) el.leapStatus.hidden = true;
+    const data = await haalStatusBestand("leap-status.json");
+    if (!data) {
+      if (!lastLeapData) el.leapStatus.hidden = true;
       return;
     }
-    const data = await response.json();
     renderLeapStatus(data);
   } catch {
   }
@@ -752,16 +771,13 @@ async function forceLeapPoll() {
   const deadline = Date.now() + 180000;
   const timer = setInterval(async () => {
     try {
-      const response = await fetch("leap-status.json", { cache: "no-store" });
-      if (response.ok) {
-        const data = await response.json();
-        if (data.updatedAt && data.updatedAt !== before) {
-          clearInterval(timer);
-          leapPolling = false;
-          renderLeapStatus(data);
-          el.leapDot.classList.remove("polling");
-          return;
-        }
+      const data = await haalStatusBestand("leap-status.json");
+      if (data && data.updatedAt && data.updatedAt !== before) {
+        clearInterval(timer);
+        leapPolling = false;
+        renderLeapStatus(data);
+        el.leapDot.classList.remove("polling");
+        return;
       }
     } catch {}
     if (Date.now() > deadline) {
@@ -927,12 +943,11 @@ function renderTeslaStatus(data) {
 
 async function loadTeslaStatus() {
   try {
-    const response = await fetch("tesla-status.json", { cache: "no-store" });
-    if (!response.ok) {
-      if (response.status === 404) el.teslaStatus.hidden = true;
+    const data = await haalStatusBestand("tesla-status.json");
+    if (!data) {
+      if (!lastTeslaData) el.teslaStatus.hidden = true;
       return;
     }
-    const data = await response.json();
     renderTeslaStatus(data);
   } catch {
   }
@@ -948,9 +963,8 @@ function watchTeslaStatus(before, verwachting) {
   const optimistischTot = Date.now() + 180000;
   teslaWatchTimer = setInterval(async () => {
     try {
-      const response = await fetch("tesla-status.json", { cache: "no-store" });
-      if (response.ok) {
-        const data = await response.json();
+      const data = await haalStatusBestand("tesla-status.json");
+      if (data) {
         if (data.updatedAt && data.updatedAt !== before) {
           if (verwachting === "charging" && !data.charging && !data.asleep && Date.now() < optimistischTot) {
             before = data.updatedAt;
@@ -1054,9 +1068,8 @@ function watchLeapStatus(before, verwachting) {
   const optimistischTot = Date.now() + 180000;
   leapWatchTimer = setInterval(async () => {
     try {
-      const response = await fetch("leap-status.json", { cache: "no-store" });
-      if (response.ok) {
-        const data = await response.json();
+      const data = await haalStatusBestand("leap-status.json");
+      if (data) {
         if (data.updatedAt && data.updatedAt !== before) {
           if (verwachting === "charging" && !data.charging && Date.now() < optimistischTot) {
             before = data.updatedAt;
@@ -1386,9 +1399,8 @@ async function schrijfSlimCentraal() {
 
 async function syncSlimCentraal() {
   try {
-    const response = await fetch("slim-state.json", { cache: "no-store" });
-    if (!response.ok) return;
-    const data = await response.json();
+    const data = await haalStatusBestand("slim-state.json");
+    if (!data) return;
     syncKlaar = true;
     const centraalActief = typeof data.updatedAt === "string" && data.updatedAt !== "";
     if (!centraalActief) {
