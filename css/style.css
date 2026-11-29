@@ -204,7 +204,7 @@ h1 {
 .y-axis {
   position: relative;
   width: 44px;
-  height: 260px;
+  height: 240px;
   flex-shrink: 0;
   border-bottom: 1px solid #3a4a66;
 }
@@ -263,8 +263,9 @@ h1 {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px dashed #2c3a54;
+  border-top: 1px dashed #344463;
   pointer-events: none;
+  z-index: 0;
 }
 
 .day-line {
