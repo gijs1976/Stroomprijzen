@@ -841,10 +841,10 @@ function renderLeapStatus(data) {
   el.leapSlim.parentElement.classList.toggle("oranje", leapWacht && !leapOffline);
   if (leapWacht) {
     zetSlimMelding(el.leapSlimMsg, leapOffline
-      ? "Status onbekend — slim laden wordt aangezet zodra de auto thuis en aangesloten is"
+      ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
       : data.thuis !== true
-        ? "Auto is niet thuis — slim laden wordt thuis aangezet"
-        : "Auto is niet aangesloten — slim laden wordt aangezet bij aansluiten", "slim-msg");
+        ? "Auto is niet thuis — slim laden start thuis"
+        : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
   } else if (data.charging === true && el.leapSlim.checked && data.thuis === true && data.plugged === true) {
     const klaar = slimKlaarOm("leap", data);
     zetSlimMelding(el.leapSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
@@ -1097,10 +1097,10 @@ function renderTeslaStatus(data) {
   el.teslaSlim.parentElement.classList.toggle("oranje", teslaWacht && !teslaOffline);
   if (teslaWacht) {
     zetSlimMelding(el.teslaSlimMsg, teslaOffline
-      ? "Status onbekend — slim laden wordt aangezet zodra de auto thuis en aangesloten is"
+      ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
       : data.thuis !== true
-        ? "Auto is niet thuis — slim laden wordt thuis aangezet"
-        : "Auto is niet aangesloten — slim laden wordt aangezet bij aansluiten", "slim-msg");
+        ? "Auto is niet thuis — slim laden start thuis"
+        : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
   } else if (data.charging === true && el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
     const klaar = slimKlaarOm("tesla", data);
     zetSlimMelding(el.teslaSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
