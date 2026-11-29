@@ -33,6 +33,9 @@ def build_status(data, display_name, vin):
         "parked": not driving,
         "speedKmh": speed_kmh,
         "chargeLimit": charge.get("charge_limit_soc"),
+        "cable": charge.get("conn_charge_cable") or "",
+        "geplandAan": bool(charge.get("scheduled_charging_pending")),
+        "geplandStart": charge.get("scheduled_charging_start_time"),
         "asleep": False,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
