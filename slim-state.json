@@ -21,19 +21,19 @@
   },
   "laatsteSoc": {
     "leap": 38,
-    "tesla": 91
+    "tesla": 94
   },
   "laatsteLimiet": {
     "leap": 100,
-    "tesla": 89
+    "tesla": 95
   },
   "laatsteSlimStop": {
     "leap": null,
-    "tesla": null
+    "tesla": "2026-11-29T12:46:46+00:00"
   },
   "teLangzaam": {
     "leap": "",
     "tesla": ""
   },
-  "updatedAt": "2026-11-29T12:46:18+00:00"
+  "updatedAt": "2026-11-29T12:46:50+00:00"
 }
