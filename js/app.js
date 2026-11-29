@@ -605,6 +605,7 @@ let teslaCharging = false;
 let teslaWasLaden = readWasLaden(TESLA_WASLADEN_KEY);
 let teslaStopGezien = false;
 let leapCharging = false;
+let leapBusy = false;
 let leapWasLaden = readWasLaden(LEAP_WASLADEN_KEY);
 let leapStopGezien = false;
 let teslaAsleep = false;
@@ -643,17 +644,15 @@ function readLeapPat() {
 }
 
 async function loadLeapStatus() {
-  if (leapPolling) return;
   try {
     const response = await fetch("leap-status.json", { cache: "no-store" });
     if (!response.ok) {
-      el.leapStatus.hidden = true;
+      if (response.status === 404) el.leapStatus.hidden = true;
       return;
     }
     const data = await response.json();
     renderLeapStatus(data);
   } catch {
-    el.leapStatus.hidden = true;
   }
 }
 
@@ -667,8 +666,7 @@ function renderLeapStatus(data) {
       localStorage.setItem(LEAP_SOC_KEY, String(data.soc));
     } catch {}
   }
-  const parts = [];
-  parts.push((data.vehicle || "Leapmotor").split(" \u00b7\u00b7\u00b7\u00b7")[0]);
+  const parts = [data.vehicle || "Leapmotor"];
   el.leapToken.hidden = true;
   if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
@@ -816,7 +814,6 @@ async function load() {
   } catch (error) {
     el.error.textContent = `Ophalen van stroomprijzen mislukt: ${error.message}`;
     el.error.hidden = false;
-  } finally {
   }
 }
 
@@ -932,13 +929,12 @@ async function loadTeslaStatus() {
   try {
     const response = await fetch("tesla-status.json", { cache: "no-store" });
     if (!response.ok) {
-      el.teslaStatus.hidden = true;
+      if (response.status === 404) el.teslaStatus.hidden = true;
       return;
     }
     const data = await response.json();
     renderTeslaStatus(data);
   } catch {
-    el.teslaStatus.hidden = true;
   }
 }
 
@@ -1072,6 +1068,11 @@ function watchLeapStatus(before, verwachting) {
           }
           before = data.updatedAt;
           renderLeapStatus(data);
+          clearInterval(leapWatchTimer);
+          leapWatchTimer = null;
+          leapPolling = false;
+          el.leapDot.classList.remove("polling");
+          return;
         }
       }
       if (Date.now() > deadline) {
@@ -1086,11 +1087,13 @@ function watchLeapStatus(before, verwachting) {
 }
 
 async function leapCommand(actie) {
+  if (leapBusy) return;
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
     return;
   }
+  leapBusy = true;
   try {
     const response = await dispatchWorkflow(LEAP_COMMAND_URL, { actie });
     if (response && response.ok) {
@@ -1113,6 +1116,8 @@ async function leapCommand(actie) {
     }
   } catch (error) {
     el.leapText.textContent = `Commando mislukt: ${error.message}`;
+  } finally {
+    leapBusy = false;
   }
 }
 
@@ -1433,7 +1438,6 @@ async function syncSlimCentraal() {
         }
       }
     }
-    syncKlaar = true;
     if (lastLeapData) renderLeapStatus(lastLeapData);
     if (lastTeslaData) renderTeslaStatus(lastTeslaData);
     if (state.days.size > 0) render();
@@ -1585,7 +1589,12 @@ async function slimLadenBijOpen() {
     const response = await dispatchWorkflow(SLIM_LADEN_URL);
     if (response && !response.ok) {
       console.warn(`Slim laden starten mislukt: ${response.status}`);
+      return;
     }
+    setTimeout(() => {
+      loadLeapStatus();
+      loadTeslaStatus();
+    }, 120000);
   } catch {}
 }
 

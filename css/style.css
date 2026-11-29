@@ -424,12 +424,6 @@ h1 {
   font-size: 0.8rem;
 }
 
-.vat-note {
-  margin-left: auto;
-  color: var(--text-dim);
-  font-size: 0.75rem;
-}
-
 .now-price {
   display: flex;
   justify-content: space-between;
