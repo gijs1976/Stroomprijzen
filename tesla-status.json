@@ -3,18 +3,18 @@
   "vin": "5YJSA3H19EFP29949",
   "soc": 91,
   "rangeKm": 386,
-  "charging": false,
+  "charging": true,
   "plugged": true,
-  "laadstaat": "Complete",
+  "laadstaat": "Starting",
   "powerKw": 0.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
-  "chargeLimit": 89,
+  "chargeLimit": 95,
   "thuis": true,
   "cable": "IEC",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-11-29T11:45:26+00:00"
+  "updatedAt": "2026-11-29T11:46:14+00:00"
 }
