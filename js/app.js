@@ -261,7 +261,9 @@ function updateGrafiekInfo(leapInfo, teslaInfo) {
     if (info && info.uren.length > 0) {
       const totaal = info.uren.reduce((som, start) => som + (prijzen.get(start) ?? 0), 0);
       const gemWaarde = (totaal + (state.ebt + state.opslag) * info.uren.length) / info.uren.length;
-      gem = ` (€${(Math.round(gemWaarde * 100) / 100).toFixed(2).replace(".", ",")}/kWh)`;
+      const kosten = gemWaarde * power * info.uren.length;
+      const eur = (waarde) => `€${(Math.round(waarde * 100) / 100).toFixed(2).replace(".", ",")}`;
+      gem = ` (${eur(gemWaarde)}/kWh → ${eur(kosten)})`;
     }
     items.push(
       `<span class="ginfo"><span class="swatch ${naam}"></span>${label}: ${kW} kW${duur}${gem}</span>`
