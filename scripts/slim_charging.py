@@ -34,6 +34,10 @@ DEFAULTS = {
     "laatsteSlimStop": {"leap": None, "tesla": None},
     "teLangzaam": {"leap": "", "tesla": ""},
     "minSoc": 20,
+    "laadblokken": {
+        "leap": {"uren": [], "melding": "", "nodig": None},
+        "tesla": {"uren": [], "melding": "", "nodig": None},
+    },
 }
 
 
@@ -139,7 +143,7 @@ def blok_voor_auto(naam, state, punten, nu, status):
 
     zoek = binnen if soc_leidend else reeks
     uren = goedkope_uren(zoek, min(duur, len(zoek))) if duur > 0 and zoek else []
-    return uren, melding
+    return uren, melding, nodig
 
 
 def klok(moment):
@@ -257,15 +261,22 @@ def ververs_status(naam):
 def main():
     state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
     opgeslagen = load_json(STATE_FILE) or {}
-    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "teLangzaam"):
-        if isinstance(opgeslagen.get(sleutel), dict):
+    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "teLangzaam", "laadblokken"):
+        if isinstance(opgesladen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
     if isinstance(opgeslagen.get("minSoc"), (int, float)) and not isinstance(opgeslagen.get("minSoc"), bool):
         state["minSoc"] = opgeslagen["minSoc"]
 
     actieve_autos = [naam for naam in CARS if (state.get("slim") or {}).get(naam)]
+    for naam in CARS:
+        if naam not in actieve_autos:
+            state.setdefault("laadblokken", {})[naam] = {"uren": [], "melding": "", "nodig": None}
     if not actieve_autos:
         print("Slim laden staat voor beide auto's uit; niets te doen")
+        if opgeslagen.get("laadblokken") != state.get("laadblokken"):
+            state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            save_json(STATE_FILE, state)
+            print("slim-state.json bijgewerkt (laadblokken gewist)")
         return 0
 
     nu = datetime.now(timezone.utc)
@@ -282,7 +293,12 @@ def main():
         if status is not None:
             gewijzigde_status = True
         label = (status or {}).get("vehicle") or naam
-        uren_lijst, melding = blok_voor_auto(naam, state, punten, nu, status)
+        uren_lijst, melding, nodig = blok_voor_auto(naam, state, punten, nu, status)
+        state.setdefault("laadblokken", {})[naam] = {
+            "uren": [int(u.timestamp() * 1000) for u in uren_lijst],
+            "melding": melding,
+            "nodig": nodig,
+        }
         if melding:
             print(f"{label}: {melding}")
         if uren_lijst:
@@ -317,7 +333,7 @@ def main():
                     status = nieuwe_status
                     gewijzigde_status = True
 
-    if gewijzigde_status or acties_gedaan:
+    if gewijzigde_status or acties_gedaan or opgeslagen.get("laadblokken") != state.get("laadblokken"):
         state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         save_json(STATE_FILE, state)
         print("slim-state.json bijgewerkt")

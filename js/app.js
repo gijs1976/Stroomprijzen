@@ -70,9 +70,12 @@ const slimCentraal = {
   laatsteSlimStop: { leap: null, tesla: null },
   teLangzaam: { leap: "", tesla: "" },
   minSoc: 20,
+  laadblokken: { leap: null, tesla: null },
+  updatedAt: "",
 };
 
 const laadBlokken = { leap: null, tesla: null };
+const blokFlipTijd = { leap: 0, tesla: 0 };
 let chartHandtekening = "";
 let lastLeapData = null;
 let lastTeslaData = null;
@@ -286,11 +289,28 @@ function goedkopeUren(reeks, aantal) {
 
 function blokVoorAuto(naam) {
   if (!slimCentraal.slim?.[naam]) {
-    return { uren: [], duur: 0, nodigUur: benodigdeUur(naam), conflict: false, eindTijd: "" };
+    return { uren: [], duur: 0, nodigUur: benodigdeUur(naam), conflict: false, eindTijd: slimCentraal.eindtijd?.[naam] || "", serverMelding: "" };
+  }
+  const eindTijd = slimCentraal.eindtijd?.[naam] || "";
+  const server = slimCentraal.laadblokken?.[naam];
+  const serverMs = Date.parse(slimCentraal.updatedAt || "");
+  const serverVers = server
+    && Array.isArray(server.uren)
+    && Number.isFinite(serverMs)
+    && Date.now() - serverMs < 20 * 60000
+    && (!blokFlipTijd[naam] || serverMs >= blokFlipTijd[naam]);
+  if (serverVers) {
+    return {
+      uren: server.uren,
+      duur: server.uren.length,
+      nodigUur: Number.isFinite(server.nodig) ? server.nodig : benodigdeUur(naam),
+      conflict: Boolean(server.melding),
+      eindTijd,
+      serverMelding: server.melding || "",
+    };
   }
   const nu = Date.now();
   const reeks = prijsReeks();
-  const eindTijd = slimCentraal.eindtijd?.[naam] || "";
   const eindMs = volgendeEindtijdMs(eindTijd, nu);
   const binnen = eindMs ? reeks.filter((p) => p.start + HOUR_MS <= eindMs) : reeks;
   const windowUur = binnen.length;
@@ -305,7 +325,7 @@ function blokVoorAuto(naam) {
   }
   const zoekreeks = socLeidend ? binnen : reeks;
   const uren = duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : [];
-  return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd };
+  return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "" };
 }
 
 function renderDateNav() {
@@ -1658,6 +1678,19 @@ async function syncSlimCentraal() {
       slimCentraal.slim.tesla = data.slim.tesla;
       setSlim(el.teslaSlim, TESLA_SLIM_KEY, data.slim.tesla);
     }
+    slimCentraal.updatedAt = typeof data.updatedAt === "string" ? data.updatedAt : "";
+    if (data.laadblokken && typeof data.laadblokken === "object") {
+      for (const naam of ["leap", "tesla"]) {
+        const blok = data.laadblokken[naam];
+        if (blok && Array.isArray(blok.uren)) {
+          slimCentraal.laadblokken[naam] = {
+            uren: blok.uren.filter(Number.isFinite),
+            melding: typeof blok.melding === "string" ? blok.melding : "",
+            nodig: Number.isFinite(blok.nodig) ? blok.nodig : null,
+          };
+        }
+      }
+    }
     if (data.powerKw && typeof data.powerKw === "object") {
       slimCentraal.powerKw = { ...slimCentraal.powerKw, ...data.powerKw };
     }
@@ -1742,6 +1775,7 @@ function bindSlimToggle(input, key, naam) {
       localStorage.setItem(key, input.checked ? "1" : "0");
     } catch {}
     slimCentraal.slim[naam] = input.checked;
+    blokFlipTijd[naam] = Date.now();
     schrijfSlimCentraal();
     render();
     if (lastLeapData) renderLeapStatus(lastLeapData);
@@ -1846,11 +1880,13 @@ function updateBlokMelding() {
   let conflictAanwezig = false;
   for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
     const info = laadBlokken[naam];
-    if (!info || !info.conflict) continue;
+    if (!info || (!info.conflict && !info.serverMelding)) continue;
     conflictAanwezig = true;
     const gekozen = slimCentraal.prioriteit?.[naam] === "duur" ? "duur" : "soc";
     const rij = document.createElement("div");
-    if (info.nodigUur !== null) {
+    if (info.serverMelding) {
+      rij.textContent = `${label}: ${info.serverMelding}`;
+    } else if (info.nodigUur !== null) {
       rij.textContent = gekozen === "duur"
         ? `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; laadt door voorbij de eindtijd ${info.eindTijd}.`
         : `${label}: ±${info.nodigUur} uur nodig; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
