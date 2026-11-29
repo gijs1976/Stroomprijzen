@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from tesla_token import FLEET_BASE, acquire, json_request
 from thuis_check import is_thuis
+import thuis_check
 
 STATUS_FILE = "tesla-status.json"
 MIJL_NAAR_KM = 1.609344
@@ -23,6 +24,11 @@ def build_status(data, display_name, vin):
         or charge.get("ideal_battery_range")
     )
     thuis = is_thuis(drive.get("latitude"), drive.get("longitude"))
+    print(
+        "Thuis-detectie: "
+        f"thuis-punt ingesteld={thuis_check.thuis_punt() is not None} "
+        f"locatie door auto={drive.get('latitude') is not None} thuis={thuis}"
+    )
     return {
         "vehicle": display_name or "Tesla",
         "vin": vin,

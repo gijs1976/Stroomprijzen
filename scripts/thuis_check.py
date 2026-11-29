@@ -11,7 +11,7 @@ def thuis_punt():
     if not lat or not lon:
         return None
     try:
-        return float(lat), float(lon)
+        return float(lat.replace(",", ".").strip()), float(lon.replace(",", ".").strip())
     except ValueError:
         return None
 

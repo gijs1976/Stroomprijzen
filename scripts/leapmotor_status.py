@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from leapmotor_api import LeapmotorApiClient
 
 from thuis_check import is_thuis
+import thuis_check
 
 
 def main():
@@ -41,6 +42,11 @@ def main():
         thuis = is_thuis(
             getattr(locatie, "latitude", None),
             getattr(locatie, "longitude", None),
+        )
+        print(
+            "Thuis-detectie: "
+            f"thuis-punt ingesteld={thuis_check.thuis_punt() is not None} "
+            f"locatie door auto={getattr(locatie, 'latitude', None) is not None} thuis={thuis}"
         )
         payload = {
             "vehicle": model,
