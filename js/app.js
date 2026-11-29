@@ -685,16 +685,11 @@ function schrijfThuis(key, waarde) {
   } catch {}
 }
 
-function tegelTekst(elm, delen, accentIndex, accentAan, oranjeIndex = -1) {
+function tegelTekst(elm, delen, oranjeIndex = -1) {
   elm.textContent = "";
   delen.forEach((deel, index) => {
     if (index) elm.appendChild(document.createTextNode(" \u00b7 "));
-    if (accentAan && index === accentIndex) {
-      const span = document.createElement("span");
-      span.className = "thuis";
-      span.textContent = deel;
-      elm.appendChild(span);
-    } else if (index === oranjeIndex) {
+    if (index === oranjeIndex) {
       const span = document.createElement("span");
       span.className = "soc-laag";
       span.textContent = deel;
@@ -805,7 +800,6 @@ function renderLeapStatus(data) {
   const leapSocIndex = data.soc !== null && data.soc !== undefined ? parts.length : -1;
   if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
-  const statusIndex = parts.length;
   if (data.charging) {
     parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
   } else if (onverwacht) {
@@ -827,12 +821,12 @@ function renderLeapStatus(data) {
     parts.push(time);
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
-  tegelTekst(el.leapText, parts, statusIndex, thuis,
+  tegelTekst(el.leapText, parts,
     leapSocIndex !== -1 && data.soc < slimCentraal.minSoc ? leapSocIndex : -1);
   el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
-  el.leapDot.classList.toggle("dot-orange", !leapOffline && !data.plugged && !data.charging);
+  el.leapDot.classList.toggle("dot-orange", !leapOffline && thuis !== true);
   const leapMinActief = !leapOffline && el.leapSlim.checked
     && data.thuis === true && data.plugged === true
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
@@ -1050,7 +1044,6 @@ function renderTeslaStatus(data) {
   const thuis = data.thuis === true ? true : data.thuis === false ? false : leesThuis(TESLA_THUIS_KEY);
   schrijfThuis(TESLA_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Tesla"];
-  let statusIndex = -1;
   let teslaSocIndex = -1;
   if (data.asleep) {
     parts.push("Slaapt");
@@ -1060,7 +1053,6 @@ function renderTeslaStatus(data) {
       parts.push(`${Math.round(data.soc)}%`);
       parts.push(`${Math.round(data.soc * 3.4)} km`);
     }
-    statusIndex = parts.length;
     if (data.charging) {
       parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
     } else if (onverwacht) {
@@ -1083,12 +1075,12 @@ function renderTeslaStatus(data) {
     parts.push(time);
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;
-  tegelTekst(el.teslaText, parts, statusIndex, thuis,
+  tegelTekst(el.teslaText, parts,
     teslaSocIndex !== -1 && data.soc < slimCentraal.minSoc ? teslaSocIndex : -1);
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
-  el.teslaDot.classList.toggle("dot-orange", !teslaOffline && !data.charging && !data.plugged);
+  el.teslaDot.classList.toggle("dot-orange", !teslaOffline && thuis !== true);
   const teslaMinActief = !teslaOffline && el.teslaSlim.checked
     && data.thuis === true && data.plugged === true
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
