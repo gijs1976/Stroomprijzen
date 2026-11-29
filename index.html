@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=2">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
-  <link rel="stylesheet" href="css/style.css?v=126">
+  <link rel="stylesheet" href="css/style.css?v=127">
 </head>
 <body>
   <main class="app">
@@ -70,11 +70,13 @@
     <section id="summary" class="summary"></section>
 
     <div class="block-control surcharge-control">
-      <div class="surcharge-field">
+      <div id="ebt-veld" class="surcharge-field">
+        <input id="ebt-aan" class="surcharge-check" type="checkbox" checked aria-label="Energiebelasting meerekenen">
         <label for="energiebelasting">Energiebelasting (€/kWh incl. btw)</label>
         <input id="energiebelasting" type="number" step="0.00001" min="0" max="1.5" value="0.11085" title="Energiebelasting per kWh inclusief 21% btw">
       </div>
-      <div class="surcharge-field">
+      <div id="opslag-veld" class="surcharge-field">
+        <input id="opslag-aan" class="surcharge-check" type="checkbox" checked aria-label="Opslag leverancier meerekenen">
         <label for="opslag">Opslag leverancier (€/kWh incl. btw)</label>
         <input id="opslag" type="number" step="0.00001" min="-2" max="5" value="0.02" title="Opslag of korting van je leverancier per kWh inclusief 21% btw; kan negatief">
       </div>
@@ -135,6 +137,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=126"></script>
+  <script type="module" src="js/app.js?v=127"></script>
 </body>
 </html>

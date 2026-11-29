@@ -430,6 +430,19 @@ h1 {
   font-size: 0.8rem;
 }
 
+.surcharge-check {
+  width: 16px;
+  height: 16px;
+  accent-color: #4caf50;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.surcharge-field.uit label,
+.surcharge-field.uit input[type="number"] {
+  opacity: 0.45;
+}
+
 .now-price {
   display: flex;
   justify-content: space-between;

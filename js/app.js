@@ -17,6 +17,8 @@ const CHART_HEIGHT = 240;
 const VISIBLE_HOURS = 24;
 const EBT_KEY = "stroomprijzen.energiebelasting.v3";
 const OPSLAG_KEY = "stroomprijzen.opslag.v3";
+const EBT_AAN_KEY = "stroomprijzen.energiebelasting-aan.v1";
+const OPSLAG_AAN_KEY = "stroomprijzen.opslag-aan.v1";
 const LEAP_PAT_KEY = "stroomprijzen.github-pat.v1";
 const LEAP_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor.yml/dispatches";
 const TESLA_STATUS_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-status.yml/dispatches";
@@ -52,6 +54,8 @@ const state = {
   selected: null,
   ebt: DEFAULT_EBT,
   opslag: DEFAULT_OPSLAG,
+  ebtAan: true,
+  opslagAan: true,
 };
 
 let pendingScrollDay = null;
@@ -82,6 +86,10 @@ const el = {
   dateChip: document.getElementById("date-chip"),
   ebt: document.getElementById("energiebelasting"),
   opslag: document.getElementById("opslag"),
+  ebtAan: document.getElementById("ebt-aan"),
+  opslagAan: document.getElementById("opslag-aan"),
+  ebtVeld: document.getElementById("ebt-veld"),
+  opslagVeld: document.getElementById("opslag-veld"),
   nowPrice: document.getElementById("now-price"),
   error: document.getElementById("error"),
   leapStatus: document.getElementById("leap-status"),
@@ -947,22 +955,28 @@ async function load() {
 el.prevDay.addEventListener("click", () => goToDay(-1));
 el.nextDay.addEventListener("click", () => goToDay(1));
 
-el.ebt.addEventListener("input", () => {
-  state.ebt = Number(el.ebt.value);
-  if (!Number.isFinite(state.ebt)) state.ebt = 0;
+function pasToeslagenToe() {
+  const ebt = Number(el.ebt.value);
+  const opslag = Number(el.opslag.value);
+  state.ebtAan = el.ebtAan.checked;
+  state.opslagAan = el.opslagAan.checked;
+  state.ebt = state.ebtAan && Number.isFinite(ebt) ? ebt : 0;
+  state.opslag = state.opslagAan && Number.isFinite(opslag) ? opslag : 0;
   try {
-    localStorage.setItem(EBT_KEY, String(state.ebt));
+    if (Number.isFinite(ebt)) localStorage.setItem(EBT_KEY, String(ebt));
+    if (Number.isFinite(opslag)) localStorage.setItem(OPSLAG_KEY, String(opslag));
+    localStorage.setItem(EBT_AAN_KEY, state.ebtAan ? "1" : "0");
+    localStorage.setItem(OPSLAG_AAN_KEY, state.opslagAan ? "1" : "0");
   } catch {}
+  el.ebtVeld.classList.toggle("uit", !state.ebtAan);
+  el.opslagVeld.classList.toggle("uit", !state.opslagAan);
   render();
-});
+}
 
-el.opslag.addEventListener("input", () => {
-  state.opslag = Number(el.opslag.value) || 0;
-  try {
-    localStorage.setItem(OPSLAG_KEY, String(state.opslag));
-  } catch {}
-  render();
-});
+el.ebt.addEventListener("input", pasToeslagenToe);
+el.opslag.addEventListener("input", pasToeslagenToe);
+el.ebtAan.addEventListener("change", pasToeslagenToe);
+el.opslagAan.addEventListener("change", pasToeslagenToe);
 
 el.leapDot.addEventListener("click", forceLeapPoll);
 el.leapDot.addEventListener("keydown", (event) => {
@@ -1343,6 +1357,13 @@ el.leapPat.addEventListener("keydown", (event) => {
   }
 });
 
+function readFlag(key) {
+  try {
+    if (localStorage.getItem(key) !== null) return localStorage.getItem(key) === "1";
+  } catch {}
+  return true;
+}
+
 function readNumber(key, fallback) {
   try {
     if (localStorage.getItem(key) !== null) {
@@ -1353,10 +1374,18 @@ function readNumber(key, fallback) {
   return fallback;
 }
 
-state.ebt = readNumber(EBT_KEY, DEFAULT_EBT);
-state.opslag = readNumber(OPSLAG_KEY, DEFAULT_OPSLAG);
-el.ebt.value = state.ebt.toFixed(5);
-el.opslag.value = state.opslag.toFixed(2);
+const ebtRaw = readNumber(EBT_KEY, DEFAULT_EBT);
+const opslagRaw = readNumber(OPSLAG_KEY, DEFAULT_OPSLAG);
+state.ebtAan = readFlag(EBT_AAN_KEY);
+state.opslagAan = readFlag(OPSLAG_AAN_KEY);
+el.ebt.value = ebtRaw.toFixed(5);
+el.opslag.value = opslagRaw.toFixed(2);
+el.ebtAan.checked = state.ebtAan;
+el.opslagAan.checked = state.opslagAan;
+state.ebt = state.ebtAan ? ebtRaw : 0;
+state.opslag = state.opslagAan ? opslagRaw : 0;
+el.ebtVeld.classList.toggle("uit", !state.ebtAan);
+el.opslagVeld.classList.toggle("uit", !state.opslagAan);
 
 setInterval(renderNowPrice, 60000);
 setInterval(loadLeapStatus, 300000);
