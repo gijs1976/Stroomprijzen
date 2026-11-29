@@ -1276,6 +1276,8 @@ async function syncSlimCentraal() {
       }
     }
     syncKlaar = true;
+    if (lastLeapData) renderLeapStatus(lastLeapData);
+    if (lastTeslaData) renderTeslaStatus(lastTeslaData);
     if (state.days.size > 0) render();
   } catch {}
 }
