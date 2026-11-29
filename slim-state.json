@@ -20,15 +20,15 @@
     "tesla": 65.0
   },
   "laatsteSoc": {
-    "leap": 40,
+    "leap": 42,
     "tesla": 24
   },
   "laatsteLimiet": {
-    "leap": 100,
+    "leap": 90,
     "tesla": 86
   },
   "laatsteSlimStop": {
-    "leap": null,
+    "leap": "2026-11-29T23:29:29+00:00",
     "tesla": "2026-11-29T21:42:20+00:00"
   },
   "teLangzaam": {
@@ -39,7 +39,6 @@
   "laadblokken": {
     "leap": {
       "uren": [
-        1795993200000,
         1795996800000,
         1796000400000,
         1796004000000,
@@ -47,21 +46,13 @@
         1796011200000
       ],
       "melding": "",
-      "nodig": 6
+      "nodig": 5
     },
     "tesla": {
-      "uren": [
-        1795996800000,
-        1796000400000,
-        1796004000000,
-        1796007600000,
-        1796011200000,
-        1796072400000,
-        1796076000000
-      ],
-      "melding": "±7 uur nodig; laadt door voorbij de eindtijd 06:00",
-      "nodig": 7
+      "uren": [],
+      "melding": "",
+      "nodig": null
     }
   },
-  "updatedAt": "2026-11-29T23:29:05+00:00"
+  "updatedAt": "2026-11-29T23:29:31+00:00"
 }
