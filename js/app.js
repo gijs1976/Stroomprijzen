@@ -1547,8 +1547,18 @@ el.leapCharge.addEventListener("keydown", (event) => {
 
 el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan(el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_COMMAND_URL, LEAP_DOEL_KEY, "leap"));
 el.teslaDoelOpslaan.addEventListener("click", () => doelOpslaan(el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_COMMAND_URL, TESLA_DOEL_KEY, "tesla"));
-el.leapDoelInput.addEventListener("input", () => werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY));
-el.teslaDoelInput.addEventListener("input", () => werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY));
+el.leapDoelInput.addEventListener("input", () => {
+  doelDesync.leap = null;
+  el.leapDoelNu.textContent = "";
+  el.leapDoelNu.classList.remove("fout");
+  werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
+});
+el.teslaDoelInput.addEventListener("input", () => {
+  doelDesync.tesla = null;
+  el.teslaDoelNu.textContent = "";
+  el.teslaDoelNu.classList.remove("fout");
+  werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
+});
 
 function readBool(key) {
   try {
@@ -1571,25 +1581,45 @@ function setDoel(nuEl, inputEl, key, waarde) {
 }
 
 const DOEL_CHECK_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+const DOEL_PENDEL_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
 const doelSaveSvg = new WeakMap();
 const doelVerwacht = { leap: null, tesla: null };
+const doelDesync = { leap: null, tesla: null };
 const DOEL_BEVESTIG_MS = 180000;
 
 function werkDoelKnopBij(naam, inputEl, knopEl, key) {
-  let referentie;
+  const nuEl = naam === "leap" ? el.leapDoelNu : el.teslaDoelNu;
+  const label = naam === "leap" ? "C10" : "Max";
   const verwacht = doelVerwacht[naam];
   if (verwacht && Date.now() < verwacht.tot) {
-    referentie = verwacht.waarde;
-  } else {
-    if (verwacht) doelVerwacht[naam] = null;
-    const data = naam === "leap" ? lastLeapData : lastTeslaData;
-    referentie = data ? data.chargeLimit : null;
-    if (referentie === null || referentie === undefined) {
-      try {
-        referentie = localStorage.getItem(key);
-      } catch {
-        referentie = null;
-      }
+    knopEl.innerHTML = DOEL_PENDEL_SVG;
+    knopEl.classList.remove("doel-opgeslagen", "doel-fout");
+    return;
+  }
+  const data = naam === "leap" ? lastLeapData : lastTeslaData;
+  let referentie = data ? data.chargeLimit : null;
+  if (referentie === null || referentie === undefined) {
+    try {
+      referentie = localStorage.getItem(key);
+    } catch {
+      referentie = null;
+    }
+  }
+  if (verwacht) {
+    doelVerwacht[naam] = null;
+    if (referentie !== null && referentie !== undefined && Number(referentie) !== Number(verwacht.waarde)) {
+      doelDesync[naam] = { verwacht: verwacht.waarde, echt: referentie };
+    }
+  }
+  const desync = doelDesync[naam];
+  if (desync) {
+    if (referentie !== null && referentie !== undefined && Number(referentie) === Number(desync.verwacht)) {
+      doelDesync[naam] = null;
+      nuEl.textContent = "";
+      nuEl.classList.remove("fout");
+    } else if (referentie !== null && referentie !== undefined) {
+      nuEl.textContent = `${label} heeft ${desync.verwacht}% niet bevestigd (auto staat op ${referentie}%).`;
+      nuEl.classList.add("fout");
     }
   }
   const invoer = Number(inputEl.value);
@@ -1599,6 +1629,7 @@ function werkDoelKnopBij(naam, inputEl, knopEl, key) {
   }
   knopEl.innerHTML = sync ? DOEL_CHECK_SVG : doelSaveSvg.get(knopEl);
   knopEl.classList.toggle("doel-opgeslagen", sync);
+  knopEl.classList.toggle("doel-fout", !!doelDesync[naam]);
 }
 
 function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet) {
@@ -1606,9 +1637,12 @@ function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet) {
   if (verwacht) {
     if (Number(limiet) === Number(verwacht.waarde)) {
       doelVerwacht[naam] = null;
+      doelDesync[naam] = null;
+      nuEl.textContent = "";
+      nuEl.classList.remove("fout");
       setDoel(nuEl, inputEl, key, limiet);
     }
-  } else {
+  } else if (!doelDesync[naam]) {
     let opgeslagen = null;
     try {
       opgeslagen = localStorage.getItem(key);
@@ -1650,12 +1684,17 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam) {
       setDoel(nuEl, inputEl, key, waarde);
       const data = naam === "leap" ? lastLeapData : lastTeslaData;
       if (data) data.chargeLimit = waarde;
+      doelDesync[naam] = null;
       doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS };
       werkDoelKnopBij(naam, inputEl, knopEl, key);
       setTimeout(() => {
         loadLeapStatus();
         loadTeslaStatus();
       }, 60000);
+      setTimeout(() => {
+        loadLeapStatus();
+        loadTeslaStatus();
+      }, DOEL_BEVESTIG_MS + 20000);
     } else {
       nuEl.textContent = `versturen mislukt (${response ? response.status : "fout"})`;
       nuEl.classList.add("fout");

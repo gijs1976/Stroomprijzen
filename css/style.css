@@ -952,6 +952,11 @@ h1 {
   color: #4caf50;
 }
 
+.doel-opslaan.doel-fout {
+  border-color: #d99a5b;
+  color: #d99a5b;
+}
+
 .doel-opslaan:disabled {
   opacity: 0.45;
   cursor: default;
