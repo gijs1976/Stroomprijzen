@@ -24,5 +24,9 @@
     "leap": null,
     "tesla": 2.0
   },
+<<<<<<< HEAD
   "updatedAt": "2026-11-29T00:01:49+00:00"
+=======
+  "updatedAt": "2026-11-29T00:07:02+00:00"
+>>>>>>> 1166af0 (syncKlaar pas bij geslaagde sync; centrale slim-instellingen hersteld)
 }

@@ -1275,10 +1275,9 @@ async function syncSlimCentraal() {
         }
       }
     }
-    if (state.days.size > 0) render();
-  } catch {} finally {
     syncKlaar = true;
-  }
+    if (state.days.size > 0) render();
+  } catch {}
 }
 
 function setSlim(input, key, value, naam) {
