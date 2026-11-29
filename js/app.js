@@ -850,7 +850,8 @@ function renderLeapStatus(data) {
     el.leapSlimMsg.hidden = true;
   }
   leapCharging = data.charging === true;
-  el.leapCharge.classList.toggle("on", leapCharging && !el.leapSlim.checked);
+  el.leapCharge.classList.toggle("on", leapCharging
+    && !(el.leapSlim.checked && data.thuis === true && data.plugged === true));
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     verwerkDoelLimiet("leap", el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY, data.chargeLimit);
   } else {
@@ -1099,7 +1100,8 @@ function renderTeslaStatus(data) {
     el.teslaSlimMsg.hidden = true;
   }
   teslaCharging = data.charging === true;
-  el.teslaCharge.classList.toggle("on", teslaCharging && !el.teslaSlim.checked);
+  el.teslaCharge.classList.toggle("on", teslaCharging
+    && !(el.teslaSlim.checked && data.thuis === true && data.plugged === true));
   teslaAsleep = data.asleep === true;
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
