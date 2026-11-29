@@ -851,7 +851,7 @@ function renderLeapStatus(data) {
   if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
   if (data.charging) {
-    parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
+    parts.push(data.powerKw ? `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)` : "Laden");
   } else if (onverwacht) {
     parts.push("Laden onverwacht gestopt");
   } else if (data.driving) {
@@ -1102,7 +1102,7 @@ function renderTeslaStatus(data) {
       parts.push(`${Math.round(data.soc * 3.4)} km`);
     }
     if (data.charging) {
-      parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
+      parts.push(data.powerKw ? `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)` : "Laden");
     } else if (onverwacht) {
       parts.push("Laden onverwacht gestopt");
     } else if (data.driving) {
