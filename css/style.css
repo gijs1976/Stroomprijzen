@@ -881,16 +881,18 @@ h1 {
   color: #d99a5b;
 }
 
-.bar.blok-leap .bar-fill {
-  box-shadow: inset 0 -16px 0 -8px #4fc3f7;
+.bar.blok-leap .bar-fill::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 8px;
+  background: #4fc3f7;
 }
 
 .bar.blok-tesla .bar-fill {
   box-shadow: inset 0 -8px 0 #b39ddb;
-}
-
-.bar.blok-leap.blok-tesla .bar-fill {
-  box-shadow: inset 0 -8px 0 #b39ddb, inset 0 -16px 0 -8px #4fc3f7;
 }
 
 .doel-pct {
