@@ -705,6 +705,7 @@ function renderLeapStatus(data) {
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     setDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY, data.chargeLimit);
   }
+  werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
   el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
   el.leapStatus.hidden = false;
   if (state.days.size > 0) render();
@@ -918,6 +919,7 @@ function renderTeslaStatus(data) {
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     setDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY, data.chargeLimit);
   }
+  werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
   el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
   el.teslaStatus.hidden = false;
   if (state.days.size > 0) render();
@@ -1223,8 +1225,10 @@ el.leapCharge.addEventListener("keydown", (event) => {
   }
 });
 
-el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan(el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_COMMAND_URL, LEAP_DOEL_KEY));
-el.teslaDoelOpslaan.addEventListener("click", () => doelOpslaan(el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_COMMAND_URL, TESLA_DOEL_KEY));
+el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan(el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_COMMAND_URL, LEAP_DOEL_KEY, "leap"));
+el.teslaDoelOpslaan.addEventListener("click", () => doelOpslaan(el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_COMMAND_URL, TESLA_DOEL_KEY, "tesla"));
+el.leapDoelInput.addEventListener("input", () => werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY));
+el.teslaDoelInput.addEventListener("input", () => werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY));
 
 function readBool(key) {
   try {
@@ -1246,6 +1250,28 @@ function setDoel(nuEl, inputEl, key, waarde) {
   }
 }
 
+const DOEL_CHECK_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+const doelSaveSvg = new WeakMap();
+
+function werkDoelKnopBij(naam, inputEl, knopEl, key) {
+  const data = naam === "leap" ? lastLeapData : lastTeslaData;
+  let referentie = data ? data.chargeLimit : null;
+  if (referentie === null || referentie === undefined) {
+    try {
+      referentie = localStorage.getItem(key);
+    } catch {
+      referentie = null;
+    }
+  }
+  const invoer = Number(inputEl.value);
+  const sync = inputEl.value !== "" && referentie !== null && Number.isFinite(invoer) && invoer === Number(referentie);
+  if (!doelSaveSvg.has(knopEl)) {
+    doelSaveSvg.set(knopEl, knopEl.innerHTML);
+  }
+  knopEl.innerHTML = sync ? DOEL_CHECK_SVG : doelSaveSvg.get(knopEl);
+  knopEl.classList.toggle("doel-opgeslagen", sync);
+}
+
 function leesDoelInvoer(nuEl, inputEl) {
   const waarde = Number(inputEl.value);
   if (!inputEl.value || !Number.isFinite(waarde) || waarde < 50 || waarde > 100) {
@@ -1260,7 +1286,7 @@ function leesDoelInvoer(nuEl, inputEl) {
   return Math.round(waarde);
 }
 
-async function doelOpslaan(nuEl, inputEl, knopEl, url, key) {
+async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam) {
   const waarde = leesDoelInvoer(nuEl, inputEl);
   if (waarde === null) return;
   if (!readLeapPat()) {
@@ -1273,13 +1299,9 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key) {
     const response = await dispatchWorkflow(url, { actie: "set-charging-limit", percentage: String(waarde) });
     if (response && response.ok) {
       setDoel(nuEl, inputEl, key, waarde);
-      const origineel = knopEl.innerHTML;
-      knopEl.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
-      knopEl.classList.add("doel-opgeslagen");
-      setTimeout(() => {
-        knopEl.innerHTML = origineel;
-        knopEl.classList.remove("doel-opgeslagen");
-      }, 3000);
+      const data = naam === "leap" ? lastLeapData : lastTeslaData;
+      if (data) data.chargeLimit = waarde;
+      werkDoelKnopBij(naam, inputEl, knopEl, key);
       setTimeout(() => {
         loadLeapStatus();
         loadTeslaStatus();
@@ -1419,6 +1441,8 @@ function initDoel(nuEl, inputEl, key) {
 
 initDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY);
 initDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY);
+werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
+werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
 
 function updateBlokMelding() {
   el.blokConflict.innerHTML = "";
@@ -1479,6 +1503,7 @@ function bindDoelPijlen(wrapper, input) {
   const stap = (delta) => {
     const huidig = Number(input.value) || 50;
     input.value = String(Math.min(100, Math.max(50, huidig + delta)));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   };
   wrapper.querySelector(".omhoog").addEventListener("click", () => stap(1));
   wrapper.querySelector(".omlaag").addEventListener("click", () => stap(-1));
