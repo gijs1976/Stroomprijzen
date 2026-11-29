@@ -57,17 +57,4 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          ververs() {
-            gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
-            for wacht in $(seq 1 18); do
-              sleep 10
-              staat=$(gh run list --repo gijs1976/Stroomprijzen --workflow "Tesla status" --limit 1 --json status --jq '.[0].status')
-              if [ "$staat" = "completed" ]; then
-                return 0
-              fi
-            done
-            return 0
-          }
-          ververs
-          ververs
+        run: gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main

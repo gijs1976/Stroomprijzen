@@ -35,6 +35,9 @@ jobs:
         id: deployment
         continue-on-error: true
         uses: actions/deploy-pages@v4
+      - name: Kort wachten op artefact
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
       - name: Deployen (herpoging)
         id: deployment2
         if: steps.deployment.outcome == 'failure'
