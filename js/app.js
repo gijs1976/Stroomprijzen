@@ -972,22 +972,34 @@ async function forceLeapPoll() {
     return;
   }
   const deadline = Date.now() + 180000;
+  const stop = () => {
+    clearInterval(timer);
+    leapPolling = false;
+    el.leapDot.classList.remove("polling");
+  };
   const timer = setInterval(async () => {
+    const pendel = doelVerwacht.leap;
     try {
       const data = await haalStatusBestand("leap-status.json");
       if (data && data.updatedAt && data.updatedAt !== before) {
-        clearInterval(timer);
-        leapPolling = false;
         renderLeapStatus(data);
-        el.leapDot.classList.remove("polling");
+        if (pendel && Date.now() < pendel.tot) {
+          before = data.updatedAt;
+          return;
+        }
+        stop();
+        return;
+      }
+      if (pendel && Date.now() >= pendel.tot) {
+        stop();
+        if (data) renderLeapStatus(data);
+        else await loadLeapStatus();
         return;
       }
     } catch {}
-    if (Date.now() > deadline) {
-      clearInterval(timer);
-      leapPolling = false;
+    if (!pendel && Date.now() > deadline) {
+      stop();
       el.leapText.textContent = "Verversen duurde te lang; controleer de Actions-tab en probeer opnieuw";
-      el.leapDot.classList.remove("polling");
     }
   }, 10000);
 }
