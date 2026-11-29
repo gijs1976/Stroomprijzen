@@ -175,9 +175,8 @@ function prijsBereik() {
   return { maxPrice, minPrice, span: Math.max(maxPrice - minPrice, 0.0001) };
 }
 
-function staafHue(point, bereik) {
-  const ratio = Math.min(1, Math.max(0, (point.price - bereik.minPrice) / bereik.span));
-  return 120 - ratio * 120;
+function staafRatio(point, bereik) {
+  return Math.min(1, Math.max(0, (point.price - bereik.minPrice) / bereik.span));
 }
 
 function rawPunt(startMs) {
@@ -349,9 +348,14 @@ function renderSummary() {
   ];
 
   let blockHue = null;
+  let blockRatio = null;
   if (block) {
     const punt = rawPunt(block.start);
-    if (punt) blockHue = staafHue(punt, prijsBereik());
+    if (punt) {
+      const ratio = staafRatio(punt, prijsBereik());
+      blockHue = 120 - ratio * 120;
+      blockRatio = ratio.toFixed(3);
+    }
   }
 
   for (const card of cards) {
@@ -359,6 +363,7 @@ function renderSummary() {
     div.className = "card" + (card.highlight ? " highlight" : "");
     if (card.highlight && blockHue !== null) {
       div.style.setProperty("--hue", String(blockHue));
+      div.style.setProperty("--ratio", blockRatio);
     }
     const label = document.createElement("div");
     label.className = "card-label";
@@ -448,7 +453,7 @@ function renderChart() {
     if (slotIndex > 0) dayBoundarySlots.push({ key, slot: slotIndex });
     for (const point of state.days.get(key)) {
       const adjusted = point.price + state.ebt + state.opslag;
-      const ratio = (point.price - minPrice) / span;
+      const ratio = Math.min(1, Math.max(0, (point.price - minPrice) / span));
       const bar = document.createElement("div");
       bar.className = "bar";
       const leapIn = leapBlokInfo.uren.includes(point.start);
@@ -458,6 +463,7 @@ function renderChart() {
       if (isCurrentHour(point, key)) bar.classList.add("now");
       bar.style.setProperty("--height", `${Math.min(100, Math.max(0, (adjusted / yMax) * 100))}%`);
       bar.style.setProperty("--hue", `${120 - ratio * 120}`);
+      bar.style.setProperty("--ratio", ratio.toFixed(3));
 
       const fill = document.createElement("div");
       fill.className = "bar-fill";
@@ -594,7 +600,9 @@ function renderNowPrice() {
     return;
   }
   const price = point.price + state.ebt + state.opslag;
-  el.nowPrice.style.setProperty("--hue", String(staafHue(point, prijsBereik())));
+  const nuRatio = staafRatio(point, prijsBereik());
+  el.nowPrice.style.setProperty("--hue", String(120 - nuRatio * 120));
+  el.nowPrice.style.setProperty("--ratio", nuRatio.toFixed(3));
   el.nowPrice.innerHTML = "";
   const label = document.createElement("span");
   label.className = "now-price-label";
