@@ -352,7 +352,7 @@ function renderSummary() {
     const blockEnd = blockStart + HOUR_MS;
     blockValue = `${dayPrefix(localDateKey(blockStart, TZ))}`
       + `${formatClock(blockStart)} – ${formatClock(blockEnd)}`
-      + ` · ${formatEur(block.price)}/kWh`;
+      + ` · ${formatEur(block.avg)}/kWh`;
   }
 
   const cards = [
