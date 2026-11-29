@@ -2,6 +2,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.parse
@@ -228,7 +229,13 @@ def ververs_status(naam):
         )
     except subprocess.TimeoutExpired:
         pass
-    return load_json(STATUS_FILES[naam])
+    status = load_json(STATUS_FILES[naam])
+    if status is not None:
+        try:
+            shutil.copy(STATUS_FILES[naam], f"/tmp/{STATUS_FILES[naam]}")
+        except OSError:
+            pass
+    return status
 
 
 def main():

@@ -713,6 +713,7 @@ function renderLeapStatus(data) {
 }
 
 async function forceLeapPoll() {
+  if (leapPolling) return;
   const token = readLeapPat();
   if (!token) {
     el.leapToken.hidden = false;

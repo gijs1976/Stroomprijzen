@@ -65,11 +65,13 @@ jobs:
             echo "Niets gewijzigd; niets te committen"
             exit 0
           fi
-          cp slim-state.json leap-status.json tesla-status.json /tmp/ 2>/dev/null || true
+          cp slim-state.json /tmp/
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            cp /tmp/slim-state.json /tmp/leap-status.json /tmp/tesla-status.json . 2>/dev/null || true
+            cp /tmp/slim-state.json .
+            cp /tmp/leap-status.json . 2>/dev/null || true
+            cp /tmp/tesla-status.json . 2>/dev/null || true
             git add slim-state.json leap-status.json tesla-status.json
             git commit -m "Slim laden update" || true
             if git push; then
