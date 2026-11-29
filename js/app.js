@@ -616,7 +616,7 @@ let teslaBusy = false;
 function readWasLaden(key) {
   try {
     const waarde = localStorage.getItem(key);
-    if (!waarde || waarde === "0" || Number.isNaN(Date.parse(waarde))) return null;
+    if (!waarde || waarde === "0" || !/^\d{4}-\d{2}-\d{2}T/.test(waarde)) return null;
     return waarde;
   } catch {
     return null;
