@@ -4,12 +4,12 @@
   "soc": 74,
   "rangeKm": 309,
   "charging": false,
-  "plugged": false,
+  "plugged": true,
   "powerKw": 0.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "chargeLimit": 82,
   "asleep": false,
-  "updatedAt": "2026-11-29T00:28:08+00:00"
+  "updatedAt": "2026-11-29T00:32:52+00:00"
 }
