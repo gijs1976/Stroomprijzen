@@ -591,6 +591,11 @@ function renderChart() {
     scroller.scrollLeft = dayStartSlots.get(targetDay) * slotWidth;
   } else if (prevScroll !== null) {
     scroller.scrollLeft = prevScroll;
+  } else {
+    const nowBar = bars.querySelector(".bar.now");
+    if (nowBar) {
+      scroller.scrollLeft = nowBar.offsetLeft - (scroller.clientWidth - nowBar.offsetWidth) / 2;
+    }
   }
 }
 
