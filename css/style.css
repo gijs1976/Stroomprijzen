@@ -887,7 +887,7 @@ h1 {
 }
 
 .bar.blok-leap .bar-fill {
-  box-shadow: inset 0 -16px 0 #4fc3f7;
+  box-shadow: inset 0 -16px 0 -8px #4fc3f7;
 }
 
 .bar.blok-tesla .bar-fill {
@@ -895,7 +895,7 @@ h1 {
 }
 
 .bar.blok-leap.blok-tesla .bar-fill {
-  box-shadow: inset 0 -8px 0 #b39ddb, inset 0 -16px 0 #4fc3f7;
+  box-shadow: inset 0 -8px 0 #b39ddb, inset 0 -16px 0 -8px #4fc3f7;
 }
 
 .doel-pct {
