@@ -120,6 +120,12 @@ def main():
             locatie = loc_response.get("location_data") or {}
             lat = locatie.get("latitude")
             lon = locatie.get("longitude")
+            if lat is None or lon is None:
+                drive_loc = loc_response.get("drive_state") or {}
+                lat = drive_loc.get("latitude")
+                lon = drive_loc.get("longitude")
+                if lat is not None and lon is not None:
+                    print("Locatie gevonden in drive_state van de location_data-call")
             if lat is not None and lon is not None:
                 status_json["thuis"] = is_thuis(lat, lon)
                 print(f"Thuis via aparte location_data-call: {status_json['thuis']}")
