@@ -33,6 +33,7 @@ DEFAULTS = {
     "laatsteLimiet": {"leap": None, "tesla": None},
     "laatsteSlimStop": {"leap": None, "tesla": None},
     "teLangzaam": {"leap": "", "tesla": ""},
+    "minSoc": 20,
 }
 
 
@@ -191,6 +192,16 @@ def beslis(naam, status, state, uren, nu):
     if status.get("plugged") is not True:
         return None, "niet aangesloten"
     soc = status.get("soc")
+    min_soc = state.get("minSoc")
+    if (
+        isinstance(min_soc, (int, float))
+        and not isinstance(min_soc, bool)
+        and soc is not None
+        and soc < min_soc
+    ):
+        if status.get("charging"):
+            return None, "laadt onder de minimale lading"
+        return "charging-start", f"onder de minimale lading ({int(min_soc)}%)"
     limiet = status.get("chargeLimit")
     if soc is None or limiet is None or soc >= limiet:
         return None, "doel bereikt of onbekend"
@@ -249,6 +260,8 @@ def main():
     for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "teLangzaam"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
+    if isinstance(opgeslagen.get("minSoc"), (int, float)) and not isinstance(opgeslagen.get("minSoc"), bool):
+        state["minSoc"] = opgeslagen["minSoc"]
 
     actieve_autos = [naam for naam in CARS if (state.get("slim") or {}).get(naam)]
     if not actieve_autos:

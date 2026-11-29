@@ -32,6 +32,7 @@ const LEAP_DOEL_KEY = "stroomprijzen.leap-doel.v1";
 const TESLA_DOEL_KEY = "stroomprijzen.tesla-doel.v1";
 const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
 const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
+const MIN_SOC_KEY = "stroomprijzen.min-soc.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
 const SLIM_LADEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-charging.yml/dispatches";
@@ -73,6 +74,7 @@ const slimCentraal = {
   laatsteLimiet: { leap: null, tesla: null },
   laatsteSlimStop: { leap: null, tesla: null },
   teLangzaam: { leap: "", tesla: "" },
+  minSoc: 20,
 };
 
 const laadBlokken = { leap: null, tesla: null };
@@ -108,6 +110,8 @@ const el = {
   teslaDoelOpslaan: document.getElementById("tesla-doel-opslaan"),
   leapDoelTijd: document.getElementById("leap-doel-tijd"),
   teslaDoelTijd: document.getElementById("tesla-doel-tijd"),
+  minSocInput: document.getElementById("min-soc-input"),
+  minSocOpslaan: document.getElementById("min-soc-opslaan"),
   blokConflict: document.getElementById("blok-conflict"),
   grafiekInfo: document.getElementById("grafiek-info"),
   teslaCharge: document.getElementById("tesla-charge"),
@@ -788,8 +792,12 @@ function renderLeapStatus(data) {
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
   el.leapDot.classList.toggle("dot-orange", !leapOffline && !data.plugged && !data.charging);
+  const leapMinActief = !leapOffline && el.leapSlim.checked
+    && data.thuis === true && data.plugged === true
+    && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && data.charging !== true);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
+  el.leapSlim.parentElement.classList.toggle("oranje", leapMinActief);
   leapCharging = data.charging === true;
   el.leapCharge.classList.toggle("on", leapCharging && !el.leapSlim.checked);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
@@ -799,6 +807,7 @@ function renderLeapStatus(data) {
   }
   el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
   el.leapStatus.hidden = false;
+  minLadenBijOpen("leap");
   if (state.days.size > 0) render();
 }
 
@@ -1011,8 +1020,12 @@ function renderTeslaStatus(data) {
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
   el.teslaDot.classList.toggle("dot-orange", !teslaOffline && !data.charging && !data.plugged);
+  const teslaMinActief = !teslaOffline && el.teslaSlim.checked
+    && data.thuis === true && data.plugged === true
+    && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
   el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && data.charging !== true);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
+  el.teslaSlim.parentElement.classList.toggle("oranje", teslaMinActief);
   teslaCharging = data.charging === true;
   el.teslaCharge.classList.toggle("on", teslaCharging && !el.teslaSlim.checked);
   teslaAsleep = data.asleep === true;
@@ -1038,6 +1051,7 @@ function renderTeslaStatus(data) {
   el.teslaCharge.title = vakTitel;
   el.teslaCharge.setAttribute("aria-label", vakTitel);
   el.teslaStatus.hidden = false;
+  minLadenBijOpen("tesla");
   if (state.days.size > 0) render();
 }
 
@@ -1484,7 +1498,7 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam) {
 let syncKlaar = false;
 
 async function schrijfSlimCentraal() {
-  if (!syncKlaar) return;
+  if (!syncKlaar) return null;
   const response = await dispatchWorkflow(SLIM_INSTELLINGEN_URL, {
     slimLeap: slimCentraal.slim.leap ? "true" : "false",
     slimTesla: slimCentraal.slim.tesla ? "true" : "false",
@@ -1492,10 +1506,12 @@ async function schrijfSlimCentraal() {
     eindtijdTesla: slimCentraal.eindtijd.tesla || "",
     prioLeap: slimCentraal.prioriteit.leap,
     prioTesla: slimCentraal.prioriteit.tesla,
+    minSoc: String(slimCentraal.minSoc),
   });
   if (response && !response.ok) {
     console.warn(`Slim-instellingen versturen mislukt: ${response.status}`);
   }
+  return response;
 }
 
 async function syncSlimCentraal() {
@@ -1554,6 +1570,14 @@ async function syncSlimCentraal() {
         }
       }
     }
+    if (Number.isFinite(data.minSoc) && data.minSoc >= 5 && data.minSoc <= 100) {
+      slimCentraal.minSoc = Math.round(data.minSoc);
+      try {
+        localStorage.setItem(MIN_SOC_KEY, String(slimCentraal.minSoc));
+      } catch {}
+      if (document.activeElement !== el.minSocInput) el.minSocInput.value = String(slimCentraal.minSoc);
+      werkMinSocKnopBij();
+    }
     if (lastLeapData) renderLeapStatus(lastLeapData);
     if (lastTeslaData) renderTeslaStatus(lastTeslaData);
     if (state.days.size > 0) render();
@@ -1607,6 +1631,74 @@ initDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY);
 initDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY);
 werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
 werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
+
+function leesMinSoc() {
+  try {
+    const waarde = Number(localStorage.getItem(MIN_SOC_KEY));
+    if (Number.isFinite(waarde) && waarde >= 5 && waarde <= 100) return Math.round(waarde);
+  } catch {}
+  return 20;
+}
+
+function werkMinSocKnopBij() {
+  const invoer = Number(el.minSocInput.value);
+  const sync = el.minSocInput.value !== "" && Number.isFinite(invoer)
+    && Math.round(invoer) === slimCentraal.minSoc;
+  if (!minSocSaveSvg.has(el.minSocOpslaan)) {
+    minSocSaveSvg.set(el.minSocOpslaan, el.minSocOpslaan.innerHTML);
+  }
+  el.minSocOpslaan.innerHTML = sync ? DOEL_CHECK_SVG : minSocSaveSvg.get(el.minSocOpslaan);
+  el.minSocOpslaan.classList.toggle("doel-opgeslagen", sync);
+}
+
+const minSocSaveSvg = new WeakMap();
+
+slimCentraal.minSoc = leesMinSoc();
+el.minSocInput.value = String(slimCentraal.minSoc);
+el.minSocInput.addEventListener("input", werkMinSocKnopBij);
+
+function bindMinSocPijlen(wrapper, input) {
+  const stap = (delta) => {
+    const huidig = Number(input.value) || leesMinSoc();
+    input.value = String(Math.min(100, Math.max(5, huidig + delta)));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  wrapper.querySelector(".omhoog").addEventListener("click", () => stap(1));
+  wrapper.querySelector(".omlaag").addEventListener("click", () => stap(-1));
+}
+
+bindMinSocPijlen(el.minSocInput.closest(".doel-invoer"), el.minSocInput);
+
+async function minSocOpslaan() {
+  const waarde = Number(el.minSocInput.value);
+  if (!el.minSocInput.value || !Number.isFinite(waarde) || waarde < 5 || waarde > 100) {
+    el.minSocInput.value = String(slimCentraal.minSoc);
+    return;
+  }
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  const nieuw = Math.round(waarde);
+  el.minSocOpslaan.disabled = true;
+  try {
+    slimCentraal.minSoc = nieuw;
+    try {
+      localStorage.setItem(MIN_SOC_KEY, String(nieuw));
+    } catch {}
+    const response = await schrijfSlimCentraal();
+    if (!response || !response.ok) {
+      console.warn(`Minimale lading versturen mislukt: ${response ? response.status : "fout"}`);
+    }
+    werkMinSocKnopBij();
+  } finally {
+    el.minSocOpslaan.disabled = false;
+  }
+}
+
+el.minSocOpslaan.addEventListener("click", minSocOpslaan);
+werkMinSocKnopBij();
 
 function updateBlokMelding() {
   el.blokConflict.innerHTML = "";
@@ -1712,6 +1804,27 @@ async function slimLadenBijOpen() {
       loadTeslaStatus();
     }, 120000);
   } catch {}
+}
+
+const minLadenGedaan = { leap: false, tesla: false };
+
+function minLadenBijOpen(naam) {
+  if (minLadenGedaan[naam] || !syncKlaar) return;
+  const data = naam === "leap" ? lastLeapData : lastTeslaData;
+  if (!data) return;
+  minLadenGedaan[naam] = true;
+  const soc = data.soc;
+  if (
+    soc !== null && soc !== undefined
+    && data.thuis === true
+    && data.plugged === true
+    && data.charging !== true
+    && data.asleep !== true
+    && soc < slimCentraal.minSoc
+  ) {
+    if (naam === "leap") leapCommand("charging-start");
+    else teslaCommand("charging-start");
+  }
 }
 
 loadLeapStatus().then(maybeAutoPollLeap);

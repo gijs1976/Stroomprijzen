@@ -27,6 +27,10 @@ on:
         description: "Leidend Max (duur/soc)"
         required: true
         default: "soc"
+      minSoc:
+        description: "Minimale acculading (%; 5-100)"
+        required: false
+        default: "20"
 
 permissions:
   contents: write
@@ -50,6 +54,7 @@ jobs:
           EINDTIJD_TESLA: ${{ inputs.eindtijdTesla }}
           PRIO_LEAP: ${{ inputs.prioLeap }}
           PRIO_TESLA: ${{ inputs.prioTesla }}
+          MIN_SOC: ${{ inputs.minSoc }}
         run: python scripts/slim_instellingen.py
 
       - name: Publiceer instellingen

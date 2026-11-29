@@ -16,6 +16,7 @@ DEFAULTS = {
     "laatsteLimiet": {"leap": None, "tesla": None},
     "laatsteSlimStop": {"leap": None, "tesla": None},
     "teLangzaam": {"leap": "", "tesla": ""},
+    "minSoc": 20,
 }
 
 
@@ -46,6 +47,17 @@ def main():
         if prio in ("duur", "soc"):
             state["prioriteit"][naam] = prio
 
+    if not isinstance(state.get("minSoc"), (int, float)) or isinstance(state.get("minSoc"), bool) or not 5 <= state["minSoc"] <= 100:
+        state["minSoc"] = DEFAULTS["minSoc"]
+    env_min = (os.environ.get("MIN_SOC") or "").strip()
+    if env_min:
+        try:
+            waarde = int(float(env_min.replace(",", ".")))
+            if 5 <= waarde <= 100:
+                state["minSoc"] = waarde
+        except ValueError:
+            pass
+
     state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     with open(STATE_FILE, "w", encoding="utf-8") as handle:
@@ -56,7 +68,8 @@ def main():
         "Instellingen: "
         f"slim C10={state['slim']['leap']} Max={state['slim']['tesla']}, "
         f"eindtijd C10={state['eindtijd']['leap'] or 'geen'} Max={state['eindtijd']['tesla'] or 'geen'}, "
-        f"leidend C10={state['prioriteit']['leap']} Max={state['prioriteit']['tesla']}"
+        f"leidend C10={state['prioriteit']['leap']} Max={state['prioriteit']['tesla']}, "
+        f"min. lading={int(state['minSoc'])}%"
     )
     return 0
 

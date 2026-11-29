@@ -667,6 +667,10 @@ h1 {
   background: #e53935;
 }
 
+.slim-toggle.oranje input:checked + .slim-track {
+  background: #d99a5b;
+}
+
 .slim-toggle input:checked + .slim-track .slim-knob {
   transform: translateX(16px);
 }
