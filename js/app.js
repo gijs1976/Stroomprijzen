@@ -100,6 +100,7 @@ const el = {
   leapDoelTijd: document.getElementById("leap-doel-tijd"),
   teslaDoelTijd: document.getElementById("tesla-doel-tijd"),
   blokConflict: document.getElementById("blok-conflict"),
+  grafiekInfo: document.getElementById("grafiek-info"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
@@ -206,6 +207,27 @@ function benodigdeUur(naam) {
   const nodig = ((doel - soc) / 100) * cap / power;
   if (!Number.isFinite(nodig)) return null;
   return Math.max(0, Math.ceil(nodig));
+}
+
+function updateGrafiekInfo(leapInfo, teslaInfo) {
+  const items = [];
+  for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
+    if (!slimCentraal.slim?.[naam]) continue;
+    const info = naam === "leap" ? leapInfo : teslaInfo;
+    const nodig = info ? info.nodigUur : null;
+    const gemeten = slimCentraal.powerGemeten?.[naam];
+    const gemetenGeldig = typeof gemeten === "number" && gemeten >= 1;
+    const power = gemetenGeldig ? gemeten : slimCentraal.powerKw?.[naam];
+    if (!power) continue;
+    const kW = String(power).replace(".", ",");
+    const bron = gemetenGeldig ? "" : " (standaard)";
+    const duur = nodig !== null && nodig !== undefined ? ` · ±${nodig} uur` : "";
+    items.push(
+      `<span class="ginfo"><span class="swatch ${naam}"></span>${label}: ${kW} kW${bron}${duur}</span>`
+    );
+  }
+  el.grafiekInfo.hidden = items.length === 0;
+  el.grafiekInfo.innerHTML = items.join("");
 }
 
 function goedkopeUren(reeks, aantal) {
@@ -317,6 +339,7 @@ function renderChart() {
     laadBlokken.leap = null;
     laadBlokken.tesla = null;
     updateBlokMelding();
+    el.grafiekInfo.hidden = true;
     return;
   }
 
@@ -325,6 +348,7 @@ function renderChart() {
   laadBlokken.leap = leapBlokInfo;
   laadBlokken.tesla = teslaBlokInfo;
   updateBlokMelding();
+  updateGrafiekInfo(leapBlokInfo, teslaBlokInfo);
 
   let maxPrice = 0;
   let minPrice = Infinity;

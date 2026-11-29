@@ -152,6 +152,31 @@ h1 {
   font-weight: 600;
 }
 
+.grafiek-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 4px 6px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.grafiek-info .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.swatch.leap {
+  background: #4fc3f7;
+}
+
+.swatch.tesla {
+  background: #ffd54f;
+}
+
 .chart {
   display: flex;
   gap: 8px;

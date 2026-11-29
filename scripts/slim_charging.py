@@ -30,6 +30,7 @@ DEFAULTS = {
     "powerKw": {"leap": 3.2, "tesla": 6.5},
     "capKwh": {"leap": 28.4, "tesla": 65.0},
     "powerGemeten": {"leap": None, "tesla": None},
+    "powerMetingen": {"leap": [], "tesla": []},
 }
 
 
@@ -211,7 +212,7 @@ def ververs_status(naam):
 def main():
     state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
     opgeslagen = load_json(STATE_FILE) or {}
-    for sleutel in ("slim", "powerKw", "capKwh", "powerGemeten", "eindtijd", "prioriteit"):
+    for sleutel in ("slim", "powerKw", "capKwh", "powerGemeten", "powerMetingen", "eindtijd", "prioriteit"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
     if isinstance(opgeslagen.get("blokUur"), int) and 2 <= opgeslagen["blokUur"] <= 8:
@@ -260,7 +261,15 @@ def main():
                     status = nieuwe_status
                     gewijzigde_status = True
         if status and status.get("charging") and (status.get("powerKw") or 0) >= 1:
-            state["powerGemeten"][naam] = round(float(status["powerKw"]), 2)
+            oud = [
+                m
+                for m in (state.get("powerMetingen") or {}).get(naam) or []
+                if isinstance(m, (int, float))
+            ]
+            oud.append(round(float(status["powerKw"]), 2))
+            nieuw = oud[-10:]
+            state.setdefault("powerMetingen", {})[naam] = nieuw
+            state["powerGemeten"][naam] = round(sum(nieuw) / len(nieuw), 2)
 
     if gewijzigde_status or acties_gedaan:
         state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
