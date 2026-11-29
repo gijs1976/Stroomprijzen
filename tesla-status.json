@@ -12,9 +12,9 @@
   "speedKmh": 0.0,
   "chargeLimit": 86,
   "thuis": true,
-  "cable": "IEC",
+  "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-11-29T21:06:43+00:00"
+  "updatedAt": "2026-11-29T21:24:06+00:00"
 }
