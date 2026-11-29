@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": true,
+    "leap": false,
     "tesla": true
   },
   "eindtijd": {
@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 38,
-    "tesla": 77
+    "tesla": 76
   },
   "laatsteLimiet": {
     "leap": 100,
@@ -36,5 +36,5 @@
     "tesla": ""
   },
   "minSoc": 60,
-  "updatedAt": "2026-11-29T13:49:23+00:00"
+  "updatedAt": "2026-11-29T13:49:35+00:00"
 }
