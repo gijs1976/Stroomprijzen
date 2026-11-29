@@ -758,8 +758,8 @@ h1 {
 }
 
 .doel-tijd {
-  width: 5.6em;
-  padding: 4px 2px;
+  width: 7em;
+  padding: 4px 8px 4px 2px;
   background: var(--surface-raised);
   color: var(--text);
   border: 1px solid #3a4a66;
