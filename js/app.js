@@ -945,7 +945,7 @@ function watchTeslaStatus(before, verwachting) {
   if (teslaWatchTimer) clearInterval(teslaWatchTimer);
   teslaPolling = true;
   el.teslaDot.classList.add("polling");
-  const deadline = Date.now() + (verwachting === "stopped" ? 60000 : 240000);
+  const deadline = Date.now() + (verwachting ? 240000 : 180000);
   const optimistischTot = Date.now() + 180000;
   teslaWatchTimer = setInterval(async () => {
     try {
@@ -963,6 +963,11 @@ function watchTeslaStatus(before, verwachting) {
           }
           before = data.updatedAt;
           renderTeslaStatus(data);
+          clearInterval(teslaWatchTimer);
+          teslaWatchTimer = null;
+          teslaPolling = false;
+          el.teslaDot.classList.remove("polling");
+          return;
         }
       }
       if (Date.now() > deadline) {
@@ -983,15 +988,21 @@ async function forceTeslaPoll() {
     el.leapPat.focus();
     return;
   }
+  teslaPolling = true;
+  el.teslaDot.classList.add("polling");
   const before = lastTeslaUpdatedAt;
   try {
     const response = await dispatchWorkflow(TESLA_STATUS_DISPATCH_URL);
     if (response && !response.ok && response.status !== 204) {
       el.teslaText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}.`;
+      teslaPolling = false;
+      el.teslaDot.classList.remove("polling");
       return;
     }
   } catch (error) {
     el.teslaText.textContent = `Verversen mislukt: ${error.message}`;
+    teslaPolling = false;
+    el.teslaDot.classList.remove("polling");
     return;
   }
   watchTeslaStatus(before);
