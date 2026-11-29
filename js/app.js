@@ -229,7 +229,7 @@ function updateGrafiekInfo(leapInfo, teslaInfo) {
     let gem = "";
     if (info && info.uren.length > 0) {
       const totaal = info.uren.reduce((som, start) => som + (prijzen.get(start) ?? 0), 0);
-      gem = ` (${formatEur((totaal + state.ebt + state.opslag * info.uren.length) / info.uren.length)}/kWh)`;
+      gem = ` (${formatEur((totaal + (state.ebt + state.opslag) * info.uren.length) / info.uren.length)}/kWh)`;
     }
     items.push(
       `<span class="ginfo"><span class="swatch ${naam}"></span>${label}: ${kW} kW${bron}${duur}${gem}</span>`
