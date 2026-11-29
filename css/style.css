@@ -45,18 +45,6 @@ h1 {
   font-size: 1.8rem;
 }
 
-.slim-hint {
-  color: var(--text-dim);
-  font-size: 0.78rem;
-  line-height: 1.4;
-  margin: -6px 0 12px;
-}
-
-.slim-hint strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
 .date-nav {
   display: flex;
   align-items: center;
