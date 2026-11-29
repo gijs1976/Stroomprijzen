@@ -179,6 +179,29 @@ function findCheapestHour() {
   return cheapestBlock(prijsReeks(), 1);
 }
 
+function prijsBereik() {
+  let maxPrice = 0;
+  let minPrice = Infinity;
+  for (const key of dayKeys()) {
+    for (const point of state.days.get(key)) {
+      const allIn = point.price + state.ebt + state.opslag;
+      maxPrice = Math.max(maxPrice, allIn);
+      minPrice = Math.min(minPrice, point.price);
+    }
+  }
+  return { maxPrice, minPrice, span: Math.max(maxPrice - minPrice, 0.0001) };
+}
+
+function staafHue(point, bereik) {
+  const ratio = Math.min(1, Math.max(0, (point.price - bereik.minPrice) / bereik.span));
+  return 120 - ratio * 120;
+}
+
+function rawPunt(startMs) {
+  const key = localDateKey(startMs, TZ);
+  return (state.days.get(key) ?? []).find((p) => p.start === startMs) ?? null;
+}
+
 function volgendeEindtijdMs(tijd, nowMs) {
   const match = /^(\d{1,2}):(\d{2})$/.exec(tijd || "");
   if (!match) return null;
@@ -344,9 +367,18 @@ function renderSummary(prices) {
     { label: "Hoogste uur", value: `${formatEur(stats.max.price)} · ${formatClock(stats.max.start)}` },
   ];
 
+  let blockHue = null;
+  if (block) {
+    const punt = rawPunt(block.start);
+    if (punt) blockHue = staafHue(punt, prijsBereik());
+  }
+
   for (const card of cards) {
     const div = document.createElement("div");
     div.className = "card" + (card.highlight ? " highlight" : "");
+    if (card.highlight && blockHue !== null) {
+      div.style.setProperty("--hue", String(blockHue));
+    }
     const label = document.createElement("div");
     label.className = "card-label";
     label.textContent = card.label;
@@ -581,6 +613,7 @@ function renderNowPrice() {
     return;
   }
   const price = point.price + state.ebt + state.opslag;
+  el.nowPrice.style.setProperty("--hue", String(staafHue(point, prijsBereik())));
   el.nowPrice.innerHTML = "";
   const label = document.createElement("span");
   label.className = "now-price-label";
