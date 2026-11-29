@@ -28,7 +28,7 @@ on:
         required: true
         default: "soc"
       minSoc:
-        description: "Minimale acculading (%; 5-100)"
+        description: "Direct opladen tot (%; 5-100)"
         required: false
         default: "20"
 

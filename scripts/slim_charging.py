@@ -200,8 +200,8 @@ def beslis(naam, status, state, uren, nu):
         and soc < min_soc
     ):
         if status.get("charging"):
-            return None, "laadt onder de minimale lading"
-        return "charging-start", f"onder de minimale lading ({int(min_soc)}%)"
+            return None, "laadt; direct opladen tot is actief"
+        return "charging-start", f"direct opladen tot {int(min_soc)}%"
     limiet = status.get("chargeLimit")
     if soc is None or limiet is None or soc >= limiet:
         return None, "doel bereikt of onbekend"
