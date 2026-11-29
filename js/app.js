@@ -651,13 +651,18 @@ function schrijfThuis(key, waarde) {
   } catch {}
 }
 
-function tegelTekst(elm, delen, accentIndex, accentAan) {
+function tegelTekst(elm, delen, accentIndex, accentAan, oranjeIndex = -1) {
   elm.textContent = "";
   delen.forEach((deel, index) => {
     if (index) elm.appendChild(document.createTextNode(" \u00b7 "));
     if (accentAan && index === accentIndex) {
       const span = document.createElement("span");
       span.className = "thuis";
+      span.textContent = deel;
+      elm.appendChild(span);
+    } else if (index === oranjeIndex) {
+      const span = document.createElement("span");
+      span.className = "soc-laag";
       span.textContent = deel;
       elm.appendChild(span);
     } else {
@@ -763,6 +768,7 @@ function renderLeapStatus(data) {
   schrijfThuis(LEAP_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Leapmotor"];
   el.leapToken.hidden = true;
+  const leapSocIndex = data.soc !== null && data.soc !== undefined ? parts.length : -1;
   if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
   const statusIndex = parts.length;
@@ -787,7 +793,8 @@ function renderLeapStatus(data) {
     parts.push(time);
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
-  tegelTekst(el.leapText, parts, statusIndex, thuis);
+  tegelTekst(el.leapText, parts, statusIndex, thuis,
+    leapSocIndex !== -1 && data.soc < slimCentraal.minSoc ? leapSocIndex : -1);
   el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
@@ -985,10 +992,12 @@ function renderTeslaStatus(data) {
   schrijfThuis(TESLA_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Tesla"];
   let statusIndex = -1;
+  let teslaSocIndex = -1;
   if (data.asleep) {
     parts.push("Slaapt");
   } else {
     if (data.soc !== null && data.soc !== undefined) {
+      teslaSocIndex = parts.length;
       parts.push(`${Math.round(data.soc)}%`);
       parts.push(`${Math.round(data.soc * 3.4)} km`);
     }
@@ -1015,7 +1024,8 @@ function renderTeslaStatus(data) {
     parts.push(time);
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;
-  tegelTekst(el.teslaText, parts, statusIndex, thuis);
+  tegelTekst(el.teslaText, parts, statusIndex, thuis,
+    teslaSocIndex !== -1 && data.soc < slimCentraal.minSoc ? teslaSocIndex : -1);
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);

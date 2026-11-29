@@ -555,6 +555,10 @@ h1 {
   font-weight: 700;
 }
 
+.leap-text .soc-laag {
+  color: #d99a5b;
+}
+
 .leap-refresh {
   margin-left: auto;
   background: var(--surface-raised);
