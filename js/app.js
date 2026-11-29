@@ -1587,6 +1587,29 @@ function updateBlokMelding() {
   el.blokConflict.hidden = !conflictAanwezig;
 }
 
+function normaliseerTijd(raw) {
+  const invoer = (raw || "").trim();
+  if (!invoer) return "";
+  const cijfers = invoer.replace(/[^0-9]/g, "");
+  let uur, minuut;
+  if (invoer.includes(":")) {
+    const delen = invoer.split(":");
+    uur = Number(delen[0]);
+    minuut = Number(delen[1] ?? "0");
+  } else if (cijfers.length <= 2) {
+    uur = Number(cijfers);
+    minuut = 0;
+  } else if (cijfers.length === 3) {
+    uur = Number(cijfers.slice(0, 1));
+    minuut = Number(cijfers.slice(1));
+  } else {
+    uur = Number(cijfers.slice(0, 2));
+    minuut = Number(cijfers.slice(2, 4));
+  }
+  if (!Number.isFinite(uur) || !Number.isFinite(minuut) || uur < 0 || uur > 23 || minuut < 0 || minuut > 59) return "";
+  return `${String(uur).padStart(2, "0")}:${String(minuut).padStart(2, "0")}`;
+}
+
 function bindDoelTijd(input, naam, key) {
   let waarde = "";
   try {
@@ -1595,7 +1618,7 @@ function bindDoelTijd(input, naam, key) {
   slimCentraal.eindtijd[naam] = waarde;
   input.value = waarde;
   input.addEventListener("change", () => {
-    const nieuw = /^([01]\d|2[0-3]):[0-5]\d$/.test(input.value) ? input.value : "";
+    const nieuw = normaliseerTijd(input.value);
     slimCentraal.eindtijd[naam] = nieuw;
     input.value = nieuw;
     try {
