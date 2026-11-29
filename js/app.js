@@ -357,7 +357,7 @@ function renderSummary() {
 
   const cards = [
     {
-      label: "Goedkoopste uur (vanaf nu)",
+      label: "GOEDKOOPSTE UUR",
       value: blockValue,
       highlight: true,
     },
