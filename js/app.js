@@ -932,7 +932,7 @@ function renderLeapStatus(data) {
   if (state.days.size > 0) render();
 }
 
-async function forceLeapPoll() {
+async function forceLeapPoll(dispatch = true) {
   if (leapPolling) return;
   const token = readLeapPat();
   if (!token) {
@@ -944,26 +944,28 @@ async function forceLeapPoll() {
   el.leapDot.classList.add("polling");
   const before = lastLeapUpdatedAt;
   try {
-    const response = await fetch(LEAP_DISPATCH_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-      },
-      body: JSON.stringify({ ref: "main" }),
-    });
-    if (response.status === 401 || response.status === 403 || response.status === 404) {
-      try {
-        localStorage.removeItem(LEAP_PAT_KEY);
-      } catch {}
-      el.leapToken.hidden = false;
-      el.leapText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}. Controleer of het token nog geldig is en de machtiging \u201cActions: read and write\u201d heeft.`;
-      el.leapDot.classList.remove("polling");
-      leapPolling = false;
-      return;
-    }
-    if (!response.ok) {
-      throw new Error(`GitHub antwoordde ${response.status}`);
+    if (dispatch) {
+      const response = await fetch(LEAP_DISPATCH_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+        },
+        body: JSON.stringify({ ref: "main" }),
+      });
+      if (response.status === 401 || response.status === 403 || response.status === 404) {
+        try {
+          localStorage.removeItem(LEAP_PAT_KEY);
+        } catch {}
+        el.leapToken.hidden = false;
+        el.leapText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}. Controleer of het token nog geldig is en de machtiging \u201cActions: read and write\u201d heeft.`;
+        el.leapDot.classList.remove("polling");
+        leapPolling = false;
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`GitHub antwoordde ${response.status}`);
+      }
     }
   } catch (error) {
     el.leapText.textContent = `Verversen mislukt: ${error.message}`;
@@ -1287,7 +1289,7 @@ function watchTeslaStatus(before, verwachting) {
   }, 15000);
 }
 
-async function forceTeslaPoll() {
+async function forceTeslaPoll(dispatch = true) {
   if (teslaPolling) return;
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
@@ -1298,12 +1300,14 @@ async function forceTeslaPoll() {
   el.teslaDot.classList.add("polling");
   const before = lastTeslaUpdatedAt;
   try {
-    const response = await dispatchWorkflow(TESLA_STATUS_DISPATCH_URL);
-    if (response && !response.ok && response.status !== 204) {
-      el.teslaText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}.`;
-      teslaPolling = false;
-      el.teslaDot.classList.remove("polling");
-      return;
+    if (dispatch) {
+      const response = await dispatchWorkflow(TESLA_STATUS_DISPATCH_URL);
+      if (response && !response.ok && response.status !== 204) {
+        el.teslaText.textContent = `Verversen mislukt: GitHub antwoordde ${response.status}.`;
+        teslaPolling = false;
+        el.teslaDot.classList.remove("polling");
+        return;
+      }
     }
   } catch (error) {
     el.teslaText.textContent = `Verversen mislukt: ${error.message}`;
@@ -1730,8 +1734,8 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam) {
       doelDesync[naam] = null;
       doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS };
       werkDoelKnopBij(naam, inputEl, knopEl, key);
-      if (naam === "leap") forceLeapPoll();
-      else forceTeslaPoll();
+      if (naam === "leap") forceLeapPoll(false);
+      else forceTeslaPoll(false);
       setTimeout(() => {
         loadLeapStatus();
         loadTeslaStatus();
