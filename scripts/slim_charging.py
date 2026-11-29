@@ -224,12 +224,14 @@ def voer_commando(naam, actie):
 
 def ververs_status(naam):
     try:
-        subprocess.run(
+        resultaat = subprocess.run(
             [sys.executable, STATUS_SCRIPTS[naam]],
             capture_output=True,
             text=True,
             timeout=180,
         )
+        if resultaat.stdout:
+            print(resultaat.stdout.strip())
     except subprocess.TimeoutExpired:
         pass
     status = load_json(STATUS_FILES[naam])
