@@ -3,7 +3,6 @@
     "leap": false,
     "tesla": true
   },
-  "blokUur": 8,
   "eindtijd": {
     "leap": "09:00",
     "tesla": "09:00"
@@ -20,27 +19,17 @@
     "leap": 28.4,
     "tesla": 65.0
   },
-  "powerGemeten": {
-    "leap": null,
-    "tesla": 2.0
-  },
-  "powerMetingen": {
-    "leap": [],
-    "tesla": [
-      2.0
-    ]
-  },
-  "updatedAt": "2026-11-29T01:21:30+00:00",
   "laatsteSoc": {
     "leap": null,
-    "tesla": null
+    "tesla": 75
   },
   "laatsteLimiet": {
     "leap": null,
-    "tesla": null
+    "tesla": 82
   },
   "teLangzaam": {
     "leap": "",
     "tesla": ""
-  }
+  },
+  "updatedAt": "2026-11-29T01:21:58+00:00"
 }
