@@ -27,9 +27,13 @@
     "leap": null,
     "tesla": 92
   },
+  "laatsteSlimStop": {
+    "leap": null,
+    "tesla": null
+  },
   "teLangzaam": {
     "leap": "",
     "tesla": ""
   },
-  "updatedAt": "2026-11-29T02:15:37+00:00"
+  "updatedAt": "2026-11-29T02:28:29+00:00"
 }
