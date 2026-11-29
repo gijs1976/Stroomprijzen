@@ -9,7 +9,7 @@
   },
   "prioriteit": {
     "leap": "soc",
-    "tesla": "soc"
+    "tesla": "duur"
   },
   "powerKw": {
     "leap": 3.2,
@@ -51,16 +51,17 @@
     },
     "tesla": {
       "uren": [
-        1795993200000,
         1795996800000,
         1796000400000,
         1796004000000,
         1796007600000,
-        1796011200000
+        1796011200000,
+        1796072400000,
+        1796076000000
       ],
-      "melding": "±7 uur nodig; vóór 06:00 past maar 6 uur",
+      "melding": "±7 uur nodig; laadt door voorbij de eindtijd 06:00",
       "nodig": 7
     }
   },
-  "updatedAt": "2026-11-29T23:13:35+00:00"
+  "updatedAt": "2026-11-29T23:14:00+00:00"
 }
