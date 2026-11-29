@@ -834,7 +834,7 @@ function renderLeapStatus(data) {
   const leapMinActief = !leapOffline && el.leapSlim.checked
     && data.thuis === true && data.plugged === true
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
-  const leapWacht = el.leapSlim.checked && data.charging !== true
+  const leapWacht = el.leapSlim.checked
     && (leapOffline || data.thuis !== true || data.plugged !== true);
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && data.charging !== true && !leapWacht);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
@@ -1083,7 +1083,7 @@ function renderTeslaStatus(data) {
   const teslaMinActief = !teslaOffline && el.teslaSlim.checked
     && data.thuis === true && data.plugged === true
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
-  const teslaWacht = el.teslaSlim.checked && data.charging !== true
+  const teslaWacht = el.teslaSlim.checked
     && (teslaOffline || data.thuis !== true || data.plugged !== true);
   el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && data.charging !== true && !teslaWacht);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
