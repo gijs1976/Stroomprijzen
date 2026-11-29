@@ -8,6 +8,7 @@ import urllib.request
 FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
 WAKE_TIMEOUT = 120
 WAKE_POLL = 10
+VERIFY_INTERVAL = 15
 WAKE_REASONS = ("could_not_wake_buses", "vehicle_unavailable", "vehicle_offline", "unavailable", "requested")
 
 COMMANDS = {
@@ -53,6 +54,38 @@ def needs_wake(status, result):
     return status == 200 and response.get("result") is False and any(w in reason for w in WAKE_REASONS)
 
 
+def haal_laadstaat(token, vehicle_id):
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    status, data = json_request(
+        f"{FLEET_BASE}/api/1/vehicles/{vehicle_id}/vehicle_data", headers=headers
+    )
+    if status != 200:
+        return None
+    charge = (data.get("response") or {}).get("charge_state") or {}
+    return str(charge.get("charging_state") or "")
+
+
+def wacht_tot_laden(token, vehicle_id, pogingen):
+    for poging in range(pogingen):
+        time.sleep(VERIFY_INTERVAL)
+        staat = haal_laadstaat(token, vehicle_id)
+        print(f"  statuscheck {poging + 1}: {staat or 'onbekend'}")
+        if staat in ("Charging", "Starting"):
+            return True
+    return False
+
+
+def verstuur_met_wake(token, vehicle_id, endpoint, body):
+    status, result = send_command(token, vehicle_id, endpoint, body)
+    if needs_wake(status, result):
+        print("Auto slaapt; wordt gewekt en gewacht tot hij online is…")
+        if not wake_and_wait(token, vehicle_id):
+            print("Auto kwam niet binnen 2 minuten online")
+            return None
+        status, result = send_command(token, vehicle_id, endpoint, body)
+    return status, result
+
+
 def wake_and_wait(token, vehicle_id):
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     json_request(
@@ -95,24 +128,33 @@ def main():
             return 1
         body = {body_field: int(percentage)}
 
-    status, result = send_command(token, vehicle_id, endpoint, body)
-    if needs_wake(status, result):
-        print("Auto slaapt; wordt gewekt en gewacht tot hij online is…")
-        if not wake_and_wait(token, vehicle_id):
-            print("Auto kwam niet binnen 2 minuten online")
-            return 1
-        status, result = send_command(token, vehicle_id, endpoint, body)
+    uitkomst = verstuur_met_wake(token, vehicle_id, endpoint, body)
+    if uitkomst is None:
+        return 1
+    status, result = uitkomst
 
     response = result.get("response") or {}
     reason = str(response.get("reason", "")).lower()
-    if "already" in reason or reason == "requested":
-        print(f"Commando {actie}: {reason}")
-        return 0
-    if status != 200 or not response.get("result"):
+    if status != 200 or not (response.get("result") or "already" in reason or reason == "requested"):
         print(f"Commando mislukt: status {status}: {json.dumps(result)[:300]}")
         return 1
-    print(f"Commando {actie} uitgevoerd")
-    return 0
+    print(f"Commando {actie}: {reason or 'uitgevoerd'}")
+
+    if actie != "charging-start":
+        return 0
+    print("Controleren of het laden daadwerkelijk start…")
+    if wacht_tot_laden(token, vehicle_id, pogingen=5):
+        print("Laden is gestart")
+        return 0
+    print("Laden start nog niet; commando opnieuw versturen…")
+    uitkomst = verstuur_met_wake(token, vehicle_id, endpoint, body)
+    if uitkomst is None:
+        return 1
+    if wacht_tot_laden(token, vehicle_id, pogingen=4):
+        print("Laden is gestart")
+        return 0
+    print("Laden is na opnieuw versturen niet opgestart")
+    return 1
 
 
 if __name__ == "__main__":
