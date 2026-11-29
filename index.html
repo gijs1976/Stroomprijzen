@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=1">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="css/style.css?v=77">
+  <link rel="stylesheet" href="css/style.css?v=78">
 </head>
 <body>
   <main class="app">
@@ -60,9 +60,10 @@
       <button id="next-day" class="nav-arrow" type="button" aria-label="Een dag verder">▶</button>
     </nav>
 
-    <div id="grafiek-info" class="grafiek-info" hidden></div>
-
-    <section id="chart" class="chart" role="img" aria-label="Uurprijzen; sleep of swipe horizontaal om van dag te wisselen"></section>
+    <div class="chart-wrap">
+      <div id="grafiek-info" class="grafiek-info" hidden></div>
+      <section id="chart" class="chart" role="img" aria-label="Uurprijzen; sleep of swipe horizontaal om van dag te wisselen"></section>
+    </div>
 
     <section id="now-price" class="now-price" hidden></section>
 
@@ -114,6 +115,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=77"></script>
+  <script type="module" src="js/app.js?v=78"></script>
 </body>
 </html>
