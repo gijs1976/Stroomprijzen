@@ -69,6 +69,7 @@ const slimCentraal = {
   capKwh: { leap: 28.4, tesla: 65 },
   laatsteSoc: { leap: null, tesla: null },
   laatsteLimiet: { leap: null, tesla: null },
+  laatsteSlimStop: { leap: null, tesla: null },
   teLangzaam: { leap: "", tesla: "" },
 };
 
@@ -614,26 +615,52 @@ let teslaBusy = false;
 
 function readWasLaden(key) {
   try {
-    return localStorage.getItem(key) === "1";
+    const waarde = localStorage.getItem(key);
+    if (!waarde || waarde === "0" || Number.isNaN(Date.parse(waarde))) return null;
+    return waarde;
   } catch {
-    return false;
+    return null;
   }
 }
 
 function schrijfWasLaden(key, waarde) {
   try {
-    localStorage.setItem(key, waarde ? "1" : "0");
+    localStorage.setItem(key, waarde || "0");
   } catch {}
 }
 
-function onverwachteStop(data, stopGezien) {
+function onverwachteStop(data, stopGezien, naam, wasLadenTijd) {
   if (data.charging === true) return false;
   if (data.plugged !== true) return false;
   if (data.asleep === true || data.driving === true) return false;
   if (data.soc === null || data.soc === undefined) return false;
   if (data.chargeLimit === null || data.chargeLimit === undefined) return false;
   if (data.soc >= data.chargeLimit) return false;
-  return !stopGezien;
+  if (stopGezien) return false;
+  return !slimStopNa(wasLadenTijd, naam);
+}
+
+function slimStopNa(wasLadenTijd, naam) {
+  const slimStop = slimCentraal.laatsteSlimStop?.[naam];
+  if (!slimStop || !wasLadenTijd) return false;
+  const stopMs = Date.parse(slimStop);
+  const seenMs = Date.parse(wasLadenTijd);
+  return Number.isFinite(stopMs) && Number.isFinite(seenMs) && stopMs >= seenMs;
+}
+
+const slimStopChecks = new Set();
+
+async function controleerSlimStop(naam, tag, opnieuw) {
+  const sleutel = `${naam}:${tag}`;
+  if (slimStopChecks.has(sleutel)) return;
+  slimStopChecks.add(sleutel);
+  try {
+    const data = await haalStatusBestand("slim-state.json");
+    if (data && data.laatsteSlimStop && typeof data.laatsteSlimStop === "object") {
+      slimCentraal.laatsteSlimStop = { ...slimCentraal.laatsteSlimStop, ...data.laatsteSlimStop };
+    }
+  } catch {}
+  opnieuw();
 }
 
 function readLeapPat() {
@@ -677,9 +704,19 @@ async function loadLeapStatus() {
 
 function renderLeapStatus(data) {
   lastLeapData = data;
-  const onverwacht = leapWasLaden && onverwachteStop(data, leapStopGezien);
-  leapWasLaden = data.charging === true || onverwacht;
+  const wasLadenTijd = leapWasLaden;
+  const onverwacht = wasLadenTijd !== null && onverwachteStop(data, leapStopGezien, "leap", wasLadenTijd);
+  if (data.charging === true) {
+    leapWasLaden = data.updatedAt || wasLadenTijd;
+  } else if (!onverwacht) {
+    leapWasLaden = null;
+  }
   schrijfWasLaden(LEAP_WASLADEN_KEY, leapWasLaden);
+  if (onverwacht) {
+    controleerSlimStop("leap", data.updatedAt || String(Date.now()), () => {
+      if (lastLeapData) renderLeapStatus(lastLeapData);
+    });
+  }
   if (data.soc !== null && data.soc !== undefined) {
     try {
       localStorage.setItem(LEAP_SOC_KEY, String(data.soc));
@@ -881,9 +918,19 @@ async function dispatchWorkflow(url, inputs) {
 
 function renderTeslaStatus(data) {
   lastTeslaData = data;
-  const onverwacht = teslaWasLaden && onverwachteStop(data, teslaStopGezien);
-  teslaWasLaden = data.charging === true || onverwacht;
+  const wasLadenTijd = teslaWasLaden;
+  const onverwacht = wasLadenTijd !== null && onverwachteStop(data, teslaStopGezien, "tesla", wasLadenTijd);
+  if (data.charging === true) {
+    teslaWasLaden = data.updatedAt || wasLadenTijd;
+  } else if (!onverwacht) {
+    teslaWasLaden = null;
+  }
   schrijfWasLaden(TESLA_WASLADEN_KEY, teslaWasLaden);
+  if (onverwacht) {
+    controleerSlimStop("tesla", data.updatedAt || String(Date.now()), () => {
+      if (lastTeslaData) renderTeslaStatus(lastTeslaData);
+    });
+  }
   if (data.soc !== null && data.soc !== undefined) {
     try {
       localStorage.setItem(TESLA_SOC_KEY, String(data.soc));
@@ -1429,6 +1476,9 @@ async function syncSlimCentraal() {
     }
     if (data.laatsteLimiet && typeof data.laatsteLimiet === "object") {
       slimCentraal.laatsteLimiet = { ...slimCentraal.laatsteLimiet, ...data.laatsteLimiet };
+    }
+    if (data.laatsteSlimStop && typeof data.laatsteSlimStop === "object") {
+      slimCentraal.laatsteSlimStop = { ...slimCentraal.laatsteSlimStop, ...data.laatsteSlimStop };
     }
     if (data.teLangzaam && typeof data.teLangzaam === "object") {
       slimCentraal.teLangzaam = { ...slimCentraal.teLangzaam, ...data.teLangzaam };

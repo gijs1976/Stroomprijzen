@@ -14,6 +14,7 @@ DEFAULTS = {
     "capKwh": {"leap": 28.4, "tesla": 65.0},
     "laatsteSoc": {"leap": None, "tesla": None},
     "laatsteLimiet": {"leap": None, "tesla": None},
+    "laatsteSlimStop": {"leap": None, "tesla": None},
     "teLangzaam": {"leap": "", "tesla": ""},
 }
 
@@ -29,7 +30,7 @@ def main():
             state = json.load(handle)
     except (OSError, ValueError):
         state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
-    for sleutel in ("slim", "eindtijd", "prioriteit", "powerKw", "capKwh", "laatsteSoc", "laatsteLimiet", "teLangzaam"):
+    for sleutel in ("slim", "eindtijd", "prioriteit", "powerKw", "capKwh", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "teLangzaam"):
         if not isinstance(state.get(sleutel), dict):
             state[sleutel] = dict(DEFAULTS[sleutel])
         state[sleutel] = {**DEFAULTS[sleutel], **state[sleutel]}

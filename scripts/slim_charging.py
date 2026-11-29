@@ -31,6 +31,7 @@ DEFAULTS = {
     "capKwh": {"leap": 28.4, "tesla": 65.0},
     "laatsteSoc": {"leap": None, "tesla": None},
     "laatsteLimiet": {"leap": None, "tesla": None},
+    "laatsteSlimStop": {"leap": None, "tesla": None},
     "teLangzaam": {"leap": "", "tesla": ""},
 }
 
@@ -241,7 +242,7 @@ def ververs_status(naam):
 def main():
     state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
     opgeslagen = load_json(STATE_FILE) or {}
-    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "teLangzaam"):
+    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "teLangzaam"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
 
@@ -292,6 +293,8 @@ def main():
             print(f"  -> {'gelukt' if gelukt else 'mislukt'}: {samenvatting}")
             if gelukt:
                 acties_gedaan = True
+                if actie == "charging-stop":
+                    state.setdefault("laatsteSlimStop", {})[naam] = datetime.now(timezone.utc).isoformat(timespec="seconds")
                 nieuwe_status = ververs_status(naam)
                 if nieuwe_status is not None:
                     status = nieuwe_status
