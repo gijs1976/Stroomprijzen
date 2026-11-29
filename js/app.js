@@ -903,8 +903,7 @@ function renderLeapStatus(data) {
     zetSlimMelding(el.leapSlimMsg, null);
   }
   leapCharging = data.charging === true;
-  el.leapCharge.classList.toggle("on", leapCharging
-    && !(el.leapSlim.checked && data.thuis === true && data.plugged === true));
+  el.leapCharge.classList.toggle("on", leapCharging);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     verwerkDoelLimiet("leap", el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY, data.chargeLimit);
   } else {
@@ -917,9 +916,14 @@ function renderLeapStatus(data) {
     && data.soc >= data.chargeLimit;
   el.leapCharge.classList.toggle("klaar", klaar);
   leapKlaar = klaar;
+  const slimBeheert = !klaar && el.leapSlim.checked
+    && data.thuis === true && data.plugged === true;
+  el.leapCharge.classList.toggle("locked", slimBeheert);
   const vakTitel = klaar
     ? "Laden klaar volgens de auto \u00b7 tik voor statusverversing"
-    : "Laden starten of stoppen";
+    : slimBeheert
+      ? "Slim laden regelt het laden \u2014 zet de toggle uit voor handmatig laden"
+      : "Laden starten of stoppen";
   el.leapCharge.title = vakTitel;
   el.leapCharge.setAttribute("aria-label", vakTitel);
   el.leapStatus.hidden = false;
@@ -1166,8 +1170,7 @@ function renderTeslaStatus(data) {
     zetSlimMelding(el.teslaSlimMsg, null);
   }
   teslaCharging = data.charging === true;
-  el.teslaCharge.classList.toggle("on", teslaCharging
-    && !(el.teslaSlim.checked && data.thuis === true && data.plugged === true));
+  el.teslaCharge.classList.toggle("on", teslaCharging);
   teslaAsleep = data.asleep === true;
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
@@ -1185,9 +1188,14 @@ function renderTeslaStatus(data) {
   );
   el.teslaCharge.classList.toggle("klaar", klaar);
   teslaKlaar = klaar;
+  const slimBeheert = !klaar && el.teslaSlim.checked
+    && data.thuis === true && data.plugged === true;
+  el.teslaCharge.classList.toggle("locked", slimBeheert);
   const vakTitel = klaar
     ? "Laden klaar volgens de auto · tik voor statusverversing"
-    : "Laden starten of stoppen";
+    : slimBeheert
+      ? "Slim laden regelt het laden — zet de toggle uit voor handmatig laden"
+      : "Laden starten of stoppen";
   el.teslaCharge.title = vakTitel;
   el.teslaCharge.setAttribute("aria-label", vakTitel);
   el.teslaStatus.hidden = false;
@@ -1504,6 +1512,8 @@ function teslaToggleCharge() {
 function teslaTapTile() {
   if (teslaAsleep) return teslaCommand("wake");
   if (teslaKlaar) return forceTeslaPoll();
+  if (el.teslaSlim.checked && lastTeslaData
+    && lastTeslaData.thuis === true && lastTeslaData.plugged === true) return;
   return teslaToggleCharge();
 }
 
@@ -1521,6 +1531,8 @@ el.teslaText.addEventListener("click", () => {
 
 function leapTapTile() {
   if (leapKlaar) return forceLeapPoll();
+  if (el.leapSlim.checked && lastLeapData
+    && lastLeapData.thuis === true && lastLeapData.plugged === true) return;
   return leapToggleCharge();
 }
 
