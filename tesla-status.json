@@ -7,14 +7,14 @@
   "plugged": false,
   "laadstaat": "Disconnected",
   "powerKw": 0.0,
-  "driving": true,
-  "parked": false,
-  "speedKmh": 6.4,
+  "driving": false,
+  "parked": true,
+  "speedKmh": 0.0,
   "chargeLimit": 86,
   "thuis": false,
   "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-11-29T18:07:55+00:00"
+  "updatedAt": "2026-11-29T18:08:36+00:00"
 }
