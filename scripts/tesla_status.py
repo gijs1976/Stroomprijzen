@@ -10,7 +10,6 @@ import thuis_check
 STATUS_FILE = "tesla-status.json"
 MIJL_NAAR_KM = 1.609344
 VEHICLE_DATA_URL = "{FLEET_BASE}/api/1/vehicles/{vin}/vehicle_data"
-ENDPOINTS_QUERY = "endpoints=charge_state,climate_state,drive_state,location_data,vehicle_state"
 
 
 def build_status(data, display_name, vin):
@@ -94,18 +93,17 @@ def main():
         "Content-Type": "application/json",
     }
     vehicle_data_url = VEHICLE_DATA_URL.format(FLEET_BASE=FLEET_BASE, vin=vin)
-    status, data = json_request(f"{vehicle_data_url}?{ENDPOINTS_QUERY}", headers=headers)
-    if status not in (200, 408, 423):
-        print(f"vehicle_data met location_data mislukt (status {status}); nieuwe poging zonder endpoints")
-        status, data = json_request(vehicle_data_url, headers=headers)
+    status, data = json_request(vehicle_data_url, headers=headers)
     response = data.get("response") or {}
-    if status == 200 and "location_data" not in response:
+    if status == 200:
         print(
-            "location_data ontbreekt in de response; "
-            f"aanwezige blokken: {sorted(response.keys())}"
+            f"Voertuig-state={response.get('state')} "
+            f"granular_access={response.get('granular_access')} "
+            f"drive_state={'drive_state' in response} "
+            f"locatie_in_drive_state={(response.get('drive_state') or {}).get('latitude') is not None}"
         )
     if status in (408, 423) or (
-        status == 200 and not data.get("response")
+        status == 200 and (not response or "charge_state" not in response)
     ):
         print("Voertuig slaapt; geen actuele data opgevraagd")
         status_json = asleep_status(session["display_name"], vin)
@@ -114,6 +112,23 @@ def main():
         return 1
     else:
         status_json = build_status(data["response"], session["display_name"], vin)
+        if status_json.get("thuis") is None:
+            loc_status, loc_data = json_request(
+                f"{vehicle_data_url}?endpoints=location_data", headers=headers
+            )
+            loc_response = loc_data.get("response") or {}
+            locatie = loc_response.get("location_data") or {}
+            lat = locatie.get("latitude")
+            lon = locatie.get("longitude")
+            if lat is not None and lon is not None:
+                status_json["thuis"] = is_thuis(lat, lon)
+                print(f"Thuis via aparte location_data-call: {status_json['thuis']}")
+            else:
+                print(
+                    f"location_data-call gaf status {loc_status}; "
+                    f"blokken={sorted(loc_response.keys())} "
+                    f"granular_access={loc_response.get('granular_access')}"
+                )
 
     with open(STATUS_FILE, "w") as handle:
         json.dump(status_json, handle, indent=2)
