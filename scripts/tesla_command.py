@@ -5,10 +5,15 @@ import time
 import urllib.error
 import urllib.request
 
+from tesla_status import asleep_status, build_status
+
 FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
 WAKE_TIMEOUT = 120
 WAKE_POLL = 10
 VERIFY_INTERVAL = 15
+STATUS_FILE = "tesla-status.json"
+BEVESTIG_TIMEOUT = 30
+BEVESTIG_INTERVAL = 10
 WAKE_REASONS = ("could_not_wake_buses", "vehicle_unavailable", "vehicle_offline", "unavailable", "requested")
 
 COMMANDS = {
@@ -101,6 +106,73 @@ def wake_and_wait(token, vehicle_id):
     return False
 
 
+def lees_voertuigdata(token, vehicle_id):
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    return json_request(
+        f"{FLEET_BASE}/api/1/vehicles/{vehicle_id}/vehicle_data", headers=headers
+    )
+
+
+def bevestigingscontrole(actie, percentage):
+    if actie == "set-charging-limit":
+        waarde = int(percentage)
+
+        def controle(payload):
+            return payload.get("chargeLimit") == waarde
+
+        return controle
+    if actie == "charging-start":
+
+        def controle(payload):
+            return payload.get("charging") is True
+
+        return controle
+    if actie == "charging-stop":
+
+        def controle(payload):
+            return payload.get("charging") is False
+
+        return controle
+    return None
+
+
+def schrijf_status_na_commando(token, vehicle_id, actie, percentage):
+    try:
+        with open(STATUS_FILE) as handle:
+            vorige = json.load(handle)
+    except (OSError, ValueError):
+        vorige = {}
+    display_name = vorige.get("vehicle") or "Tesla"
+    vin = vorige.get("vin")
+    controle = bevestigingscontrole(actie, percentage)
+    deadline = time.time() + BEVESTIG_TIMEOUT
+    status_json = None
+    while True:
+        status, data = lees_voertuigdata(token, vehicle_id)
+        response = data.get("response") or {}
+        if status in (408, 423) or (
+            status == 200 and (not response or "charge_state" not in response)
+        ):
+            status_json = asleep_status(display_name, vin)
+            break
+        if status == 200:
+            status_json = build_status(response, display_name, vin)
+            if controle is None or controle(status_json):
+                break
+        if time.time() >= deadline:
+            break
+        time.sleep(BEVESTIG_INTERVAL)
+    if status_json is None:
+        print("Geen status kunnen lezen na het commando; de status-workflow doet dit later")
+        return
+    with open(STATUS_FILE, "w") as handle:
+        json.dump(status_json, handle, indent=2)
+    print(
+        f"Status weggeschreven naar {STATUS_FILE}: "
+        f"soc={status_json['soc']} charging={status_json['charging']}"
+    )
+
+
 def main():
     token = read_file("tesla-token.txt")
     vehicle_id = read_file("tesla-id.txt")
@@ -141,16 +213,18 @@ def main():
     print(f"Commando {actie}: {reason or 'uitgevoerd'}")
 
     if actie != "charging-start":
+        schrijf_status_na_commando(token, vehicle_id, actie, os.environ.get("PERCENTAGE", "").strip())
         return 0
-    print("Controleren of het laden daadwerkelijk start…")
-    if wacht_tot_laden(token, vehicle_id, pogingen=5):
-        print("Laden is gestart")
-        return 0
-    print("Laden start nog niet; commando opnieuw versturen…")
-    uitkomst = verstuur_met_wake(token, vehicle_id, endpoint, body)
-    if uitkomst is None:
-        return 1
-    if wacht_tot_laden(token, vehicle_id, pogingen=4):
+    print("Controleren of het laden daadwerkelijk start\u2026")
+    gelukt = wacht_tot_laden(token, vehicle_id, pogingen=5)
+    if not gelukt:
+        print("Laden start nog niet; commando opnieuw versturen\u2026")
+        uitkomst = verstuur_met_wake(token, vehicle_id, endpoint, body)
+        if uitkomst is None:
+            return 1
+        gelukt = wacht_tot_laden(token, vehicle_id, pogingen=4)
+    schrijf_status_na_commando(token, vehicle_id, actie, os.environ.get("PERCENTAGE", "").strip())
+    if gelukt:
         print("Laden is gestart")
         return 0
     print("Laden is na opnieuw versturen niet opgestart")

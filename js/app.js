@@ -692,6 +692,7 @@ function render() {
 
 let lastLeapUpdatedAt = null;
 let leapPolling = false;
+let leapWatchStop = null;
 let lastTeslaUpdatedAt = null;
 let teslaPolling = false;
 let teslaCharging = false;
@@ -978,7 +979,9 @@ async function forceLeapPoll(dispatch = true) {
     clearInterval(timer);
     leapPolling = false;
     el.leapDot.classList.remove("polling");
+    leapWatchStop = null;
   };
+  leapWatchStop = stop;
   const startMetPendel = !!doelVerwacht.leap;
   const timer = setInterval(async () => {
     try {
@@ -1236,6 +1239,7 @@ async function loadTeslaStatus() {
 }
 
 let teslaWatchTimer = null;
+let teslaWatchStop = null;
 
 function watchTeslaStatus(before, verwachting) {
   if (teslaWatchTimer) clearInterval(teslaWatchTimer);
@@ -1249,7 +1253,9 @@ function watchTeslaStatus(before, verwachting) {
     teslaWatchTimer = null;
     teslaPolling = false;
     el.teslaDot.classList.remove("polling");
+    teslaWatchStop = null;
   };
+  teslaWatchStop = stop;
   teslaWatchTimer = setInterval(async () => {
     try {
       const data = await haalStatusBestand("tesla-status.json");
@@ -1369,7 +1375,9 @@ function watchLeapStatus(before, verwachting) {
     leapWatchTimer = null;
     leapPolling = false;
     el.leapDot.classList.remove("polling");
+    leapWatchStop = null;
   };
+  leapWatchStop = stop;
   leapWatchTimer = setInterval(async () => {
     try {
       const data = await haalStatusBestand("leap-status.json");
@@ -1688,6 +1696,11 @@ function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet) {
       nuEl.textContent = "";
       nuEl.classList.remove("fout");
       setDoel(nuEl, inputEl, key, limiet);
+      if (naam === "leap") {
+        if (leapWatchStop) leapWatchStop();
+      } else if (teslaWatchStop) {
+        teslaWatchStop();
+      }
     }
   } else if (!doelDesync[naam]) {
     let opgeslagen = null;
