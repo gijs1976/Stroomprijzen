@@ -431,11 +431,34 @@ h1 {
 }
 
 .surcharge-check {
-  width: 16px;
-  height: 16px;
-  accent-color: #4caf50;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--surface-raised);
+  border: 1px solid #3a4a66;
+  border-radius: 6px;
   cursor: pointer;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.surcharge-check:checked {
+  border-color: #4caf50;
+}
+
+.surcharge-check:checked::before {
+  content: "\2713";
+  color: #4caf50;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.surcharge-check:focus-visible {
+  outline: 1px solid var(--accent);
 }
 
 .surcharge-field.uit label,
@@ -805,7 +828,7 @@ h1 {
 }
 
 .doel-tijd {
-  width: 7em;
+  width: 8.5em;
   padding: 4px 8px 4px 2px;
   background: var(--surface-raised);
   color: var(--text);
