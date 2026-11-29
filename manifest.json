@@ -1,7 +1,7 @@
 {
-  "name": "Stroomprijzen",
-  "short_name": "Stroomprijs",
-  "description": "Dynamische stroomprijzen via EnergyZero met goedkoopste blok",
+  "name": "SlimLaden",
+  "short_name": "SlimLaden",
+  "description": "Slim laden op basis van dynamische stroomprijzen",
   "lang": "nl",
   "start_url": "./",
   "scope": "./",

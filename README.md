@@ -1,4 +1,4 @@
-# Stroomprijzen
+# SlimLaden
 
 Dagoverzicht van dynamische stroomprijzen (Nederland) via de publieke
 [EnergyZero API](https://api.energyzero.nl), met het goedkoopste uur en slimme
