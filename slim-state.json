@@ -4,7 +4,7 @@
     "tesla": true
   },
   "eindtijd": {
-    "leap": "04:00",
+    "leap": "08:00",
     "tesla": "06:00"
   },
   "prioriteit": {
@@ -20,7 +20,7 @@
     "tesla": 65.0
   },
   "laatsteSoc": {
-    "leap": 39,
+    "leap": 38,
     "tesla": 24
   },
   "laatsteLimiet": {
@@ -42,9 +42,11 @@
         1795993200000,
         1795996800000,
         1796000400000,
-        1796004000000
+        1796004000000,
+        1796007600000,
+        1796011200000
       ],
-      "melding": "±6 uur nodig; vóór 04:00 past maar 4 uur",
+      "melding": "",
       "nodig": 6
     },
     "tesla": {
@@ -60,5 +62,5 @@
       "nodig": 7
     }
   },
-  "updatedAt": "2026-11-29T23:12:39+00:00"
+  "updatedAt": "2026-11-29T23:12:50+00:00"
 }
