@@ -703,9 +703,10 @@ function renderLeapStatus(data) {
   leapCharging = data.charging === true;
   el.leapCharge.classList.toggle("on", leapCharging && !el.leapSlim.checked);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
-    setDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY, data.chargeLimit);
+    verwerkDoelLimiet("leap", el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY, data.chargeLimit);
+  } else {
+    werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
   }
-  werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
   el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
   el.leapStatus.hidden = false;
   if (state.days.size > 0) render();
@@ -917,9 +918,10 @@ function renderTeslaStatus(data) {
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
-    setDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY, data.chargeLimit);
+    verwerkDoelLimiet("tesla", el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY, data.chargeLimit);
+  } else {
+    werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
   }
-  werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
   el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
   el.teslaStatus.hidden = false;
   if (state.days.size > 0) render();
@@ -1263,24 +1265,53 @@ function setDoel(nuEl, inputEl, key, waarde) {
 
 const DOEL_CHECK_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
 const doelSaveSvg = new WeakMap();
+const doelVerwacht = { leap: null, tesla: null };
+const DOEL_BEVESTIG_MS = 180000;
 
 function werkDoelKnopBij(naam, inputEl, knopEl, key) {
-  const data = naam === "leap" ? lastLeapData : lastTeslaData;
-  let referentie = data ? data.chargeLimit : null;
-  if (referentie === null || referentie === undefined) {
-    try {
-      referentie = localStorage.getItem(key);
-    } catch {
-      referentie = null;
+  let referentie;
+  const verwacht = doelVerwacht[naam];
+  if (verwacht && Date.now() < verwacht.tot) {
+    referentie = verwacht.waarde;
+  } else {
+    if (verwacht) doelVerwacht[naam] = null;
+    const data = naam === "leap" ? lastLeapData : lastTeslaData;
+    referentie = data ? data.chargeLimit : null;
+    if (referentie === null || referentie === undefined) {
+      try {
+        referentie = localStorage.getItem(key);
+      } catch {
+        referentie = null;
+      }
     }
   }
   const invoer = Number(inputEl.value);
-  const sync = inputEl.value !== "" && referentie !== null && Number.isFinite(invoer) && invoer === Number(referentie);
+  const sync = inputEl.value !== "" && referentie !== null && referentie !== undefined && Number.isFinite(invoer) && invoer === Number(referentie);
   if (!doelSaveSvg.has(knopEl)) {
     doelSaveSvg.set(knopEl, knopEl.innerHTML);
   }
   knopEl.innerHTML = sync ? DOEL_CHECK_SVG : doelSaveSvg.get(knopEl);
   knopEl.classList.toggle("doel-opgeslagen", sync);
+}
+
+function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet) {
+  const verwacht = doelVerwacht[naam];
+  if (verwacht) {
+    if (Number(limiet) === Number(verwacht.waarde)) {
+      doelVerwacht[naam] = null;
+      setDoel(nuEl, inputEl, key, limiet);
+    }
+  } else {
+    let opgeslagen = null;
+    try {
+      opgeslagen = localStorage.getItem(key);
+    } catch {}
+    const ongewijzigd = inputEl.value === "" || (opgeslagen !== null && opgeslagen !== undefined && Number(inputEl.value) === Number(opgeslagen));
+    if (ongewijzigd) {
+      setDoel(nuEl, inputEl, key, limiet);
+    }
+  }
+  werkDoelKnopBij(naam, inputEl, knopEl, key);
 }
 
 function leesDoelInvoer(nuEl, inputEl) {
@@ -1312,6 +1343,7 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam) {
       setDoel(nuEl, inputEl, key, waarde);
       const data = naam === "leap" ? lastLeapData : lastTeslaData;
       if (data) data.chargeLimit = waarde;
+      doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS };
       werkDoelKnopBij(naam, inputEl, knopEl, key);
       setTimeout(() => {
         loadLeapStatus();
