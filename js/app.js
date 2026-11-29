@@ -74,6 +74,7 @@ const slimCentraal = {
 };
 
 const laadBlokken = { leap: null, tesla: null };
+let chartHandtekening = "";
 let lastLeapData = null;
 let lastTeslaData = null;
 const LEAP_SOC_KEY = "stroomprijzen.leap-soc.v1";
@@ -409,6 +410,32 @@ function renderChart() {
   laadBlokken.tesla = teslaBlokInfo;
   updateBlokMelding();
   updateGrafiekInfo(leapBlokInfo, teslaBlokInfo);
+
+  const nuUur = Math.floor(Date.now() / HOUR_MS);
+  let prijsSom = 0;
+  let prijsMin = Infinity;
+  let prijsMax = 0;
+  for (const key of keys) {
+    for (const punt of state.days.get(key)) {
+      const allIn = punt.price + state.ebt + state.opslag;
+      prijsSom += allIn;
+      prijsMin = Math.min(prijsMin, allIn);
+      prijsMax = Math.max(prijsMax, allIn);
+    }
+  }
+  const handtekening = JSON.stringify([
+    keys,
+    nuUur,
+    Math.round(prijsSom * 10000),
+    prijsMin,
+    prijsMax,
+    leapBlokInfo.uren,
+    teslaBlokInfo.uren,
+    slimCentraal.prioriteit,
+    slimCentraal.powerKw,
+  ]);
+  if (handtekening === chartHandtekening && el.chart.querySelector(".scroller")) return;
+  chartHandtekening = handtekening;
 
   let maxPrice = 0;
   let minPrice = Infinity;
@@ -959,12 +986,10 @@ async function load() {
     }
     const data = await response.json();
     state.days = groupByDay(data.Prices ?? [], TZ);
-    const firstLoad = state.selected === null;
     state.selected = state.selected ?? today;
     if (!state.days.has(today) && state.days.size > 0) {
       state.selected = dayKeys().at(-1);
     }
-    if (firstLoad) pendingScrollDay = state.selected;
     renderDateNav();
     render();
     renderUpdated();
