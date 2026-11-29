@@ -4,17 +4,17 @@
   "soc": 11,
   "rangeKm": 47,
   "charging": false,
-  "plugged": false,
-  "laadstaat": "Disconnected",
+  "plugged": true,
+  "laadstaat": "NoPower",
   "powerKw": 0.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "chargeLimit": 86,
   "thuis": true,
-  "cable": "<invalid>",
+  "cable": "IEC",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-11-29T19:46:11+00:00"
+  "updatedAt": "2026-11-29T19:46:47+00:00"
 }
