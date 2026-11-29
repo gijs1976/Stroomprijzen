@@ -1,7 +1,7 @@
 {
   "vehicle": "C10",
   "soc": 41,
-  "rangeKm": 59,
+  "rangeKm": 60,
   "charging": true,
   "plugged": true,
   "powerKw": 3.092,
@@ -10,5 +10,5 @@
   "parked": true,
   "speedKmh": 0.0,
   "thuis": true,
-  "updatedAt": "2026-11-29T23:23:46+00:00"
+  "updatedAt": "2026-11-29T23:24:34+00:00"
 }
