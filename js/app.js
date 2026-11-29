@@ -169,14 +169,15 @@ function prijsBereik() {
     for (const point of state.days.get(key)) {
       const allIn = point.price + state.ebt + state.opslag;
       maxPrice = Math.max(maxPrice, allIn);
-      minPrice = Math.min(minPrice, point.price);
+      minPrice = Math.min(minPrice, allIn);
     }
   }
   return { maxPrice, minPrice, span: Math.max(maxPrice - minPrice, 0.0001) };
 }
 
 function staafRatio(point, bereik) {
-  return Math.min(1, Math.max(0, (point.price - bereik.minPrice) / bereik.span));
+  const allIn = point.price + state.ebt + state.opslag;
+  return Math.min(1, Math.max(0, (allIn - bereik.minPrice) / bereik.span));
 }
 
 function rawPunt(startMs) {
@@ -404,7 +405,7 @@ function renderChart() {
     for (const point of state.days.get(key)) {
       const allIn = point.price + state.ebt + state.opslag;
       maxPrice = Math.max(maxPrice, allIn);
-      minPrice = Math.min(minPrice, point.price);
+      minPrice = Math.min(minPrice, allIn);
       totalSlots += 1;
     }
   }
@@ -453,7 +454,7 @@ function renderChart() {
     if (slotIndex > 0) dayBoundarySlots.push({ key, slot: slotIndex });
     for (const point of state.days.get(key)) {
       const adjusted = point.price + state.ebt + state.opslag;
-      const ratio = Math.min(1, Math.max(0, (point.price - minPrice) / span));
+      const ratio = Math.min(1, Math.max(0, (adjusted - minPrice) / span));
       const bar = document.createElement("div");
       bar.className = "bar";
       const leapIn = leapBlokInfo.uren.includes(point.start);
