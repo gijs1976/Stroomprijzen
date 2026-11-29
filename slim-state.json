@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 38,
-    "tesla": 73
+    "tesla": 71
   },
   "laatsteLimiet": {
     "leap": 100,
@@ -35,6 +35,6 @@
     "leap": "",
     "tesla": ""
   },
-  "minSoc": 60,
-  "updatedAt": "2026-11-29T14:04:15+00:00"
+  "minSoc": 20,
+  "updatedAt": "2026-11-29T14:04:17+00:00"
 }
