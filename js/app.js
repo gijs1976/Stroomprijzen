@@ -7,7 +7,6 @@ import {
   hourLabel,
   localDateKey,
   niceScale,
-  withSurcharge,
   zonedTimeToUtcMs,
 } from "./prices.js?v=26";
 
@@ -129,10 +128,6 @@ const el = {
 
 function dayKeys() {
   return [...state.days.keys()].sort();
-}
-
-function adjustedPrices(dayKey) {
-  return withSurcharge(state.days.get(dayKey) ?? [], state.ebt + state.opslag);
 }
 
 function formatEur(value) {
@@ -335,6 +330,7 @@ function goToDay(delta) {
   if (!state.days.has(target)) return;
   state.selected = target;
   pendingScrollDay = target;
+  chartHandtekening = "";
   renderDateNav();
   render();
 }

@@ -314,16 +314,13 @@ h1 {
 
 .bar-fill {
   height: var(--height);
+  position: relative;
   background: hsl(
     var(--hue),
     calc(55% + var(--ratio, 0.5) * 45%),
     calc(64% - var(--ratio, 0.5) * 34%)
   );
   border-radius: 4px 4px 0 0;
-}
-
-.bar-fill {
-  position: relative;
 }
 
 .bar.now .bar-fill::after {
