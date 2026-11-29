@@ -851,6 +851,13 @@ h1 {
   margin: -8px 0 12px;
 }
 
+.slim-msg {
+  color: #d99a5b;
+  font-size: 0.8rem;
+  padding: 0 16px;
+  margin: -10px 0 12px;
+}
+
 .blok-keuze {
   background: var(--surface-raised);
   color: var(--text);

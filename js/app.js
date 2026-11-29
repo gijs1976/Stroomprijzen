@@ -101,6 +101,8 @@ const el = {
   leapTokenMsg: document.getElementById("leap-token-msg"),
   leapSlim: document.getElementById("leap-slim"),
   teslaSlim: document.getElementById("tesla-slim"),
+  leapSlimMsg: document.getElementById("leap-slim-msg"),
+  teslaSlimMsg: document.getElementById("tesla-slim-msg"),
   leapCharge: document.getElementById("leap-charge"),
   leapDoelNu: document.getElementById("leap-doel-nu"),
   leapDoelInput: document.getElementById("leap-doel-input"),
@@ -1656,10 +1658,33 @@ function setSlim(input, key, value, naam) {
   }
 }
 
+const slimMsgTimers = { leap: null, tesla: null };
+
+function toonSlimMelding(naam, data) {
+  const msg = naam === "leap" ? el.leapSlimMsg : el.teslaSlimMsg;
+  msg.textContent = !data
+    ? "Status onbekend — slim laden kan niet aan"
+    : data.thuis !== true
+      ? "Auto is niet thuis — slim laden kan niet aan"
+      : "Auto is niet aangesloten — slim laden kan niet aan";
+  msg.hidden = false;
+  clearTimeout(slimMsgTimers[naam]);
+  slimMsgTimers[naam] = setTimeout(() => { msg.hidden = true; }, 5000);
+}
+
 function bindSlimToggle(input, key, naam) {
   input.checked = readBool(key);
   slimCentraal.slim[naam] = input.checked;
   input.addEventListener("change", () => {
+    if (input.checked) {
+      const data = naam === "leap" ? lastLeapData : lastTeslaData;
+      if (!data || data.thuis !== true || data.plugged !== true) {
+        input.checked = false;
+        toonSlimMelding(naam, data);
+        return;
+      }
+      (naam === "leap" ? el.leapSlimMsg : el.teslaSlimMsg).hidden = true;
+    }
     try {
       localStorage.setItem(key, input.checked ? "1" : "0");
     } catch {}
