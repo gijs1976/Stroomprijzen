@@ -706,7 +706,7 @@ h1 {
 }
 
 .slim-toggle.amber input:checked + .slim-track {
-  background: #a0a8b4;
+  background: #81c784;
 }
 
 .slim-toggle.red input:checked + .slim-track {
@@ -862,8 +862,8 @@ h1 {
   color: #4caf50;
 }
 
-.slim-msg.grijs {
-  color: #a0a8b4;
+.slim-msg.lichtgroen {
+  color: #81c784;
 }
 
 .blok-keuze {

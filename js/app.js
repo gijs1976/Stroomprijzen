@@ -849,7 +849,7 @@ function renderLeapStatus(data) {
     const klaar = slimKlaarOm("leap", data);
     zetSlimMelding(el.leapSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
   } else if (el.leapSlim.checked && data.thuis === true && data.plugged === true && !leapMinActief) {
-    zetSlimMelding(el.leapSlimMsg, "Auto is thuis — slim laden wordt gestart na aansluiten", "slim-msg grijs");
+    zetSlimMelding(el.leapSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
   } else {
     zetSlimMelding(el.leapSlimMsg, null);
   }
@@ -1103,7 +1103,7 @@ function renderTeslaStatus(data) {
     const klaar = slimKlaarOm("tesla", data);
     zetSlimMelding(el.teslaSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
   } else if (el.teslaSlim.checked && data.thuis === true && data.plugged === true && !teslaMinActief) {
-    zetSlimMelding(el.teslaSlimMsg, "Auto is thuis — slim laden wordt gestart na aansluiten", "slim-msg grijs");
+    zetSlimMelding(el.teslaSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
   } else {
     zetSlimMelding(el.teslaSlimMsg, null);
   }
