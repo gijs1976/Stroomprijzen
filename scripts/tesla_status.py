@@ -98,6 +98,12 @@ def main():
     if status not in (200, 408, 423):
         print(f"vehicle_data met location_data mislukt (status {status}); nieuwe poging zonder endpoints")
         status, data = json_request(vehicle_data_url, headers=headers)
+    response = data.get("response") or {}
+    if status == 200 and "location_data" not in response:
+        print(
+            "location_data ontbreekt in de response; "
+            f"aanwezige blokken: {sorted(response.keys())}"
+        )
     if status in (408, 423) or (
         status == 200 and not data.get("response")
     ):
