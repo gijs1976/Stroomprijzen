@@ -47,13 +47,6 @@ const DATE_LABEL_FORMAT = new Intl.DateTimeFormat("nl-NL", {
   month: "long",
 });
 
-const DATE_SHORT_FORMAT = new Intl.DateTimeFormat("nl-NL", {
-  timeZone: TZ,
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
-
 const state = {
   days: new Map(),
   selected: null,
@@ -137,15 +130,6 @@ function formatEur(value) {
 
 function formatClock(utcMs) {
   return hourLabel(utcMs, TZ);
-}
-
-function dayPrefix(dayKey) {
-  const today = localDateKey(Date.now(), TZ);
-  if (dayKey === state.selected) return "";
-  if (dayKey === today) return "vandaag ";
-  if (dayKey === addDays(today, 1)) return "morgen ";
-  if (dayKey === addDays(today, -1)) return "gisteren ";
-  return `${DATE_SHORT_FORMAT.format(new Date(`${dayKey}T12:00:00Z`))} `;
 }
 
 function isCurrentHour(point, dayKey) {
@@ -346,18 +330,19 @@ function renderSummary() {
   const block = findCheapestHour();
   el.summary.innerHTML = "";
 
+  let blockLabel = "GOEDKOOPSTE";
   let blockValue = "–";
   if (block) {
     const blockStart = block.start;
     const blockEnd = blockStart + HOUR_MS;
-    blockValue = `${dayPrefix(localDateKey(blockStart, TZ))}`
-      + `${formatClock(blockStart)} – ${formatClock(blockEnd)}`
-      + ` · ${formatEur(block.avg)}/kWh`;
+    const morgen = localDateKey(blockStart, TZ) === addDays(localDateKey(Date.now(), TZ), 1);
+    blockLabel = `GOEDKOOPSTE (${formatClock(blockStart)} – ${formatClock(blockEnd)}${morgen ? " m" : ""})`;
+    blockValue = `${formatEur(block.avg)}/kWh`;
   }
 
   const cards = [
     {
-      label: "GOEDKOOPSTE",
+      label: blockLabel,
       value: blockValue,
       highlight: true,
     },
