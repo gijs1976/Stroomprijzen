@@ -764,12 +764,14 @@ h1 {
 }
 
 .doel-tijd {
+  width: 5.6em;
+  padding: 4px 2px;
   background: var(--surface-raised);
   color: var(--text);
   border: 1px solid #3a4a66;
   border-radius: 8px;
-  padding: 5px 8px;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
+  text-align: center;
   color-scheme: dark;
 }
 
@@ -819,17 +821,28 @@ h1 {
 
 .doel-opslaan {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
   background: var(--surface-raised);
-  color: var(--text);
+  color: var(--text-dim);
   border: 1px solid #3a4a66;
   border-radius: 8px;
-  padding: 5px 12px;
-  font-size: 0.8rem;
+  padding: 0;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.doel-opslaan svg {
+  display: block;
 }
 
 .doel-opslaan:hover {
   border-color: var(--accent);
+  color: var(--text);
 }
 
 .doel-opslaan:disabled {

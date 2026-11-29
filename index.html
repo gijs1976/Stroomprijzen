@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.json?v=1">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="css/style.css?v=84">
+  <link rel="stylesheet" href="css/style.css?v=85">
 </head>
 <body>
   <main class="app">
@@ -94,7 +94,9 @@
         </span>
         <span class="doel-pct">%</span>
         <input id="leap-doel-tijd" class="doel-tijd" type="time" aria-label="Gewenste eindtijd C10" title="Gewenste eindtijd: klaar om">
-        <button id="leap-doel-opslaan" class="doel-opslaan" type="button">Opslaan</button>
+        <button id="leap-doel-opslaan" class="doel-opslaan" type="button" aria-label="Opslaan C10" title="Opslaan">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+        </button>
       </div>
       <div class="doel-rij">
         <span class="doel-naam">Max</span>
@@ -106,7 +108,9 @@
         </span>
         <span class="doel-pct">%</span>
         <input id="tesla-doel-tijd" class="doel-tijd" type="time" aria-label="Gewenste eindtijd Max" title="Gewenste eindtijd: klaar om">
-        <button id="tesla-doel-opslaan" class="doel-opslaan" type="button">Opslaan</button>
+        <button id="tesla-doel-opslaan" class="doel-opslaan" type="button" aria-label="Opslaan Max" title="Opslaan">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+        </button>
       </div>
     </section>
 
@@ -115,6 +119,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=84"></script>
+  <script type="module" src="js/app.js?v=85"></script>
 </body>
 </html>
