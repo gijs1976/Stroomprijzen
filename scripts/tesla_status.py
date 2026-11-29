@@ -10,7 +10,7 @@ import thuis_check
 STATUS_FILE = "tesla-status.json"
 MIJL_NAAR_KM = 1.609344
 VEHICLE_DATA_URL = "{FLEET_BASE}/api/1/vehicles/{vin}/vehicle_data"
-ENDPOINTS_QUERY = "endpoints=charge_state;climate_state;drive_state;location_data;vehicle_state"
+ENDPOINTS_QUERY = "endpoints=charge_state,climate_state,drive_state,location_data,vehicle_state"
 
 
 def build_status(data, display_name, vin):
