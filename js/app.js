@@ -1224,6 +1224,12 @@ function watchTeslaStatus(before, verwachting) {
   el.teslaDot.classList.add("polling");
   const deadline = Date.now() + (verwachting ? 240000 : 180000);
   const optimistischTot = Date.now() + 180000;
+  const stop = () => {
+    clearInterval(teslaWatchTimer);
+    teslaWatchTimer = null;
+    teslaPolling = false;
+    el.teslaDot.classList.remove("polling");
+  };
   teslaWatchTimer = setInterval(async () => {
     try {
       const data = await haalStatusBestand("tesla-status.json");
@@ -1239,18 +1245,20 @@ function watchTeslaStatus(before, verwachting) {
           }
           before = data.updatedAt;
           renderTeslaStatus(data);
-          clearInterval(teslaWatchTimer);
-          teslaWatchTimer = null;
-          teslaPolling = false;
-          el.teslaDot.classList.remove("polling");
+          if (doelVerwacht.tesla && Date.now() < doelVerwacht.tesla.tot) return;
+          stop();
           return;
         }
       }
-      if (Date.now() > deadline) {
-        clearInterval(teslaWatchTimer);
-        teslaWatchTimer = null;
-        teslaPolling = false;
-        el.teslaDot.classList.remove("polling");
+      const pendel = doelVerwacht.tesla;
+      if (pendel && Date.now() >= pendel.tot) {
+        stop();
+        if (data) renderTeslaStatus(data);
+        else await loadTeslaStatus();
+        return;
+      }
+      if (!pendel && Date.now() > deadline) {
+        stop();
         await loadTeslaStatus();
       }
     } catch {}
@@ -1329,6 +1337,12 @@ function watchLeapStatus(before, verwachting) {
   el.leapDot.classList.add("polling");
   const deadline = Date.now() + (verwachting === "stopped" ? 60000 : 240000);
   const optimistischTot = Date.now() + 180000;
+  const stop = () => {
+    clearInterval(leapWatchTimer);
+    leapWatchTimer = null;
+    leapPolling = false;
+    el.leapDot.classList.remove("polling");
+  };
   leapWatchTimer = setInterval(async () => {
     try {
       const data = await haalStatusBestand("leap-status.json");
@@ -1344,18 +1358,20 @@ function watchLeapStatus(before, verwachting) {
           }
           before = data.updatedAt;
           renderLeapStatus(data);
-          clearInterval(leapWatchTimer);
-          leapWatchTimer = null;
-          leapPolling = false;
-          el.leapDot.classList.remove("polling");
+          if (doelVerwacht.leap && Date.now() < doelVerwacht.leap.tot) return;
+          stop();
           return;
         }
       }
-      if (Date.now() > deadline) {
-        clearInterval(leapWatchTimer);
-        leapWatchTimer = null;
-        leapPolling = false;
-        el.leapDot.classList.remove("polling");
+      const pendel = doelVerwacht.leap;
+      if (pendel && Date.now() >= pendel.tot) {
+        stop();
+        if (data) renderLeapStatus(data);
+        else await loadLeapStatus();
+        return;
+      }
+      if (!pendel && Date.now() > deadline) {
+        stop();
         await loadLeapStatus();
       }
     } catch {}
