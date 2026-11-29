@@ -4,6 +4,7 @@ import sys
 from datetime import datetime, timezone
 
 from tesla_token import FLEET_BASE, acquire, json_request
+from thuis_check import is_thuis
 
 STATUS_FILE = "tesla-status.json"
 MIJL_NAAR_KM = 1.609344
@@ -21,6 +22,7 @@ def build_status(data, display_name, vin):
         or charge.get("battery_range")
         or charge.get("ideal_battery_range")
     )
+    thuis = is_thuis(drive.get("latitude"), drive.get("longitude"))
     return {
         "vehicle": display_name or "Tesla",
         "vin": vin,
@@ -34,6 +36,7 @@ def build_status(data, display_name, vin):
         "parked": not driving,
         "speedKmh": speed_kmh,
         "chargeLimit": charge.get("charge_limit_soc"),
+        "thuis": thuis,
         "cable": charge.get("conn_charge_cable") or "",
         "geplandAan": bool(charge.get("scheduled_charging_pending")),
         "geplandStart": charge.get("scheduled_charging_start_time"),
@@ -55,6 +58,7 @@ def asleep_status(display_name, vin):
         "parked": None,
         "speedKmh": 0.0,
         "chargeLimit": None,
+        "thuis": None,
         "asleep": True,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

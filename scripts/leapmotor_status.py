@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 
 from leapmotor_api import LeapmotorApiClient
 
+from thuis_check import is_thuis
+
 
 def main():
     username = os.environ.get("LEAPMOTOR_USERNAME")
@@ -35,6 +37,11 @@ def main():
         model = getattr(vehicle, "car_type", None) or "Leapmotor"
         driving = getattr(status, "driving", None)
         speed = getattr(driving, "speed", None) if driving else None
+        locatie = getattr(status, "location", None)
+        thuis = is_thuis(
+            getattr(locatie, "latitude", None),
+            getattr(locatie, "longitude", None),
+        )
         payload = {
             "vehicle": model,
             "soc": getattr(battery, "soc", None),
@@ -46,6 +53,7 @@ def main():
             "driving": bool(getattr(status, "is_driving", False)),
             "parked": bool(getattr(status, "is_parked", False)),
             "speedKmh": speed,
+            "thuis": thuis,
             "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
     finally:

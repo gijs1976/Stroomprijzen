@@ -550,6 +550,11 @@ h1 {
   font-weight: 600;
 }
 
+.leap-text .thuis {
+  color: #4caf50;
+  font-weight: 700;
+}
+
 .leap-refresh {
   margin-left: auto;
   background: var(--surface-raised);

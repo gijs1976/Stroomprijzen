@@ -26,6 +26,8 @@ const LEAP_SLIM_KEY = "stroomprijzen.leap-slim.v1";
 const TESLA_SLIM_KEY = "stroomprijzen.tesla-slim.v1";
 const LEAP_WASLADEN_KEY = "stroomprijzen.leap.wasladen.v1";
 const TESLA_WASLADEN_KEY = "stroomprijzen.tesla.wasladen.v1";
+const LEAP_THUIS_KEY = "stroomprijzen.leap.thuis.v1";
+const TESLA_THUIS_KEY = "stroomprijzen.tesla.thuis.v1";
 const LEAP_DOEL_KEY = "stroomprijzen.leap-doel.v1";
 const TESLA_DOEL_KEY = "stroomprijzen.tesla-doel.v1";
 const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
@@ -630,6 +632,36 @@ function schrijfWasLaden(key, waarde) {
   } catch {}
 }
 
+function leesThuis(key) {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function schrijfThuis(key, waarde) {
+  if (waarde !== true && waarde !== false) return;
+  try {
+    localStorage.setItem(key, waarde ? "1" : "0");
+  } catch {}
+}
+
+function tegelTekst(elm, delen, accentIndex, accentAan) {
+  elm.textContent = "";
+  delen.forEach((deel, index) => {
+    if (index) elm.appendChild(document.createTextNode(" \u00b7 "));
+    if (accentAan && index === accentIndex) {
+      const span = document.createElement("span");
+      span.className = "thuis";
+      span.textContent = deel;
+      elm.appendChild(span);
+    } else {
+      elm.appendChild(document.createTextNode(deel));
+    }
+  });
+}
+
 function onverwachteStop(data, stopGezien, naam, wasLadenTijd) {
   if (data.charging === true) return false;
   if (data.plugged !== true) return false;
@@ -723,10 +755,13 @@ function renderLeapStatus(data) {
       localStorage.setItem(LEAP_SOC_KEY, String(data.soc));
     } catch {}
   }
+  const thuis = data.thuis === true ? true : data.thuis === false ? false : leesThuis(LEAP_THUIS_KEY);
+  schrijfThuis(LEAP_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Leapmotor"];
   el.leapToken.hidden = true;
   if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
+  const statusIndex = parts.length;
   if (data.charging) {
     parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
   } else if (onverwacht) {
@@ -748,7 +783,7 @@ function renderLeapStatus(data) {
     parts.push(time);
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
-  el.leapText.textContent = parts.join(" \u00b7 ");
+  tegelTekst(el.leapText, parts, statusIndex, thuis);
   el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
@@ -937,7 +972,10 @@ function renderTeslaStatus(data) {
       localStorage.setItem(TESLA_SOC_KEY, String(data.soc));
     } catch {}
   }
+  const thuis = data.thuis === true ? true : data.thuis === false ? false : leesThuis(TESLA_THUIS_KEY);
+  schrijfThuis(TESLA_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Tesla"];
+  let statusIndex = -1;
   if (data.asleep) {
     parts.push("Slaapt");
   } else {
@@ -945,6 +983,7 @@ function renderTeslaStatus(data) {
       parts.push(`${Math.round(data.soc)}%`);
       parts.push(`${Math.round(data.soc * 3.4)} km`);
     }
+    statusIndex = parts.length;
     if (data.charging) {
       parts.push(data.powerKw ? `Laden (${String(data.powerKw).replace(".", ",")} kW)` : "Laden");
     } else if (onverwacht) {
@@ -967,7 +1006,7 @@ function renderTeslaStatus(data) {
     parts.push(time);
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;
-  el.teslaText.textContent = parts.join(" \u00b7 ");
+  tegelTekst(el.teslaText, parts, statusIndex, thuis);
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);

@@ -31,6 +31,8 @@ jobs:
           TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
           TESLA_VIN: ${{ secrets.TESLA_VIN }}
           TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
+          HOME_LAT: ${{ secrets.HOME_LAT }}
+          HOME_LON: ${{ secrets.HOME_LON }}
         run: python scripts/tesla_status.py
 
       - name: Publiceer status

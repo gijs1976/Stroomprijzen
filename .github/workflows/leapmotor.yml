@@ -33,6 +33,8 @@ jobs:
         env:
           LEAPMOTOR_USERNAME: ${{ secrets.LEAPMOTOR_USERNAME }}
           LEAPMOTOR_PASSWORD: ${{ secrets.LEAPMOTOR_PASSWORD }}
+          HOME_LAT: ${{ secrets.HOME_LAT }}
+          HOME_LON: ${{ secrets.HOME_LON }}
         run: python scripts/leapmotor_status.py
 
       - name: Publiceer status

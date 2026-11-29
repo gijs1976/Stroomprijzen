@@ -54,6 +54,8 @@ jobs:
           LEAPMOTOR_USERNAME: ${{ secrets.LEAPMOTOR_USERNAME }}
           LEAPMOTOR_PASSWORD: ${{ secrets.LEAPMOTOR_PASSWORD }}
           LEAPMOTOR_PIN: ${{ secrets.LEAPMOTOR_PIN }}
+          HOME_LAT: ${{ secrets.HOME_LAT }}
+          HOME_LON: ${{ secrets.HOME_LON }}
         run: python scripts/slim_charging.py
 
       - name: Publiceer status en instellingen

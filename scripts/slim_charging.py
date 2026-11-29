@@ -180,6 +180,8 @@ def beslis(naam, status, state, uren, nu):
         return None, "geen status"
     if status.get("driving"):
         return None, "onderweg"
+    if status.get("thuis") is False:
+        return None, "niet thuis"
     uur_start = nu.replace(minute=0, second=0, microsecond=0)
     in_blok = uur_start in uren
     if status.get("asleep"):
