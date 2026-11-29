@@ -613,7 +613,7 @@ function renderNowPrice() {
   el.nowPrice.innerHTML = "";
   const label = document.createElement("span");
   label.className = "now-price-label";
-  label.textContent = `Actuele prijs (${formatClock(point.start)} – ${formatClock(point.start + HOUR_MS)})`;
+  label.textContent = `ACTUEEL (${formatClock(point.start)} – ${formatClock(point.start + HOUR_MS)})`;
   const value = document.createElement("span");
   value.className = "now-price-value";
   value.textContent = `${formatEur(price)}/kWh`;
