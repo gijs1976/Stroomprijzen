@@ -700,6 +700,7 @@ let leapCharging = false;
 let leapBusy = false;
 let leapWasLaden = readWasLaden(LEAP_WASLADEN_KEY);
 let leapStopGezien = false;
+let leapKlaar = false;
 let teslaAsleep = false;
 let teslaBusy = false;
 let teslaKlaar = false;
@@ -910,6 +911,17 @@ function renderLeapStatus(data) {
     werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
   }
   el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
+  const klaar = !leapCharging && data.plugged === true
+    && data.soc !== null && data.soc !== undefined
+    && data.chargeLimit !== null && data.chargeLimit !== undefined
+    && data.soc >= data.chargeLimit;
+  el.leapCharge.classList.toggle("klaar", klaar);
+  leapKlaar = klaar;
+  const vakTitel = klaar
+    ? "Laden klaar volgens de auto \u00b7 tik voor statusverversing"
+    : "Laden starten of stoppen";
+  el.leapCharge.title = vakTitel;
+  el.leapCharge.setAttribute("aria-label", vakTitel);
   el.leapStatus.hidden = false;
   minLadenBijOpen("leap");
   if (state.days.size > 0) render();
@@ -1507,11 +1519,16 @@ el.teslaText.addEventListener("click", () => {
   if (teslaAsleep) teslaCommand("wake");
 });
 
-el.leapCharge.addEventListener("click", leapToggleCharge);
+function leapTapTile() {
+  if (leapKlaar) return forceLeapPoll();
+  return leapToggleCharge();
+}
+
+el.leapCharge.addEventListener("click", leapTapTile);
 el.leapCharge.addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
-    leapToggleCharge();
+    leapTapTile();
   }
 });
 
