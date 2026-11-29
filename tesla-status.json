@@ -9,12 +9,12 @@
   "powerKw": 0.0,
   "driving": true,
   "parked": false,
-  "speedKmh": 80.5,
+  "speedKmh": 96.6,
   "chargeLimit": 95,
   "thuis": false,
   "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-11-29T13:48:48+00:00"
+  "updatedAt": "2026-11-29T13:49:09+00:00"
 }
