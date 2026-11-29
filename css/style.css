@@ -866,6 +866,10 @@ h1 {
   color: #81c784;
 }
 
+.slim-msg.lichtgrijs {
+  color: #a0a8b4;
+}
+
 .blok-keuze {
   background: var(--surface-raised);
   color: var(--text);
