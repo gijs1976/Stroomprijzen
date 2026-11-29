@@ -834,9 +834,21 @@ function renderLeapStatus(data) {
   const leapMinActief = !leapOffline && el.leapSlim.checked
     && data.thuis === true && data.plugged === true
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
-  el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && data.charging !== true);
+  const leapWacht = el.leapSlim.checked && data.charging !== true
+    && (leapOffline || data.thuis !== true || data.plugged !== true);
+  el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && data.charging !== true && !leapWacht);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
-  el.leapSlim.parentElement.classList.toggle("oranje", leapMinActief);
+  el.leapSlim.parentElement.classList.toggle("oranje", leapMinActief || (leapWacht && !leapOffline));
+  if (leapWacht) {
+    el.leapSlimMsg.textContent = leapOffline
+      ? "Status onbekend — slim laden wordt aangezet zodra de auto thuis en aangesloten is"
+      : data.thuis !== true
+        ? "Auto is niet thuis — slim laden wordt thuis aangezet"
+        : "Auto is niet aangesloten — slim laden wordt aangezet bij aansluiten";
+    el.leapSlimMsg.hidden = false;
+  } else {
+    el.leapSlimMsg.hidden = true;
+  }
   leapCharging = data.charging === true;
   el.leapCharge.classList.toggle("on", leapCharging && !el.leapSlim.checked);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
@@ -1071,9 +1083,21 @@ function renderTeslaStatus(data) {
   const teslaMinActief = !teslaOffline && el.teslaSlim.checked
     && data.thuis === true && data.plugged === true
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
-  el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && data.charging !== true);
+  const teslaWacht = el.teslaSlim.checked && data.charging !== true
+    && (teslaOffline || data.thuis !== true || data.plugged !== true);
+  el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && data.charging !== true && !teslaWacht);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
-  el.teslaSlim.parentElement.classList.toggle("oranje", teslaMinActief);
+  el.teslaSlim.parentElement.classList.toggle("oranje", teslaMinActief || (teslaWacht && !teslaOffline));
+  if (teslaWacht) {
+    el.teslaSlimMsg.textContent = teslaOffline
+      ? "Status onbekend — slim laden wordt aangezet zodra de auto thuis en aangesloten is"
+      : data.thuis !== true
+        ? "Auto is niet thuis — slim laden wordt thuis aangezet"
+        : "Auto is niet aangesloten — slim laden wordt aangezet bij aansluiten";
+    el.teslaSlimMsg.hidden = false;
+  } else {
+    el.teslaSlimMsg.hidden = true;
+  }
   teslaCharging = data.charging === true;
   el.teslaCharge.classList.toggle("on", teslaCharging && !el.teslaSlim.checked);
   teslaAsleep = data.asleep === true;
@@ -1658,33 +1682,10 @@ function setSlim(input, key, value, naam) {
   }
 }
 
-const slimMsgTimers = { leap: null, tesla: null };
-
-function toonSlimMelding(naam, data) {
-  const msg = naam === "leap" ? el.leapSlimMsg : el.teslaSlimMsg;
-  msg.textContent = !data
-    ? "Status onbekend — slim laden kan niet aan"
-    : data.thuis !== true
-      ? "Auto is niet thuis — slim laden kan niet aan"
-      : "Auto is niet aangesloten — slim laden kan niet aan";
-  msg.hidden = false;
-  clearTimeout(slimMsgTimers[naam]);
-  slimMsgTimers[naam] = setTimeout(() => { msg.hidden = true; }, 5000);
-}
-
 function bindSlimToggle(input, key, naam) {
   input.checked = readBool(key);
   slimCentraal.slim[naam] = input.checked;
   input.addEventListener("change", () => {
-    if (input.checked) {
-      const data = naam === "leap" ? lastLeapData : lastTeslaData;
-      if (!data || data.thuis !== true || data.plugged !== true) {
-        input.checked = false;
-        toonSlimMelding(naam, data);
-        return;
-      }
-      (naam === "leap" ? el.leapSlimMsg : el.teslaSlimMsg).hidden = true;
-    }
     try {
       localStorage.setItem(key, input.checked ? "1" : "0");
     } catch {}
