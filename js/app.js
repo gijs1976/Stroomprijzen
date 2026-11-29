@@ -1918,7 +1918,7 @@ function updateBlokMelding() {
     } else if (info.nodigUur !== null) {
       rij.textContent = gekozen === "duur"
         ? `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; laadt door voorbij de eindtijd ${info.eindTijd}.`
-        : `${label}: ±${info.nodigUur} uur nodig; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
+        : `LET OP: ±${info.nodigUur} uur nodig; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
     } else {
       rij.textContent = `${label}: geen SOC bekend; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
     }
