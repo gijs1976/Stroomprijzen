@@ -357,7 +357,7 @@ function renderSummary() {
 
   const cards = [
     {
-      label: "GOEDKOOPSTE UUR",
+      label: "GOEDKOOPSTE",
       value: blockValue,
       highlight: true,
     },
