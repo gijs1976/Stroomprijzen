@@ -9,6 +9,8 @@ import thuis_check
 
 STATUS_FILE = "tesla-status.json"
 MIJL_NAAR_KM = 1.609344
+VEHICLE_DATA_URL = "{FLEET_BASE}/api/1/vehicles/{vin}/vehicle_data"
+ENDPOINTS_QUERY = "endpoints=charge_state;climate_state;drive_state;location_data;vehicle_state"
 
 
 def build_status(data, display_name, vin):
@@ -23,11 +25,18 @@ def build_status(data, display_name, vin):
         or charge.get("battery_range")
         or charge.get("ideal_battery_range")
     )
-    thuis = is_thuis(drive.get("latitude"), drive.get("longitude"))
+    locatie = data.get("location_data") or {}
+    lat = locatie.get("latitude")
+    if lat is None:
+        lat = drive.get("latitude")
+    lon = locatie.get("longitude")
+    if lon is None:
+        lon = drive.get("longitude")
+    thuis = is_thuis(lat, lon)
     print(
         "Thuis-detectie: "
         f"thuis-punt ingesteld={thuis_check.thuis_punt() is not None} "
-        f"locatie door auto={drive.get('latitude') is not None} thuis={thuis}"
+        f"locatie door auto={lat is not None} thuis={thuis}"
     )
     return {
         "vehicle": display_name or "Tesla",
@@ -84,10 +93,11 @@ def main():
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json",
     }
-    status, data = json_request(
-        f"{FLEET_BASE}/api/1/vehicles/{vin}/vehicle_data",
-        headers=headers,
-    )
+    vehicle_data_url = VEHICLE_DATA_URL.format(FLEET_BASE=FLEET_BASE, vin=vin)
+    status, data = json_request(f"{vehicle_data_url}?{ENDPOINTS_QUERY}", headers=headers)
+    if status not in (200, 408, 423):
+        print(f"vehicle_data met location_data mislukt (status {status}); nieuwe poging zonder endpoints")
+        status, data = json_request(vehicle_data_url, headers=headers)
     if status in (408, 423) or (
         status == 200 and not data.get("response")
     ):

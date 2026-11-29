@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, quote, urlencode, urlparse
 AUTH_URL = "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/authorize"
 TOKEN_URL = "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token"
 REDIRECT_URI = "https://gijs1976.github.io/Stroomprijzen/"
-SCOPES = "openid offline_access vehicle_device_data vehicle_cmds vehicle_charging_cmds"
+SCOPES = "openid offline_access vehicle_device_data vehicle_cmds vehicle_charging_cmds vehicle_location"
 
 
 def json_request(url, data=None, headers=None):
