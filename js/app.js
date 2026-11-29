@@ -3,7 +3,6 @@ import {
   addDays,
   apiDateRange,
   cheapestBlock,
-  dayStats,
   groupByDay,
   hourLabel,
   localDateKey,
@@ -343,8 +342,7 @@ function goToDay(delta) {
   render();
 }
 
-function renderSummary(prices) {
-  const stats = dayStats(prices);
+function renderSummary() {
   const block = findCheapestHour();
   el.summary.innerHTML = "";
 
@@ -353,7 +351,8 @@ function renderSummary(prices) {
     const blockStart = block.start;
     const blockEnd = blockStart + HOUR_MS;
     blockValue = `${dayPrefix(localDateKey(blockStart, TZ))}`
-      + `${formatClock(blockStart)} – ${formatClock(blockEnd)}`;
+      + `${formatClock(blockStart)} – ${formatClock(blockEnd)}`
+      + ` · ${formatEur(block.price)}/kWh`;
   }
 
   const cards = [
@@ -362,9 +361,6 @@ function renderSummary(prices) {
       value: blockValue,
       highlight: true,
     },
-    { label: "Gemiddeld", value: formatEur(stats.avg) },
-    { label: "Laagste uur", value: `${formatEur(stats.min.price)} · ${formatClock(stats.min.start)}` },
-    { label: "Hoogste uur", value: `${formatEur(stats.max.price)} · ${formatClock(stats.max.start)}` },
   ];
 
   let blockHue = null;
@@ -539,7 +535,7 @@ function renderChart() {
     if (current !== state.selected) {
       state.selected = current;
       renderDateNav();
-      renderSummary(adjustedPrices(current));
+      renderSummary();
     }
   };
 
@@ -627,14 +623,13 @@ function renderNowPrice() {
 
 function render() {
   const raw = state.days.get(state.selected) ?? [];
-  const prices = withSurcharge(raw, state.ebt + state.opslag);
   el.empty.hidden = true;
   renderNowPrice();
   if (raw.length === 0) {
     renderEmpty(state.selected);
     return;
   }
-  renderSummary(prices);
+  renderSummary();
   renderChart();
 }
 
