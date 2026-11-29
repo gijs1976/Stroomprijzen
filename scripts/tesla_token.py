@@ -6,15 +6,6 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlencode
 
-
-def jwt_scopes(access_token):
-    try:
-        payload = access_token.split(".")[1]
-        payload += "=" * (-len(payload) % 4)
-        return json.loads(base64.urlsafe_b64decode(payload)).get("scope") or ""
-    except Exception:
-        return ""
-
 TOKEN_URL = "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token"
 FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
 API_BASE = "https://api.github.com"
@@ -107,7 +98,6 @@ def acquire():
             )
 
     access_token = token["access_token"]
-    print(f"Token-scopes: {jwt_scopes(access_token)}")
     vin = os.environ.get("TESLA_VIN", "")
     headers = {"Authorization": f"Bearer {access_token}"}
     status, vehicles = json_request(
