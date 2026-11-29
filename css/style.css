@@ -270,7 +270,7 @@ h1 {
 .day-line {
   position: absolute;
   top: 0;
-  bottom: -1px;
+  bottom: -38px;
   width: 0;
   border-left: 1px dashed #6b7f9e;
   opacity: 0.8;
