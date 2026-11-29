@@ -858,6 +858,14 @@ h1 {
   margin: -10px 0 12px;
 }
 
+.slim-msg.groen {
+  color: #4caf50;
+}
+
+.slim-msg.grijs {
+  color: #a0a8b4;
+}
+
 .blok-keuze {
   background: var(--surface-raised);
   color: var(--text);
