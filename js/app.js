@@ -32,6 +32,8 @@ const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
 const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
+const SLIM_LADEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-charging.yml/dispatches";
+const SLIM_KICK_KEY = "stroomprijzen.slim-kick.v1";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -1490,7 +1492,25 @@ function maybeAutoPollLeap() {
   forceLeapPoll();
 }
 
+async function slimLadenBijOpen() {
+  if (!syncKlaar) return;
+  if (!slimCentraal.slim.leap && !slimCentraal.slim.tesla) return;
+  try {
+    const vorige = Number(localStorage.getItem(SLIM_KICK_KEY)) || 0;
+    if (Date.now() - vorige < 10 * 60 * 1000) return;
+    localStorage.setItem(SLIM_KICK_KEY, String(Date.now()));
+  } catch {
+    return;
+  }
+  try {
+    const response = await dispatchWorkflow(SLIM_LADEN_URL);
+    if (response && !response.ok) {
+      console.warn(`Slim laden starten mislukt: ${response.status}`);
+    }
+  } catch {}
+}
+
 loadLeapStatus().then(maybeAutoPollLeap);
 loadTeslaStatus().then(maybeAutoPollTesla);
 load();
-syncSlimCentraal();
+syncSlimCentraal().then(slimLadenBijOpen);
