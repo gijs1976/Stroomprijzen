@@ -612,6 +612,7 @@ let leapWasLaden = readWasLaden(LEAP_WASLADEN_KEY);
 let leapStopGezien = false;
 let teslaAsleep = false;
 let teslaBusy = false;
+let teslaKlaar = false;
 
 function readWasLaden(key) {
   try {
@@ -991,6 +992,12 @@ function renderTeslaStatus(data) {
       && data.soc >= data.chargeLimit)
   );
   el.teslaCharge.classList.toggle("klaar", klaar);
+  teslaKlaar = klaar;
+  const vakTitel = klaar
+    ? "Laden klaar volgens de auto · tik voor statusverversing"
+    : "Laden starten of stoppen";
+  el.teslaCharge.title = vakTitel;
+  el.teslaCharge.setAttribute("aria-label", vakTitel);
   el.teslaStatus.hidden = false;
   if (state.days.size > 0) render();
 }
@@ -1288,6 +1295,7 @@ function teslaToggleCharge() {
 
 function teslaTapTile() {
   if (teslaAsleep) return teslaCommand("wake");
+  if (teslaKlaar) return forceTeslaPoll();
   return teslaToggleCharge();
 }
 
