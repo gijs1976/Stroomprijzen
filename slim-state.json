@@ -1,12 +1,12 @@
 {
   "slim": {
-    "leap": false,
-    "tesla": false
+    "leap": true,
+    "tesla": true
   },
   "blokUur": 4,
   "eindtijd": {
-    "leap": "",
-    "tesla": ""
+    "leap": "09:00",
+    "tesla": "09:00"
   },
   "prioriteit": {
     "leap": "soc",
@@ -24,9 +24,5 @@
     "leap": null,
     "tesla": 2.0
   },
-<<<<<<< HEAD
-  "updatedAt": "2026-11-29T00:01:49+00:00"
-=======
-  "updatedAt": "2026-11-29T00:07:02+00:00"
->>>>>>> 1166af0 (syncKlaar pas bij geslaagde sync; centrale slim-instellingen hersteld)
+  "updatedAt": "2026-11-29T00:07:31+00:00"
 }
