@@ -162,13 +162,15 @@ function findCheapestHour() {
   return cheapestBlock(prijsReeks(), 1);
 }
 
-function dagBereik(dayKey) {
+function prijsBereik() {
   let maxPrice = 0;
   let minPrice = Infinity;
-  for (const point of state.days.get(dayKey) ?? []) {
-    const allIn = point.price + state.ebt + state.opslag;
-    maxPrice = Math.max(maxPrice, allIn);
-    minPrice = Math.min(minPrice, point.price);
+  for (const key of dayKeys()) {
+    for (const point of state.days.get(key)) {
+      const allIn = point.price + state.ebt + state.opslag;
+      maxPrice = Math.max(maxPrice, allIn);
+      minPrice = Math.min(minPrice, point.price);
+    }
   }
   return { maxPrice, minPrice, span: Math.max(maxPrice - minPrice, 0.0001) };
 }
@@ -350,7 +352,7 @@ function renderSummary() {
   if (block) {
     const punt = rawPunt(block.start);
     if (punt) {
-      const ratio = staafRatio(punt, dagBereik(localDateKey(punt.start, TZ)));
+      const ratio = staafRatio(punt, prijsBereik());
       blockHue = 120 - ratio * 120;
       blockRatio = ratio.toFixed(3);
     }
@@ -406,8 +408,8 @@ function renderChart() {
       totalSlots += 1;
     }
   }
-  const dagBereiken = new Map(keys.map((key) => [key, dagBereik(key)]));
   const { yMax, step } = niceScale(maxPrice);
+  const span = Math.max(maxPrice - minPrice, 0.0001);
 
   const yAxis = document.createElement("div");
   yAxis.className = "y-axis";
@@ -451,7 +453,7 @@ function renderChart() {
     if (slotIndex > 0) dayBoundarySlots.push({ key, slot: slotIndex });
     for (const point of state.days.get(key)) {
       const adjusted = point.price + state.ebt + state.opslag;
-      const ratio = staafRatio(point, dagBereiken.get(key));
+      const ratio = Math.min(1, Math.max(0, (point.price - minPrice) / span));
       const bar = document.createElement("div");
       bar.className = "bar";
       const leapIn = leapBlokInfo.uren.includes(point.start);
@@ -598,7 +600,7 @@ function renderNowPrice() {
     return;
   }
   const price = point.price + state.ebt + state.opslag;
-  const nuRatio = staafRatio(point, dagBereik(today));
+  const nuRatio = staafRatio(point, prijsBereik());
   el.nowPrice.style.setProperty("--hue", String(120 - nuRatio * 120));
   el.nowPrice.style.setProperty("--ratio", nuRatio.toFixed(3));
   el.nowPrice.innerHTML = "";
