@@ -2,8 +2,8 @@ const CACHE = "stroomprijzen-v3";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json",
-  "./favicon.svg?v=1",
+  "./manifest.json?v=2",
+  "./favicon.svg?v=2",
   "./css/style.css?v=101",
   "./js/app.js?v=101",
   "./js/prices.js?v=26",
