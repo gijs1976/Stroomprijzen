@@ -5,7 +5,7 @@
   --text: #e8edf5;
   --text-dim: #93a1b8;
   --accent: #4fc3f7;
-  --block: #ffd54f;
+  --block: #b39ddb;
   --radius: 12px;
 }
 
@@ -135,7 +135,7 @@ h1 {
 }
 
 .card.highlight {
-  background: linear-gradient(135deg, #3d3320, #2a2416);
+  background: linear-gradient(135deg, #322a44, #221e30);
   border: 1px solid var(--block);
 }
 
@@ -190,7 +190,7 @@ h1 {
 }
 
 .swatch.tesla {
-  background: #ffd54f;
+  background: #b39ddb;
 }
 
 .chart {
@@ -450,7 +450,7 @@ h1 {
 }
 
 .tesla-status {
-  border-color: #ffd54f;
+  border-color: #b39ddb;
 }
 
 .leap-dot {
@@ -830,11 +830,11 @@ h1 {
 }
 
 .bar.blok-tesla .bar-fill {
-  box-shadow: inset 0 -8px 0 #ffd54f;
+  box-shadow: inset 0 -8px 0 #b39ddb;
 }
 
 .bar.blok-leap.blok-tesla .bar-fill {
-  box-shadow: inset 0 -8px 0 #4fc3f7, inset 0 -16px 0 #ffd54f;
+  box-shadow: inset 0 -8px 0 #4fc3f7, inset 0 -16px 0 #b39ddb;
 }
 
 .doel-pct {
