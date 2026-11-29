@@ -28,6 +28,7 @@ def build_status(data, display_name, vin):
         "rangeKm": round(range_miles * MIJL_NAAR_KM) if range_miles else None,
         "charging": charging_state in ("Charging", "Starting"),
         "plugged": charging_state != "Disconnected",
+        "laadstaat": charging_state,
         "powerKw": float(charge.get("charger_power") or 0.0),
         "driving": driving,
         "parked": not driving,

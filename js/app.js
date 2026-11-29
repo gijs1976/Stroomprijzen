@@ -984,6 +984,13 @@ function renderTeslaStatus(data) {
     werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
   }
   el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
+  const klaar = !teslaCharging && data.plugged === true && (
+    data.laadstaat === "Complete"
+    || (data.soc !== null && data.soc !== undefined
+      && data.chargeLimit !== null && data.chargeLimit !== undefined
+      && data.soc >= data.chargeLimit)
+  );
+  el.teslaCharge.classList.toggle("klaar", klaar);
   el.teslaStatus.hidden = false;
   if (state.days.size > 0) render();
 }

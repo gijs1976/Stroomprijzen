@@ -487,6 +487,21 @@ h1 {
   background: #4caf50;
 }
 
+.charge-indicator.klaar {
+  background: transparent;
+  border: 1px solid #4caf50;
+  color: #4caf50;
+  font-size: 11px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.charge-indicator.klaar::before {
+  content: "\2713";
+}
+
 .charge-action {
   cursor: pointer;
 }
