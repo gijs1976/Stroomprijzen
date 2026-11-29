@@ -6,7 +6,7 @@
   "charging": true,
   "plugged": true,
   "laadstaat": "Charging",
-  "powerKw": 2.0,
+  "powerKw": 3.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -16,5 +16,5 @@
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-11-29T12:40:41+00:00"
+  "updatedAt": "2026-11-29T12:45:01+00:00"
 }
