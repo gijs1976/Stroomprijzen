@@ -847,13 +847,13 @@ function renderLeapStatus(data) {
       : data.thuis !== true
         ? "Auto is niet thuis — slim laden start thuis"
         : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
+  } else if (leapMinActief) {
+    zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.leapSlim.checked && data.thuis === true && data.plugged === true) {
     const klaar = slimKlaarOm("leap", data);
     zetSlimMelding(el.leapSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
   } else if (el.leapSlim.checked && data.thuis === true && data.plugged === true) {
-    zetSlimMelding(el.leapSlimMsg, leapMinActief
-      ? `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`
-      : "Slim laden is bezig — wachten op goedkope stroom", leapMinActief ? "slim-msg lichtgrijs" : "slim-msg lichtgroen");
+    zetSlimMelding(el.leapSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
   } else {
     zetSlimMelding(el.leapSlimMsg, null);
   }
@@ -1103,13 +1103,13 @@ function renderTeslaStatus(data) {
       : data.thuis !== true
         ? "Auto is niet thuis — slim laden start thuis"
         : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
+  } else if (teslaMinActief) {
+    zetSlimMelding(el.teslaSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
     const klaar = slimKlaarOm("tesla", data);
     zetSlimMelding(el.teslaSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
   } else if (el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
-    zetSlimMelding(el.teslaSlimMsg, teslaMinActief
-      ? `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`
-      : "Slim laden is bezig — wachten op goedkope stroom", teslaMinActief ? "slim-msg lichtgrijs" : "slim-msg lichtgroen");
+    zetSlimMelding(el.teslaSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
   } else {
     zetSlimMelding(el.teslaSlimMsg, null);
   }
