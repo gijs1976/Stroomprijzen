@@ -1687,6 +1687,8 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam) {
       doelDesync[naam] = null;
       doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS };
       werkDoelKnopBij(naam, inputEl, knopEl, key);
+      if (naam === "leap") forceLeapPoll();
+      else forceTeslaPoll();
       setTimeout(() => {
         loadLeapStatus();
         loadTeslaStatus();
