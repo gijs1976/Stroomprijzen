@@ -119,7 +119,8 @@ const el = {
   teslaDoelTijd: document.getElementById("tesla-doel-tijd"),
   minSocInput: document.getElementById("min-soc-input"),
   minSocOpslaan: document.getElementById("min-soc-opslaan"),
-  blokConflict: document.getElementById("blok-conflict"),
+  leapBlokConflict: document.getElementById("leap-blok-conflict"),
+  teslaBlokConflict: document.getElementById("tesla-blok-conflict"),
   grafiekInfo: document.getElementById("grafiek-info"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaStatus: document.getElementById("tesla-status"),
@@ -1375,14 +1376,14 @@ async function leapCommand(actie) {
       if (actie === "charging-start") {
         leapCharging = true;
         leapStopGezien = false;
-        el.leapText.textContent = "Laden wordt gestart" + E;
+        el.leapText.textContent = "Laden wordt gestart\u2026";
         el.leapCharge.classList.add("on");
         setSlim(el.leapSlim, LEAP_SLIM_KEY, false, "leap");
         watchLeapStatus(lastLeapUpdatedAt, "charging");
       } else if (actie === "charging-stop") {
         leapCharging = false;
         leapStopGezien = true;
-        el.leapText.textContent = "Laden wordt gestopt" + E;
+        el.leapText.textContent = "Laden wordt gestopt\u2026";
         el.leapCharge.classList.remove("on");
         watchLeapStatus(lastLeapUpdatedAt, "stopped");
       }
@@ -1905,22 +1906,23 @@ el.minSocOpslaan.addEventListener("click", minSocOpslaan);
 werkMinSocKnopBij();
 
 function updateBlokMelding() {
-  el.blokConflict.innerHTML = "";
-  let conflictAanwezig = false;
-  for (const [naam, label] of [["leap", "C10"], ["tesla", "Max"]]) {
+  for (const [naam, container] of [["leap", el.leapBlokConflict], ["tesla", el.teslaBlokConflict]]) {
+    container.innerHTML = "";
     const info = laadBlokken[naam];
-    if (!info || (!info.conflict && !info.serverMelding)) continue;
-    conflictAanwezig = true;
+    if (!info || (!info.conflict && !info.serverMelding)) {
+      container.hidden = true;
+      continue;
+    }
     const gekozen = slimCentraal.prioriteit?.[naam] === "duur" ? "duur" : "soc";
     const rij = document.createElement("div");
     if (info.serverMelding) {
-      rij.textContent = `${label}: ${info.serverMelding}`;
+      rij.textContent = info.serverMelding;
     } else if (info.nodigUur !== null) {
       rij.textContent = gekozen === "duur"
-        ? `${label}: ±${info.nodigUur} uur nodig voor het doel-SOC; laadt door voorbij de eindtijd ${info.eindTijd}.`
+        ? `±${info.nodigUur} uur nodig voor het doel-SOC; laadt door voorbij de eindtijd ${info.eindTijd}.`
         : `LET OP: ±${info.nodigUur} uur nodig; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
     } else {
-      rij.textContent = `${label}: geen SOC bekend; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
+      rij.textContent = `geen SOC bekend; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
     }
     for (const [keuze, tekst] of [["soc", "Eindtijd voorgang"], ["duur", "Laadtijd voorgang"]]) {
       const knop = document.createElement("button");
@@ -1934,9 +1936,9 @@ function updateBlokMelding() {
       });
       rij.appendChild(knop);
     }
-    el.blokConflict.appendChild(rij);
+    container.appendChild(rij);
+    container.hidden = false;
   }
-  el.blokConflict.hidden = !conflictAanwezig;
 }
 
 function bindDoelTijd(input, naam, key) {
