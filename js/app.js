@@ -479,7 +479,7 @@ function renderChart() {
     }
   }
 
-  inner.append(days, bars, hours);
+  inner.append(bars, hours, days);
   scroller.appendChild(inner);
 
   const body = document.createElement("div");
