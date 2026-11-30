@@ -23,10 +23,18 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Lees slim-toggles
+        id: toggles
+        run: |
+          actief=$(jq -r '[.slim.leap // false, .slim.tesla // false] | any' slim-state.json 2>/dev/null || echo true)
+          echo "actief=$actief" >> "$GITHUB_OUTPUT"
+
       - name: Installeer leapmotor-api en pynacl
+        if: steps.toggles.outputs.actief == 'true'
         run: pip install leapmotor-api pynacl
 
       - name: Certificaten ophalen
+        if: steps.toggles.outputs.actief == 'true'
         run: |
           mkdir -p certs certs-src
           wget -q https://github.com/markoceri/leapmotor-certs/archive/refs/tags/v1.0.0.zip

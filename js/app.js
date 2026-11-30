@@ -1023,44 +1023,7 @@ async function forceLeapPoll(dispatch = true) {
     leapPolling = false;
     return;
   }
-  const deadline = Date.now() + 180000;
-  const stop = () => {
-    clearInterval(timer);
-    leapPolling = false;
-    el.leapDot.classList.remove("polling");
-    leapWatchStop = null;
-  };
-  leapWatchStop = stop;
-  const startMetPendel = !!doelVerwacht.leap;
-  const timer = setInterval(async () => {
-    try {
-      const data = await haalStatusBestand("leap-status.json");
-      if (data && data.updatedAt && data.updatedAt !== before) {
-        renderLeapStatus(data);
-        if (doelVerwacht.leap && Date.now() < doelVerwacht.leap.tot) {
-          before = data.updatedAt;
-          return;
-        }
-        stop();
-        return;
-      }
-      const pendel = doelVerwacht.leap;
-      if (pendel && Date.now() >= pendel.tot) {
-        stop();
-        if (data) renderLeapStatus(data);
-        else await loadLeapStatus();
-        return;
-      }
-      if (startMetPendel && !pendel) {
-        stop();
-        return;
-      }
-    } catch {}
-    if (!startMetPendel && Date.now() > deadline) {
-      stop();
-      el.leapText.textContent = "Verversen duurde te lang; controleer de Actions-tab en probeer opnieuw";
-    }
-  }, 10000);
+  watchLeapStatus(before);
 }
 
 function renderUpdated() {
@@ -1504,6 +1467,9 @@ function watchLeapStatus(before, verwachting) {
       }
       if (!startMetPendel && Date.now() > deadline) {
         stop();
+        if (!verwachting) {
+          el.leapText.textContent = "Verversen duurde te lang; controleer de Actions-tab en probeer opnieuw";
+        }
         await loadLeapStatus();
       }
     } catch {}
@@ -1642,8 +1608,12 @@ el.ebtVeld.classList.toggle("uit", !state.ebtAan);
 el.opslagVeld.classList.toggle("uit", !state.opslagAan);
 
 setInterval(renderNowPrice, 60000);
-setInterval(loadLeapStatus, 300000);
-setInterval(loadTeslaStatus, 300000);
+// Eén 5-min-lus: leest statusbestanden + synchroniseert slim-instellingen
+setInterval(() => {
+  loadLeapStatus();
+  loadTeslaStatus();
+  syncSlimCentraal();
+}, 300000);
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
@@ -2355,10 +2325,10 @@ async function slimLadenBijOpen() {
       console.warn(`Slim laden starten mislukt: ${response.status}`);
       return;
     }
-    setTimeout(() => {
-      loadLeapStatus();
-      loadTeslaStatus();
-    }, 120000);
+    // Vervolg met de gewone watch-lussen: lezen elke 10-15 s en stoppen zodra
+    // de slim-run nieuwe status heeft gezet (i.p.v. één blind Read na 2 min).
+    watchLeapStatus(lastLeapUpdatedAt);
+    watchTeslaStatus(lastTeslaUpdatedAt);
   } catch {}
 }
 
@@ -2387,7 +2357,6 @@ loadLeapStatus().then(maybeAutoPollLeap);
 loadTeslaStatus().then(maybeAutoPollTesla);
 load();
 syncSlimCentraal().then(slimLadenBijOpen);
-setInterval(syncSlimCentraal, 300000);
 
 let installPrompt = null;
 

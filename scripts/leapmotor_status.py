@@ -54,9 +54,6 @@ def verzamel_status(client, vehicle=None):
         f"bibliotheek_plugged={bool(getattr(status, 'is_plugged', False))} "
         f"robuust_plugged={bereken_plugged(status, battery)}"
     )
-    raw = getattr(status, "raw", None)
-    if isinstance(raw, dict):
-        print("Ruwe status-payload: " + json.dumps(raw, sort_keys=True, default=str))
     model = getattr(vehicle, "car_type", None) or "Leapmotor"
     driving = getattr(status, "driving", None)
     speed = getattr(driving, "speed", None) if driving else None
