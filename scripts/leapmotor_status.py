@@ -10,6 +10,27 @@ import thuis_check
 
 STATUS_FILE = "leap-status.json"
 
+# chargeState-waarden die alleen voorkomen als er een kabel in zit:
+# 1=CHARGING, 2=FINISH, 4=SETTING, 6=PAUSE
+CHARGE_STATE_PLUGGED = {1, 2, 4, 6}
+
+
+def _int_waarde(waarde, standaard=0):
+    try:
+        return int(waarde)
+    except (TypeError, ValueError):
+        return standaard
+
+
+def bereken_plugged(status, battery):
+    """Robuuste kabel-check: signaal 47 (acInputSlowCharge) hangt vast op 1 na een
+    AC-sessie en is onbetrouwbaar. Gebruik dcInputFastCharge (1197) en chargeState;
+    beide zijn alleen actief met kabel erin. Kabel eruit -> state terug naar 0."""
+    parked = bool(getattr(status, "is_parked", False))
+    dc = _int_waarde(getattr(battery, "dc_input_fast_charge", None))
+    state = _int_waarde(getattr(battery, "charge_state", None), standaard=None)
+    return parked and (dc == 1 or state in CHARGE_STATE_PLUGGED)
+
 
 def verzamel_status(client, vehicle=None):
     if vehicle is None:
@@ -29,7 +50,9 @@ def verzamel_status(client, vehicle=None):
         f"acInputSlowCharge={getattr(battery, 'ac_input_slow_charge', None)} "
         f"dcInputFastCharge={getattr(battery, 'dc_input_fast_charge', None)} "
         f"chargeState={getattr(battery, 'charge_state', None)} "
-        f"collectTime={getattr(status, 'collect_time', None)}"
+        f"collectTime={getattr(status, 'collect_time', None)} "
+        f"bibliotheek_plugged={bool(getattr(status, 'is_plugged', False))} "
+        f"robuust_plugged={bereken_plugged(status, battery)}"
     )
     raw = getattr(status, "raw", None)
     if isinstance(raw, dict):
@@ -52,7 +75,7 @@ def verzamel_status(client, vehicle=None):
         "soc": getattr(battery, "soc", None),
         "rangeKm": getattr(battery, "expected_mileage", None),
         "charging": bool(getattr(status, "is_charging", False)),
-        "plugged": bool(getattr(status, "is_plugged", False)),
+        "plugged": bereken_plugged(status, battery),
         "powerKw": getattr(battery, "charging_power_kw", None),
         "chargeLimit": (schedule or {}).get("chargesoc"),
         "driving": bool(getattr(status, "is_driving", False)),
