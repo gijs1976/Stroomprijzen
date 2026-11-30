@@ -37,7 +37,7 @@
   },
   "teLangzaam": {
     "leap": "",
-    "tesla": ""
+    "tesla": "laadt langzamer (3,0 kW i.p.v. 6,5 kW); eindtijd 06:00 wordt niet gehaald"
   },
   "minSoc": 20,
   "laadblokken": {
@@ -58,5 +58,5 @@
       "nodig": 5
     }
   },
-  "updatedAt": "2026-11-30T22:01:13+00:00"
+  "updatedAt": "2026-11-30T22:10:05+00:00"
 }
