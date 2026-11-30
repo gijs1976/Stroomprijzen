@@ -1,7 +1,7 @@
 {
   "slim": {
     "leap": true,
-    "tesla": true
+    "tesla": false
   },
   "eindtijd": {
     "leap": "07:00",
@@ -48,18 +48,10 @@
       "nodig": 4
     },
     "tesla": {
-      "uren": [
-        1795996800000,
-        1796000400000,
-        1796004000000,
-        1796007600000,
-        1796011200000,
-        1796072400000,
-        1796076000000
-      ],
-      "melding": "±7 uur nodig; laadt door voorbij de eindtijd 06:00",
-      "nodig": 7
+      "uren": [],
+      "melding": "",
+      "nodig": null
     }
   },
-  "updatedAt": "2026-11-30T00:12:55+00:00"
+  "updatedAt": "2026-11-30T00:13:14+00:00"
 }
