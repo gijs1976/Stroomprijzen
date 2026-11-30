@@ -33,7 +33,7 @@
   },
   "appLaden": {
     "leap": false,
-    "tesla": false
+    "tesla": true
   },
   "teLangzaam": {
     "leap": "",
@@ -58,5 +58,5 @@
       "nodig": 5
     }
   },
-  "updatedAt": "2026-11-30T21:51:30+00:00"
+  "updatedAt": "2026-11-30T22:01:13+00:00"
 }
