@@ -313,7 +313,7 @@ function blokVoorAuto(naam) {
     };
   }
   const nu = Date.now();
-  const reeks = prijsReeks();
+  const reeks = prijsReeks().filter((p) => p.start + HOUR_MS > nu);
   const eindMs = volgendeEindtijdMs(eindTijd, nu);
   const binnen = eindMs ? reeks.filter((p) => p.start + HOUR_MS <= eindMs) : reeks;
   const windowUur = binnen.length;
