@@ -78,8 +78,27 @@ def asleep_status(display_name, vin):
     }
 
 
+def sessie_uit_bestanden():
+    """Hergebruik het access-token dat de token-stap van deze job al ophaalde,
+    zodat het refresh-token niet (nogmaals) verbruikt en geroteerd wordt."""
+    try:
+        with open("tesla-token.txt") as handle:
+            access_token = handle.read().strip()
+        with open("tesla-vin.txt") as handle:
+            vin = handle.read().strip()
+    except OSError:
+        return None
+    if not access_token or not vin:
+        return None
+    return {"access_token": access_token, "vin": vin}
+
+
 def main():
-    session = acquire()
+    session = sessie_uit_bestanden()
+    if session:
+        print("Access-token hergebruikt uit tesla-token.txt; refresh-token niet verbruikt")
+    else:
+        session = acquire()
     if not session:
         return 0
     access_token = session["access_token"]
