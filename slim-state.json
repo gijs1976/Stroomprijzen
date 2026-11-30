@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 42,
-    "tesla": 42
+    "tesla": 45
   },
   "laatsteLimiet": {
     "leap": 95,
@@ -58,5 +58,5 @@
       "nodig": 5
     }
   },
-  "updatedAt": "2026-11-30T22:46:36+00:00"
+  "updatedAt": "2026-11-30T22:47:05+00:00"
 }
