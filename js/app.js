@@ -2086,8 +2086,8 @@ function zetSlimMelding(msgEl, tekst, klasse) {
   msgEl.hidden = !tekst;
 }
 
-// -- Laadmonitor: eerste minuten na laadstart vaker verversen (vermogen loopt op) --
-const LAAD_MONITOR_DUUR = 4 * 60000;
+// -- Laadmonitor: vaker verversen na laadstart (vermogen loopt op) en na slim-inschakelen tijdens laden (stop netjes oppikken) --
+const LAAD_MONITOR_DUUR = 3 * 60000;
 const LAAD_MONITOR_INTERVAL = { leap: 90000, tesla: 60000 };
 const laadMonitor = {
   leap: { tot: 0, volgende: 0, timer: null },
@@ -2154,8 +2154,13 @@ function bindSlimToggle(input, key, naam) {
     if (lastLeapData) renderLeapStatus(lastLeapData);
     if (lastTeslaData) renderTeslaStatus(lastTeslaData);
     if (input.checked) {
-      if (naam === "tesla") forceTeslaPoll();
-      else forceLeapPoll();
+      if (naam === "tesla") {
+        if (teslaCharging) startLaadMonitor("tesla");
+        forceTeslaPoll();
+      } else {
+        if (leapCharging) startLaadMonitor("leap");
+        forceLeapPoll();
+      }
     }
   });
 }
