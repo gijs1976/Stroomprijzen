@@ -10,6 +10,7 @@ import {
   groupByDay,
   hourLabel,
   localDateKey,
+  mapPubliekePrijzen,
   niceScale,
   withSurcharge,
   zonedTimeToUtcMs,
@@ -57,6 +58,46 @@ test("groupByDay verdeelt 48 uurprijzen over twee dagen", () => {
   assert.deepEqual([...days.keys()], ["2026-11-27", "2026-11-28"]);
   assert.equal(days.get("2026-11-27").length, 24);
   assert.equal(days.get("2026-11-27")[0].price, 0.2);
+});
+
+test("mapPubliekePrijzen zet nieuwe endpoint-response om naar oud formaat", () => {
+  const data = {
+    interval: "RESPONSE_INTERVAL_HOUR",
+    base: [
+      {
+        start: "2026-11-27T23:00:00Z",
+        end: "2026-11-28T00:00:00Z",
+        price: { value: "0.19769" },
+      },
+      {
+        start: "2026-11-28T00:00:00Z",
+        end: "2026-11-28T01:00:00Z",
+        price: { value: "0.2044525" },
+      },
+      { start: "2026-11-28T01:00:00Z", end: "2026-11-28T02:00:00Z", price: null },
+    ],
+  };
+  const entries = mapPubliekePrijzen(data);
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].readingDate, "2026-11-27T23:00:00Z");
+  assert.ok(Math.abs(entries[0].price - 0.19769 * 1.21) < 1e-12);
+  assert.ok(Math.abs(entries[1].price - 0.247387525) < 1e-12);
+});
+
+const days = groupByDay(
+  mapPubliekePrijzen({
+    base: [
+      { start: "2026-11-27T23:00:00Z", price: { value: "0.10" } },
+      { start: "2026-11-28T00:00:00Z", price: { value: "0.11" } },
+    ],
+  }),
+  TZ,
+);
+test("mapPubliekePrijzen voedt groupByDay zonder wijzigingen", () => {
+  assert.deepEqual([...days.keys()], ["2026-11-28"]);
+  assert.equal(days.get("2026-11-28").length, 2);
+  assert.equal(mapPubliekePrijzen({}).length, 0);
+  assert.equal(mapPubliekePrijzen(null).length, 0);
 });
 
 test("apiDateRange bouwt geldige ISO-tijdstempels", () => {

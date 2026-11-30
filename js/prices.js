@@ -101,6 +101,19 @@ export function groupByDay(entries, tz = TZ) {
   return days;
 }
 
+export const BTW_FACTOR = 1.21;
+
+export function mapPubliekePrijzen(data) {
+  const items = Array.isArray(data?.base) ? data.base : [];
+  return items
+    .filter((item) => typeof item?.start === "string" && item?.price?.value != null)
+    .map((item) => ({
+      readingDate: item.start,
+      price: Number(item.price.value) * BTW_FACTOR,
+    }))
+    .filter((entry) => Number.isFinite(entry.price));
+}
+
 export function withSurcharge(prices, surcharge) {
   if (!surcharge) return prices;
   return prices.map((point) => ({

@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -12,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Amsterdam")
 API_URL = "https://api.energyzero.nl/v1/energyprices"
+PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices"
 STATE_FILE = "slim-state.json"
 STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}
 STATUS_SCRIPTS = {
@@ -56,7 +58,44 @@ def save_json(path, data):
         handle.write("\n")
 
 
+def parse_publieke_prijzen(data):
+    punten = []
+    for item in data.get("base") or []:
+        try:
+            start = datetime.fromisoformat(item["start"].replace("Z", "+00:00"))
+            prijs = float(item["price"]["value"]) * 1.21
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+        punten.append({"start": start, "price": prijs})
+    punten.sort(key=lambda p: p["start"])
+    return punten
+
+
 def haal_prijzen():
+    try:
+        datum = (datetime.now(TZ) + timedelta(days=1)).strftime("%d-%m-%Y")
+        params = urllib.parse.urlencode(
+            {
+                "energyType": "ENERGY_TYPE_ELECTRICITY",
+                "date": datum,
+                "interval": "INTERVAL_HOUR",
+            }
+        )
+        req = urllib.request.Request(
+            f"{PUBLIC_API_URL}?{params}",
+            headers={"Accept": "application/json", "User-Agent": "Stroomprijzen/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode())
+        punten = parse_publieke_prijzen(data)
+        if punten:
+            return punten
+    except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError):
+        pass
+    return haal_prijzen_oud()
+
+
+def haal_prijzen_oud():
     nu = datetime.now(TZ)
     van = datetime(nu.year, nu.month, nu.day, tzinfo=TZ)
     tot = van + timedelta(days=2) - timedelta(milliseconds=1)
