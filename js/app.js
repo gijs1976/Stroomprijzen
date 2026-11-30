@@ -2093,8 +2093,8 @@ const laadMonitor = {
   leap: { tot: 0, volgende: 0, timer: null },
   tesla: { tot: 0, volgende: 0, timer: null },
 };
-let leapWasLaden = false;
-let teslaWasLaden = false;
+let leapMonitorWasLaden = false;
+let teslaMonitorWasLaden = false;
 
 function stopLaadMonitor(naam) {
   const m = laadMonitor[naam];
@@ -2130,14 +2130,14 @@ function tickLaadMonitor(naam) {
 
 function beheerLaadMonitor(naam, data) {
   const laden = data.charging === true;
-  const wasLaden = naam === "leap" ? leapWasLaden : teslaWasLaden;
+  const wasLaden = naam === "leap" ? leapMonitorWasLaden : teslaMonitorWasLaden;
   if (laden && !wasLaden) {
     startLaadMonitor(naam);
   } else if (!laden && laadMonitor[naam].tot) {
     stopLaadMonitor(naam);
   }
-  if (naam === "leap") leapWasLaden = laden;
-  else teslaWasLaden = laden;
+  if (naam === "leap") leapMonitorWasLaden = laden;
+  else teslaMonitorWasLaden = laden;
 }
 
 function bindSlimToggle(input, key, naam) {
