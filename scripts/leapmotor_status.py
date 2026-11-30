@@ -24,6 +24,13 @@ def verzamel_status(client, vehicle=None):
     except Exception:
         schedule = None
     battery = getattr(status, "battery", None)
+    print(
+        "Ruwe laadvelden: "
+        f"acInputSlowCharge={getattr(battery, 'ac_input_slow_charge', None)} "
+        f"dcInputFastCharge={getattr(battery, 'dc_input_fast_charge', None)} "
+        f"chargeState={getattr(battery, 'charge_state', None)} "
+        f"collectTime={getattr(status, 'collect_time', None)}"
+    )
     model = getattr(vehicle, "car_type", None) or "Leapmotor"
     driving = getattr(status, "driving", None)
     speed = getattr(driving, "speed", None) if driving else None
