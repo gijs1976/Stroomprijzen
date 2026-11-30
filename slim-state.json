@@ -1,7 +1,7 @@
 {
   "slim": {
     "leap": true,
-    "tesla": false
+    "tesla": true
   },
   "eindtijd": {
     "leap": "07:00",
@@ -20,11 +20,11 @@
     "tesla": 65.0
   },
   "laatsteSoc": {
-    "leap": 48,
+    "leap": 50,
     "tesla": 24
   },
   "laatsteLimiet": {
-    "leap": 95,
+    "leap": 94,
     "tesla": 86
   },
   "laatsteSlimStop": {
@@ -42,17 +42,24 @@
         1795996800000,
         1796000400000,
         1796004000000,
-        1796007600000,
-        1796011200000
+        1796007600000
       ],
       "melding": "",
-      "nodig": 5
+      "nodig": 4
     },
     "tesla": {
-      "uren": [],
-      "melding": "",
-      "nodig": null
+      "uren": [
+        1795996800000,
+        1796000400000,
+        1796004000000,
+        1796007600000,
+        1796011200000,
+        1796072400000,
+        1796076000000
+      ],
+      "melding": "±7 uur nodig; laadt door voorbij de eindtijd 06:00",
+      "nodig": 7
     }
   },
-  "updatedAt": "2026-11-30T00:12:36+00:00"
+  "updatedAt": "2026-11-30T00:12:55+00:00"
 }
