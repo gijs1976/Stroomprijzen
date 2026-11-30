@@ -944,7 +944,10 @@ function renderLeapStatus(data) {
       const kosten = sessiekosten("leap", data);
       zetSlimMelding(el.leapSlimMsg, `Slimme laadsessie voltooid${kosten !== null ? `: ${formatEurBedrag(kosten)}` : ""}`, "slim-msg groen");
     } else {
-      zetSlimMelding(el.leapSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+      const volgendeLeap = volgendBlokStart("leap");
+      zetSlimMelding(el.leapSlimMsg, volgendeLeap !== null
+        ? `Slim laden is bezig — opladen start om ${formatClock(volgendeLeap)} uur`
+        : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
     }
   } else {
     zetSlimMelding(el.leapSlimMsg, null);
@@ -1269,7 +1272,10 @@ function renderTeslaStatus(data) {
       const kosten = sessiekosten("tesla", data);
       zetSlimMelding(el.teslaSlimMsg, `Slimme laadsessie voltooid${kosten !== null ? `: ${formatEurBedrag(kosten)}` : ""}`, "slim-msg groen");
     } else {
-      zetSlimMelding(el.teslaSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+      const volgendeTesla = volgendBlokStart("tesla");
+      zetSlimMelding(el.teslaSlimMsg, volgendeTesla !== null
+        ? `Slim laden is bezig — opladen start om ${formatClock(volgendeTesla)} uur`
+        : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
     }
   } else {
     zetSlimMelding(el.teslaSlimMsg, null);
@@ -2057,6 +2063,17 @@ function slimKlaarOm(naam, data) {
   const restKwh = ((limiet - soc) / 100) * (slimCentraal.capKwh?.[naam] ?? 0);
   if (!(restKwh > 0) || !(vermogen > 0)) return null;
   return formatClock(Date.now() + (restKwh / vermogen) * 3600000);
+}
+
+function volgendBlokStart(naam) {
+  const info = laadBlokken[naam];
+  if (!info || !Array.isArray(info.uren) || info.uren.length === 0) return null;
+  const nu = Date.now();
+  let volgende = null;
+  for (const start of info.uren) {
+    if (start + HOUR_MS > nu && (volgende === null || start < volgende)) volgende = start;
+  }
+  return volgende;
 }
 
 function zetSlimMelding(msgEl, tekst, klasse) {
