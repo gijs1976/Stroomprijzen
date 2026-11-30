@@ -923,6 +923,7 @@ function renderLeapStatus(data) {
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && (data.charging !== true || leapMinActief) && !leapWacht);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   el.leapSlim.parentElement.classList.toggle("oranje", leapWacht && !leapOffline);
+  beheerLaadMonitor("leap", data);
   werkSessieBij("leap", data);
   if (leapWacht) {
     zetSlimMelding(el.leapSlimMsg, leapOffline
@@ -1251,6 +1252,7 @@ function renderTeslaStatus(data) {
   el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && (data.charging !== true || teslaMinActief) && !teslaWacht);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
   el.teslaSlim.parentElement.classList.toggle("oranje", teslaWacht && !teslaOffline);
+  beheerLaadMonitor("tesla", data);
   werkSessieBij("tesla", data);
   if (teslaWacht) {
     zetSlimMelding(el.teslaSlimMsg, teslaOffline
@@ -1433,6 +1435,7 @@ async function teslaCommand(actie) {
         el.teslaText.textContent = "Laden wordt gestart…";
         el.teslaCharge.classList.add("on");
         setSlim(el.teslaSlim, TESLA_SLIM_KEY, false, "tesla");
+        startLaadMonitor("tesla");
         watchTeslaStatus(lastTeslaUpdatedAt, "charging");
       } else if (actie === "charging-stop") {
         teslaCharging = false;
@@ -1525,6 +1528,7 @@ async function leapCommand(actie) {
         el.leapText.textContent = "Laden wordt gestart\u2026";
         el.leapCharge.classList.add("on");
         setSlim(el.leapSlim, LEAP_SLIM_KEY, false, "leap");
+        startLaadMonitor("leap");
         watchLeapStatus(lastLeapUpdatedAt, "charging");
       } else if (actie === "charging-stop") {
         leapCharging = false;
@@ -2080,6 +2084,60 @@ function zetSlimMelding(msgEl, tekst, klasse) {
   msgEl.textContent = tekst ?? "";
   msgEl.className = tekst ? klasse : "slim-msg";
   msgEl.hidden = !tekst;
+}
+
+// -- Laadmonitor: eerste minuten na laadstart vaker verversen (vermogen loopt op) --
+const LAAD_MONITOR_DUUR = 4 * 60000;
+const LAAD_MONITOR_INTERVAL = { leap: 90000, tesla: 60000 };
+const laadMonitor = {
+  leap: { tot: 0, volgende: 0, timer: null },
+  tesla: { tot: 0, volgende: 0, timer: null },
+};
+let leapWasLaden = false;
+let teslaWasLaden = false;
+
+function stopLaadMonitor(naam) {
+  const m = laadMonitor[naam];
+  if (m.timer) {
+    clearInterval(m.timer);
+    m.timer = null;
+  }
+  m.tot = 0;
+  m.volgende = 0;
+}
+
+function startLaadMonitor(naam) {
+  const m = laadMonitor[naam];
+  if (m.tot && Date.now() < m.tot) return;
+  m.tot = Date.now() + LAAD_MONITOR_DUUR;
+  m.volgende = 0;
+  if (!m.timer) {
+    m.timer = setInterval(() => tickLaadMonitor(naam), 5000);
+  }
+}
+
+function tickLaadMonitor(naam) {
+  const m = laadMonitor[naam];
+  if (Date.now() >= m.tot) {
+    stopLaadMonitor(naam);
+    return;
+  }
+  if (document.hidden || Date.now() < m.volgende) return;
+  m.volgende = Date.now() + LAAD_MONITOR_INTERVAL[naam];
+  if (naam === "leap") forceLeapPoll();
+  else forceTeslaPoll();
+}
+
+function beheerLaadMonitor(naam, data) {
+  const laden = data.charging === true;
+  const wasLaden = naam === "leap" ? leapWasLaden : teslaWasLaden;
+  if (laden && !wasLaden) {
+    startLaadMonitor(naam);
+  } else if (!laden && laadMonitor[naam].tot) {
+    stopLaadMonitor(naam);
+  }
+  if (naam === "leap") leapWasLaden = laden;
+  else teslaWasLaden = laden;
 }
 
 function bindSlimToggle(input, key, naam) {
