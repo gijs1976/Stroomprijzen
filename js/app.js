@@ -295,12 +295,11 @@ function blokVoorAuto(naam) {
   const eindTijd = slimCentraal.eindtijd?.[naam] || "";
   const server = slimCentraal.laadblokken?.[naam];
   const serverMs = Date.parse(slimCentraal.updatedAt || "");
-  const serverVers = server
+  const gebruikServer = server
     && Array.isArray(server.uren)
     && Number.isFinite(serverMs)
-    && Date.now() - serverMs < 20 * 60000
     && (!blokFlipTijd[naam] || serverMs >= blokFlipTijd[naam]);
-  if (serverVers) {
+  if (gebruikServer) {
     return {
       uren: server.uren,
       duur: server.uren.length,
@@ -1801,11 +1800,11 @@ async function syncSlimCentraal() {
       }
       return;
     }
-    if (typeof data.slim?.leap === "boolean") {
+    if (typeof data.slim?.leap === "boolean" && (!blokFlipTijd.leap || Date.parse(data.updatedAt || "") >= blokFlipTijd.leap)) {
       slimCentraal.slim.leap = data.slim.leap;
       setSlim(el.leapSlim, LEAP_SLIM_KEY, data.slim.leap);
     }
-    if (typeof data.slim?.tesla === "boolean") {
+    if (typeof data.slim?.tesla === "boolean" && (!blokFlipTijd.tesla || Date.parse(data.updatedAt || "") >= blokFlipTijd.tesla)) {
       slimCentraal.slim.tesla = data.slim.tesla;
       setSlim(el.teslaSlim, TESLA_SLIM_KEY, data.slim.tesla);
     }
@@ -2140,6 +2139,7 @@ loadLeapStatus().then(maybeAutoPollLeap);
 loadTeslaStatus().then(maybeAutoPollTesla);
 load();
 syncSlimCentraal().then(slimLadenBijOpen);
+setInterval(syncSlimCentraal, 300000);
 
 let installPrompt = null;
 
