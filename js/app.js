@@ -887,6 +887,7 @@ function renderLeapStatus(data) {
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && (data.charging !== true || leapMinActief) && !leapWacht);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   el.leapSlim.parentElement.classList.toggle("oranje", leapWacht && !leapOffline);
+  werkSessieBij("leap", data);
   if (leapWacht) {
     zetSlimMelding(el.leapSlimMsg, leapOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
@@ -904,7 +905,8 @@ function renderLeapStatus(data) {
       && data.chargeLimit !== null && data.chargeLimit !== undefined
       && data.soc >= data.chargeLimit;
     if (voltooid) {
-      zetSlimMelding(el.leapSlimMsg, "Laadsessie voltooid", "slim-msg groen");
+      const kosten = sessiekosten("leap", data);
+      zetSlimMelding(el.leapSlimMsg, `Slimme laadsessie voltooid${kosten !== null ? `: ${formatEurBedrag(kosten)}` : ""}`, "slim-msg groen");
     } else {
       zetSlimMelding(el.leapSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
     }
@@ -1183,6 +1185,7 @@ function renderTeslaStatus(data) {
   el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && (data.charging !== true || teslaMinActief) && !teslaWacht);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
   el.teslaSlim.parentElement.classList.toggle("oranje", teslaWacht && !teslaOffline);
+  werkSessieBij("tesla", data);
   if (teslaWacht) {
     zetSlimMelding(el.teslaSlimMsg, teslaOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
@@ -1200,7 +1203,8 @@ function renderTeslaStatus(data) {
       && data.chargeLimit !== null && data.chargeLimit !== undefined
       && data.soc >= data.chargeLimit;
     if (voltooid) {
-      zetSlimMelding(el.teslaSlimMsg, "Laadsessie voltooid", "slim-msg groen");
+      const kosten = sessiekosten("tesla", data);
+      zetSlimMelding(el.teslaSlimMsg, `Slimme laadsessie voltooid${kosten !== null ? `: ${formatEurBedrag(kosten)}` : ""}`, "slim-msg groen");
     } else {
       zetSlimMelding(el.teslaSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
     }
@@ -1895,6 +1899,84 @@ function setSlim(input, key, value, naam) {
     slimCentraal.slim[naam] = value;
     schrijfSlimCentraal();
   }
+}
+
+const SESSIE_KEYS = { leap: "slimSessieLeap", tesla: "slimSessieTesla" };
+const RUST_SOC_KEYS = { leap: "rustSocLeap", tesla: "rustSocTesla" };
+
+function leesJsonOpslag(key) {
+  try {
+    const ruw = localStorage.getItem(key);
+    return ruw ? JSON.parse(ruw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function schrijfJsonOpslag(key, waarde) {
+  try {
+    if (waarde === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(waarde));
+  } catch {}
+}
+
+function werkSessieBij(naam, data) {
+  const soc = data.soc;
+  if (soc === null || soc === undefined || data.asleep === true) {
+    return leesJsonOpslag(SESSIE_KEYS[naam]);
+  }
+  const key = SESSIE_KEYS[naam];
+  if (data.charging !== true) {
+    const rust = leesJsonOpslag(RUST_SOC_KEYS[naam]);
+    if (!rust || rust.soc !== soc) {
+      schrijfJsonOpslag(RUST_SOC_KEYS[naam], { soc, tijd: Date.now() });
+    }
+    if (data.plugged !== true) schrijfJsonOpslag(key, null);
+    return leesJsonOpslag(key);
+  }
+  let sessie = leesJsonOpslag(key);
+  if (!sessie) {
+    const rust = leesJsonOpslag(RUST_SOC_KEYS[naam]);
+    sessie = {
+      startSoc: rust && Number.isFinite(rust.soc) ? rust.soc : soc,
+      start: rust && Number.isFinite(rust.tijd) ? rust.tijd : Date.now(),
+    };
+    schrijfJsonOpslag(key, sessie);
+  }
+  return sessie;
+}
+
+function sessiekosten(naam, data) {
+  const sessie = leesJsonOpslag(SESSIE_KEYS[naam]);
+  const cap = slimCentraal.capKwh?.[naam];
+  const soc = data.soc;
+  if (!sessie || !cap || soc === null || soc === undefined) return null;
+  if (!Number.isFinite(sessie.startSoc) || soc <= sessie.startSoc) return null;
+  const energie = ((soc - sessie.startSoc) / 100) * cap;
+  const prijzen = new Map();
+  for (const punten of state.days.values()) {
+    for (const punt of punten) {
+      prijzen.set(punt.start, punt.price + state.ebt + state.opslag);
+    }
+  }
+  const eersteUur = Math.floor(sessie.start / HOUR_MS);
+  const laatsteUur = Math.floor(Date.now() / HOUR_MS);
+  if (laatsteUur < eersteUur) return null;
+  let som = 0;
+  let bekendeUren = 0;
+  for (let uur = eersteUur; uur <= laatsteUur; uur++) {
+    const prijs = prijzen.get(uur * HOUR_MS);
+    if (prijs !== undefined) {
+      som += prijs;
+      bekendeUren++;
+    }
+  }
+  if (bekendeUren === 0) return null;
+  return (energie / bekendeUren) * som;
+}
+
+function formatEurBedrag(waarde) {
+  return `\u20ac${(Math.round(waarde * 100) / 100).toFixed(2).replace(".", ",")}`;
 }
 
 function slimKlaarOm(naam, data) {
