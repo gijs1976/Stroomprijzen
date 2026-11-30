@@ -947,7 +947,7 @@ function renderLeapStatus(data) {
     } else {
       const volgendeLeap = volgendBlokStart("leap");
       zetSlimMelding(el.leapSlimMsg, volgendeLeap !== null
-        ? `Slim laden is bezig — opladen start om ${formatClock(volgendeLeap)} uur`
+        ? `Slim laden is bezig — opladen start rond ${formatClock(volgendeLeap)} uur`
         : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
     }
   } else {
@@ -1239,7 +1239,7 @@ function renderTeslaStatus(data) {
     } else {
       const volgendeTesla = volgendBlokStart("tesla");
       zetSlimMelding(el.teslaSlimMsg, volgendeTesla !== null
-        ? `Slim laden is bezig — opladen start om ${formatClock(volgendeTesla)} uur`
+        ? `Slim laden is bezig — opladen start rond ${formatClock(volgendeTesla)} uur`
         : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
     }
   } else {
