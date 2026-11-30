@@ -4,8 +4,8 @@ const ASSETS = [
   "./index.html",
   "./manifest.json?v=3",
   "./favicon.svg?v=2",
-  "./css/style.css?v=170",
-  "./js/app.js?v=170",
+  "./css/style.css?v=171",
+  "./js/app.js?v=171",
   "./js/prices.js?v=26",
 ];
 

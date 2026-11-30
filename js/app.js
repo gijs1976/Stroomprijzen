@@ -899,7 +899,15 @@ function renderLeapStatus(data) {
     const klaar = slimKlaarOm("leap", data);
     zetSlimMelding(el.leapSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
   } else if (el.leapSlim.checked && data.thuis === true && data.plugged === true) {
-    zetSlimMelding(el.leapSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+    const voltooid = data.charging !== true
+      && data.soc !== null && data.soc !== undefined
+      && data.chargeLimit !== null && data.chargeLimit !== undefined
+      && data.soc >= data.chargeLimit;
+    if (voltooid) {
+      zetSlimMelding(el.leapSlimMsg, "Laadsessie voltooid", "slim-msg groen");
+    } else {
+      zetSlimMelding(el.leapSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+    }
   } else {
     zetSlimMelding(el.leapSlimMsg, null);
   }
@@ -1187,7 +1195,15 @@ function renderTeslaStatus(data) {
     const klaar = slimKlaarOm("tesla", data);
     zetSlimMelding(el.teslaSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
   } else if (el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
-    zetSlimMelding(el.teslaSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+    const voltooid = data.charging !== true
+      && data.soc !== null && data.soc !== undefined
+      && data.chargeLimit !== null && data.chargeLimit !== undefined
+      && data.soc >= data.chargeLimit;
+    if (voltooid) {
+      zetSlimMelding(el.teslaSlimMsg, "Laadsessie voltooid", "slim-msg groen");
+    } else {
+      zetSlimMelding(el.teslaSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+    }
   } else {
     zetSlimMelding(el.teslaSlimMsg, null);
   }
