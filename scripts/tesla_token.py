@@ -127,6 +127,22 @@ def acquire():
 
 
 def main():
+    if os.environ.get("SLIM_TOKEN_SKIP") == "1":
+        opgeslagen = None
+        try:
+            with open("slim-state.json", encoding="utf-8") as handle:
+                opgesladen = json.load(handle)
+        except (OSError, ValueError):
+            opgesladen = None
+        slim = (opgesladen or {}).get("slim") or {}
+        if (
+            isinstance(opgesladen, dict)
+            and isinstance(slim, dict)
+            and slim.get("leap") is False
+            and slim.get("tesla") is False
+        ):
+            print("Slim laden uit voor beide auto's; Tesla-token niet ververst")
+            return 0
     session = acquire()
     if not session:
         return 0

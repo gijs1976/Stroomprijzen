@@ -37,6 +37,7 @@ jobs:
 
       - name: Tesla access-token ophalen
         env:
+          SLIM_TOKEN_SKIP: "1"
           TESLA_CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
           TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
           TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
