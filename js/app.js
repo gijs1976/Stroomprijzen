@@ -934,8 +934,18 @@ function renderLeapStatus(data) {
   } else if (leapMinActief) {
     zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.leapSlim.checked && data.thuis === true && data.plugged === true) {
-    const klaar = slimKlaarOm("leap", data);
-    zetSlimMelding(el.leapSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
+    const inBlok = (laadBlokken.leap?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
+    if (inBlok) {
+      const klaar = slimKlaarOm("leap", data);
+      zetSlimMelding(el.leapSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
+    } else {
+      // Laadt buiten de slimme uren (bv. handmatig gestart en dan slim aan):
+      // de slim-keten gaat de auto stoppen — zelfde melding als het wachten.
+      const volgendeLeap = volgendBlokStart("leap");
+      zetSlimMelding(el.leapSlimMsg, volgendeLeap !== null
+        ? `Slim laden is bezig — opladen start rond ${formatClock(volgendeLeap)} uur`
+        : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+    }
   } else if (el.leapSlim.checked && data.thuis === true && data.plugged === true) {
     const voltooid = data.charging !== true
       && data.soc !== null && data.soc !== undefined
@@ -1226,8 +1236,18 @@ function renderTeslaStatus(data) {
   } else if (teslaMinActief) {
     zetSlimMelding(el.teslaSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
-    const klaar = slimKlaarOm("tesla", data);
-    zetSlimMelding(el.teslaSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
+    const inBlok = (laadBlokken.tesla?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
+    if (inBlok) {
+      const klaar = slimKlaarOm("tesla", data);
+      zetSlimMelding(el.teslaSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
+    } else {
+      // Laadt buiten de slimme uren (bv. handmatig gestart en dan slim aan):
+      // de slim-keten gaat de auto stoppen — zelfde melding als het wachten.
+      const volgendeTesla = volgendBlokStart("tesla");
+      zetSlimMelding(el.teslaSlimMsg, volgendeTesla !== null
+        ? `Slim laden is bezig — opladen start rond ${formatClock(volgendeTesla)} uur`
+        : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+    }
   } else if (el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
     const voltooid = data.charging !== true
       && data.soc !== null && data.soc !== undefined
