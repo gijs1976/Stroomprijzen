@@ -1815,6 +1815,30 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam) {
       werkDoelKnopBij(naam, inputEl, knopEl, key);
       if (naam === "leap") forceLeapPoll(false);
       else forceTeslaPoll(false);
+      // Nieuw doel = andere laadblokken: de slim-keten direct laten herberekenen
+      // (de cron doet dat pas bij de volgende run), zodat grafiek en melding de
+      // nieuwe uren meten tonen. Alleen bij slim aan; anders geen blokken en
+      // geen onnodige extra Leapmotor-login.
+      const slimAan = naam === "leap" ? el.leapSlim.checked : el.teslaSlim.checked;
+      if (slimAan) {
+        try {
+          const kick = await dispatchWorkflow(SLIM_LADEN_URL);
+          if (kick && !kick.ok) {
+            console.warn(`Slim laden herberekenen mislukt: ${kick.status}`);
+          } else if (naam === "leap") {
+            watchLeapStatus(lastLeapUpdatedAt);
+          } else {
+            watchTeslaStatus(lastTeslaUpdatedAt);
+          }
+          // De slim-run schrijft blokken én status in één keer; haal ze op
+          // zodra de run klaar kan zijn (de 5-min-lus is de backup).
+          setTimeout(() => {
+            loadLeapStatus();
+            loadTeslaStatus();
+            syncSlimCentraal();
+          }, 2 * 60 * 1000);
+        } catch {}
+      }
       setTimeout(() => {
         loadLeapStatus();
         loadTeslaStatus();
