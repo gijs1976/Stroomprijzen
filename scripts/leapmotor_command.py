@@ -176,7 +176,11 @@ def main():
             if not 50 <= waarde <= 100:
                 print(f"Ongeldig percentage: {waarde} (toegestaan 50-100)")
                 return 1
-            client.set_charge_limit(vin, waarde)
+            antwoord = client.set_charge_limit(vin, waarde)
+            # De nieuwe limiet is nu het echte doel: een eventueel lopende
+            # limiet-stop vervalt, de status-check ziet direct de nieuwe
+            # waarde, en een latere start herstelt niet meer naar een oude.
+            bewaar_herstel_limiet(waarde)
         else:
             print(f"Onbekende actie: {actie}")
             return 1
