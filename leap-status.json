@@ -5,11 +5,11 @@
   "charging": false,
   "plugged": true,
   "powerKw": 0.0,
-  "chargeLimit": 69,
+  "chargeLimit": 70,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "thuis": true,
-  "updatedAt": "2026-12-01T11:26:56+00:00",
+  "updatedAt": "2026-12-01T11:27:00+00:00",
   "limietVerlaagd": true
 }
