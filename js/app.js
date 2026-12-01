@@ -727,23 +727,34 @@ function schrijfWasLaden(key, waarde) {
   } catch {}
 }
 
+// Handmatig gestarte sessie: we slaan het STARTTIJDSTIP op (geen simpele "1"),
+// zodat een latere slim-stop de claim kan aflossen. Neemt slim de sessie over
+// en stopt hij hem, dan is dat een bekend einde — geen "onverwacht gestopt".
 function leesAppLaden(key) {
   try {
-    return localStorage.getItem(key) === "1";
+    const waarde = Number(localStorage.getItem(key));
+    return Number.isFinite(waarde) && waarde > 0 ? waarde : 0;
   } catch {
-    return false;
+    return 0;
   }
 }
 
 function schrijfAppLaden(key, waarde) {
   try {
-    if (waarde) localStorage.setItem(key, "1");
+    if (waarde) localStorage.setItem(key, String(Date.now()));
     else localStorage.removeItem(key);
   } catch {}
 }
 
 function appLadenActief(naam, key) {
-  return leesAppLaden(key) || slimCentraal.appLaden?.[naam] === true;
+  const startMs = leesAppLaden(key);
+  if (startMs) {
+    const slimStop = slimCentraal.laatsteSlimStop?.[naam];
+    const stopMs = slimStop ? Date.parse(slimStop) : NaN;
+    // Geen slim-stop ná de handmatige start: de handmatige claim geldt nog.
+    if (!Number.isFinite(stopMs) || stopMs < startMs) return true;
+  }
+  return slimCentraal.appLaden?.[naam] === true;
 }
 
 function beheerAppLaden(naam, key, data) {
@@ -802,7 +813,11 @@ function slimStopNa(wasLadenTijd, naam) {
   if (!slimStop || !wasLadenTijd) return false;
   const stopMs = Date.parse(slimStop);
   const seenMs = Date.parse(wasLadenTijd);
-  return Number.isFinite(stopMs) && Number.isFinite(seenMs) && stopMs >= seenMs;
+  if (!Number.isFinite(stopMs) || !Number.isFinite(seenMs)) return false;
+  // De limiet-stop van de C10 werkt pas na enkele minuten: de status uit dezelfde
+  // slim-run kan nog "ladend" tonen (publicatie-race) en de auto laadt soms kort
+  // door. Een ladend-tijdstip tot 5 min vóór de slim-stop telt als verklaard.
+  return stopMs >= seenMs - 5 * 60 * 1000;
 }
 
 const slimStopChecks = new Set();
