@@ -2294,8 +2294,10 @@ function bindDoelPijlen(wrapper, input) {
 bindDoelPijlen(el.leapDoelInput.closest(".doel-invoer"), el.leapDoelInput);
 bindDoelPijlen(el.teslaDoelInput.closest(".doel-invoer"), el.teslaDoelInput);
 
-const TESLA_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;
-const LEAP_AUTO_POLL_MAX_AGE = 10 * 60 * 1000;
+// Gelijk aan de slim-cron (15 min): bij een aanstaande toggle ververst die toch
+// elke 15 min, dus een extra dispatch bij openen is dan overbodig.
+const TESLA_AUTO_POLL_MAX_AGE = 15 * 60 * 1000;
+const LEAP_AUTO_POLL_MAX_AGE = 15 * 60 * 1000;
 
 function maybeAutoPollTesla() {
   if (!readLeapPat()) return;
