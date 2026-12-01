@@ -2353,10 +2353,12 @@ async function slimLadenBijOpen() {
       console.warn(`Slim laden starten mislukt: ${response.status}`);
       return;
     }
-    // Vervolg met de gewone watch-lussen: lezen elke 10-15 s en stoppen zodra
-    // de slim-run nieuwe status heeft gezet (i.p.v. één blind Read na 2 min).
-    watchLeapStatus(lastLeapUpdatedAt);
-    watchTeslaStatus(lastTeslaUpdatedAt);
+    // Vervolg met de gewone watch-lussen: lezen elke 10 s en stoppen zodra
+    // de slim-run nieuwe status heeft gezet. Alleen voor auto's met de slim-
+    // toggle aan: de slim-run ververst de ander niet, dus die leeslus zou
+    // alleen maar knipperen tot de 4-minutedeadline.
+    if (slimCentraal.slim.leap) watchLeapStatus(lastLeapUpdatedAt);
+    if (slimCentraal.slim.tesla) watchTeslaStatus(lastTeslaUpdatedAt);
   } catch {}
 }
 
