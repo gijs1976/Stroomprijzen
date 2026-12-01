@@ -24,7 +24,7 @@
     "tesla": 75
   },
   "laatsteLimiet": {
-    "leap": 58,
+    "leap": 95,
     "tesla": 86
   },
   "laatsteSlimStop": {
@@ -46,9 +46,14 @@
   "minSoc": 20,
   "laadblokken": {
     "leap": {
-      "uren": [],
+      "uren": [
+        1796122800000,
+        1796151600000,
+        1796158800000,
+        1796162400000
+      ],
       "melding": "",
-      "nodig": 0
+      "nodig": 4
     },
     "tesla": {
       "uren": [],
@@ -56,5 +61,5 @@
       "nodig": null
     }
   },
-  "updatedAt": "2026-12-01T10:28:56+00:00"
+  "updatedAt": "2026-12-01T10:49:57+00:00"
 }
