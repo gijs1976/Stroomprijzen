@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": false,
+    "leap": true,
     "tesla": true
   },
   "eindtijd": {
@@ -32,7 +32,7 @@
     "tesla": "2026-12-01T07:01:08+00:00"
   },
   "limietHerstel": {
-    "leap": 100,
+    "leap": null,
     "tesla": null
   },
   "appLaden": {
@@ -63,5 +63,5 @@
       "nodig": 2
     }
   },
-  "updatedAt": "2026-12-01T15:10:16+00:00"
+  "updatedAt": "2026-12-01T15:04:45+00:00"
 }
