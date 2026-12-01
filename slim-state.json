@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": true,
+    "leap": false,
     "tesla": false
   },
   "eindtijd": {
@@ -58,5 +58,5 @@
       "nodig": null
     }
   },
-  "updatedAt": "2026-12-01T11:04:06+00:00"
+  "updatedAt": "2026-12-01T11:09:05+00:00"
 }
