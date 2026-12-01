@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": false,
+    "leap": true,
     "tesla": false
   },
   "eindtijd": {
@@ -28,7 +28,7 @@
     "tesla": 86
   },
   "laatsteSlimStop": {
-    "leap": "2026-12-01T09:28:09+00:00",
+    "leap": "2026-12-01T09:31:45+00:00",
     "tesla": "2026-12-01T07:01:08+00:00"
   },
   "appLaden": {
@@ -58,5 +58,5 @@
       "nodig": null
     }
   },
-  "updatedAt": "2026-12-01T09:30:55+00:00"
+  "updatedAt": "2026-12-01T09:31:46+00:00"
 }
