@@ -4,11 +4,11 @@
   "rangeKm": 60,
   "charging": true,
   "plugged": true,
-  "powerKw": 3.124,
+  "powerKw": 3.125,
   "chargeLimit": 95,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "thuis": true,
-  "updatedAt": "2026-12-01T08:44:53+00:00"
+  "updatedAt": "2026-12-01T08:45:53+00:00"
 }

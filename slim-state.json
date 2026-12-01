@@ -28,7 +28,7 @@
     "tesla": 86
   },
   "laatsteSlimStop": {
-    "leap": "2026-11-29T23:59:41+00:00",
+    "leap": "2026-12-01T08:45:51+00:00",
     "tesla": "2026-12-01T07:01:08+00:00"
   },
   "appLaden": {
@@ -42,18 +42,21 @@
   "minSoc": 20,
   "laadblokken": {
     "leap": {
-      "uren": [],
-      "melding": "",
-      "nodig": null
-    },
-    "tesla": {
       "uren": [
+        1796119200000,
         1796122800000,
+        1796151600000,
+        1796158800000,
         1796162400000
       ],
       "melding": "",
-      "nodig": 2
+      "nodig": 5
+    },
+    "tesla": {
+      "uren": [],
+      "melding": "",
+      "nodig": null
     }
   },
-  "updatedAt": "2026-12-01T08:44:54+00:00"
+  "updatedAt": "2026-12-01T08:45:53+00:00"
 }
