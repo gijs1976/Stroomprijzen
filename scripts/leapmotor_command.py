@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import time
@@ -89,9 +90,9 @@ def main():
         vin = vehicle.vin
 
         if actie == "charging-start":
-            client.start_charging(vin)
+            antwoord = client.start_charging(vin)
         elif actie == "charging-stop":
-            client.stop_charging(vin)
+            antwoord = client.stop_charging(vin)
         elif actie == "set-charging-limit":
             if not percentage:
                 print("Percentage ontbreekt voor set-charging-limit")
@@ -104,6 +105,8 @@ def main():
         else:
             print(f"Onbekende actie: {actie}")
             return 1
+        if isinstance(antwoord, dict):
+            print("Serverantwoord: " + json.dumps(antwoord, default=str)[:400])
         print(f"Commando {actie} verstuurd naar {vin}")
         lees_en_schrijf_status(client, vehicle, actie, percentage)
     finally:
