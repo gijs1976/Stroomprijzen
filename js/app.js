@@ -2325,15 +2325,22 @@ bindDoelPijlen(el.teslaDoelInput.closest(".doel-invoer"), el.teslaDoelInput);
 const TESLA_AUTO_POLL_MAX_AGE = 15 * 60 * 1000;
 const LEAP_AUTO_POLL_MAX_AGE = 15 * 60 * 1000;
 
-function maybeAutoPollTesla() {
-  if (!readLeapPat()) return;
-  if (lastTeslaUpdatedAt && Date.now() - new Date(lastTeslaUpdatedAt).getTime() < TESLA_AUTO_POLL_MAX_AGE) return;
-  forceTeslaPoll();
+function statusTeOud(updatedAt, maxAge) {
+  // Geen statusbestand = ook te oud (eerste keer openen).
+  if (!updatedAt) return true;
+  return Date.now() - new Date(updatedAt).getTime() >= maxAge;
 }
 
-function maybeAutoPollLeap() {
+// Bij openen: is één van de twee statussen te oud, dan doen beide een
+// verversing. De app is toch open en de dispatch is hetzelfde werk; zo
+// blijven de twee tegels consistent vers in plaats van één vers en één
+// tot 15 min oud.
+function maybeAutoPoll() {
   if (!readLeapPat()) return;
-  if (lastLeapUpdatedAt && Date.now() - new Date(lastLeapUpdatedAt).getTime() < LEAP_AUTO_POLL_MAX_AGE) return;
+  const eenTeOud = statusTeOud(lastTeslaUpdatedAt, TESLA_AUTO_POLL_MAX_AGE)
+    || statusTeOud(lastLeapUpdatedAt, LEAP_AUTO_POLL_MAX_AGE);
+  if (!eenTeOud) return;
+  forceTeslaPoll();
   forceLeapPoll();
 }
 
@@ -2383,8 +2390,9 @@ function minLadenBijOpen(naam) {
   }
 }
 
-loadLeapStatus().then(maybeAutoPollLeap);
-loadTeslaStatus().then(maybeAutoPollTesla);
+// Beide statusbestanden eerst lezen, daarna pas beslissen: de beslissing
+// hangt af van de leeftijd van béidé statussen.
+Promise.all([loadLeapStatus(), loadTeslaStatus()]).then(maybeAutoPoll);
 load();
 syncSlimCentraal().then(slimLadenBijOpen);
 
