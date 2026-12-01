@@ -9,10 +9,28 @@ from thuis_check import is_thuis
 import thuis_check
 
 STATUS_FILE = "leap-status.json"
+SLIM_STATE = "slim-state.json"
 
 # chargeState-waarden die alleen voorkomen als er een kabel in zit:
 # 1=CHARGING, 2=FINISH, 4=SETTING, 6=PAUSE
 CHARGE_STATE_PLUGGED = {1, 2, 4, 6}
+
+
+def herstel_limiet_uit_state():
+    """Tijdens een limiet-stop staat het plan-doel kunstmatig op de actuele SOC
+    (de C10 negeert stop_charging, dus stoppen gaat via limiet = SOC). Zolang
+    de oorspronkelijke limiet in slim-state.json wacht op herstel, rapporteren
+    we die als chargeLimit zodat app en slim-logica het echte laaddoel zien
+    en niet denken dat het doel bereikt is."""
+    try:
+        with open(SLIM_STATE, encoding="utf-8") as handle:
+            state = json.load(handle)
+    except (OSError, ValueError):
+        return None
+    waarde = (state.get("limietHerstel") or {}).get("leap")
+    if isinstance(waarde, bool) or not isinstance(waarde, (int, float)):
+        return None
+    return int(waarde)
 
 
 def _int_waarde(waarde, standaard=0):
@@ -67,7 +85,7 @@ def verzamel_status(client, vehicle=None):
         f"thuis-punt ingesteld={thuis_check.thuis_punt() is not None} "
         f"locatie door auto={getattr(locatie, 'latitude', None) is not None} thuis={thuis}"
     )
-    return {
+    payload = {
         "vehicle": model,
         "soc": getattr(battery, "soc", None),
         "rangeKm": getattr(battery, "expected_mileage", None),
@@ -81,6 +99,15 @@ def verzamel_status(client, vehicle=None):
         "thuis": thuis,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+    herstel = herstel_limiet_uit_state()
+    if herstel is not None:
+        payload["chargeLimit"] = herstel
+        payload["limietVerlaagd"] = True
+        print(
+            f"Limiet-stop actief: plan-doel van de auto is verlaagd; "
+            f"doel getoond als herstel-limiet {herstel}%"
+        )
+    return payload
 
 
 def schrijf_status(payload, bestand=STATUS_FILE):
