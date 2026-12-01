@@ -1365,7 +1365,7 @@ function watchTeslaStatus(before, verwachting) {
         await loadTeslaStatus();
       }
     } catch {}
-  }, 15000);
+  }, 10000); // gelijk aan de C10-lus; lezen is gratis, alleen de dispatch-cadentie verschilt
 }
 
 async function forceTeslaPoll(dispatch = true) {
@@ -2084,7 +2084,7 @@ function zetSlimMelding(msgEl, tekst, klasse) {
 
 // -- Laadmonitor: vaker verversen na laadstart (vermogen loopt op) en na slim-inschakelen tijdens laden (stop netjes oppikken) --
 const LAAD_MONITOR_DUUR = 3 * 60000;
-const LAAD_MONITOR_INTERVAL = { leap: 90000, tesla: 60000 };
+const LAAD_MONITOR_INTERVAL = 60000; // voor beide auto's gelijk (C10: 4 dispatches in het venster)
 const laadMonitor = {
   leap: { tot: 0, volgende: 0, timer: null },
   tesla: { tot: 0, volgende: 0, timer: null },
@@ -2119,7 +2119,7 @@ function tickLaadMonitor(naam) {
     return;
   }
   if (document.hidden || Date.now() < m.volgende) return;
-  m.volgende = Date.now() + LAAD_MONITOR_INTERVAL[naam];
+  m.volgende = Date.now() + LAAD_MONITOR_INTERVAL;
   if (naam === "leap") forceLeapPoll();
   else forceTeslaPoll();
 }
