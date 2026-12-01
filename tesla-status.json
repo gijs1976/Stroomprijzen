@@ -11,10 +11,10 @@
   "parked": true,
   "speedKmh": 0.0,
   "chargeLimit": 86,
-  "thuis": false,
+  "thuis": null,
   "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-12-01T07:00:45+00:00"
+  "updatedAt": "2026-12-01T07:01:08+00:00"
 }
