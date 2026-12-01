@@ -271,6 +271,8 @@ def voer_commando(naam, actie):
         )
     except subprocess.TimeoutExpired:
         return False, "timeout"
+    if resultaat.stdout:
+        print(resultaat.stdout.strip())
     uitvoer = (resultaat.stdout or "") + (resultaat.stderr or "")
     regels = [regel for regel in uitvoer.strip().splitlines() if regel.strip()]
     samenvatting = regels[-1] if regels else f"exit {resultaat.returncode}"
