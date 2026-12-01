@@ -9,6 +9,51 @@ from leapmotor_status import schrijf_status, verzamel_status
 
 BEVESTIG_TIMEOUT = 30
 BEVESTIG_INTERVAL = 5
+STOP_TIMEOUT = 90
+SLIM_STATE = "slim-state.json"
+
+
+def lees_slim_state():
+    try:
+        with open(SLIM_STATE, encoding="utf-8") as handle:
+            data = json.load(handle)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def sla_slim_state_op(data):
+    try:
+        with open(SLIM_STATE, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+    except OSError as fout:
+        print(f"Kon slim-state.json niet schrijven: {fout}")
+
+
+def bewaar_herstel_limiet(limiet):
+    """Onthoud de oorspronkelijke laadlimiet zodat een latere start die kan herstellen."""
+    data = lees_slim_state()
+    herstel = data.get("limietHerstel")
+    if not isinstance(herstel, dict):
+        herstel = {}
+    herstel["leap"] = int(limiet)
+    data["limietHerstel"] = herstel
+    sla_slim_state_op(data)
+    print(f"Herstel-limiet {int(limiet)}% opgeslagen in slim-state.json")
+
+
+def pak_herstel_limiet():
+    """Haal de opgeslagen herstel-limiet op en ruim hem op (eenmalig gebruiken)."""
+    data = lees_slim_state()
+    herstel = data.get("limietHerstel")
+    if not isinstance(herstel, dict) or herstel.get("leap") is None:
+        return None
+    waarde = int(herstel["leap"])
+    herstel["leap"] = None
+    data["limietHerstel"] = herstel
+    sla_slim_state_op(data)
+    return waarde
 
 
 def bevestigingscontrole(actie, percentage):
@@ -34,9 +79,9 @@ def bevestigingscontrole(actie, percentage):
     return None
 
 
-def lees_en_schrijf_status(client, vehicle, actie, percentage):
+def lees_en_schrijf_status(client, vehicle, actie, percentage, timeout=BEVESTIG_TIMEOUT):
     controle = bevestigingscontrole(actie, percentage)
-    deadline = time.time() + BEVESTIG_TIMEOUT
+    deadline = time.time() + timeout
     payload = None
     while True:
         try:
@@ -55,7 +100,7 @@ def lees_en_schrijf_status(client, vehicle, actie, percentage):
         print("Geen status kunnen lezen na het commando; de status-workflow doet dit later")
         return False
     if controle is not None and not controle(payload):
-        print(f"Auto heeft de wijziging niet binnen {BEVESTIG_TIMEOUT} s bevestigd; status toch weggeschreven")
+        print(f"Auto heeft de wijziging niet binnen {timeout} s bevestigd; status toch weggeschreven")
     schrijf_status(payload)
     return True
 
@@ -90,9 +135,39 @@ def main():
         vin = vehicle.vin
 
         if actie == "charging-start":
+            herstel = pak_herstel_limiet()
+            if herstel is not None:
+                print(f"Laadlimiet herstellen naar {herstel}% ...")
+                limiet_antwoord = client.set_charge_limit(vin, herstel)
+                if isinstance(limiet_antwoord, dict):
+                    print("Serverantwoord (limiet): " + json.dumps(limiet_antwoord, default=str)[:400])
+            else:
+                print("Geen herstel-limiet opgeslagen; limiet ongewijzigd laten")
             antwoord = client.start_charging(vin)
         elif actie == "charging-stop":
-            antwoord = client.stop_charging(vin)
+            # De C10 negeert stop_charging (cloud accepteert, auto laadt door).
+            # Daarom: limiet op de actuele SOC zetten zodat de auto zelf stopt
+            # en niet kan hervatten. De oorspronkelijke limiet wordt bewaard.
+            try:
+                vooraf = verzamel_status(client, vehicle)
+            except Exception as fout:
+                print(f"Status lezen vóór stop mislukt: {fout}")
+                return 1
+            if not vooraf:
+                print("Geen status kunnen lezen vóór stop; niets verstuurd")
+                return 1
+            if vooraf.get("charging") is not True:
+                print("Auto laadt niet; stop niet nodig")
+                schrijf_status(vooraf)
+                return 0
+            if vooraf.get("chargeLimit") is not None:
+                bewaar_herstel_limiet(vooraf["chargeLimit"])
+            soc = vooraf.get("soc")
+            if soc is None:
+                print("SOC onbekend; kan limiet niet zetten")
+                return 1
+            print(f"Laadlimiet zetten op {int(soc)}% zodat de auto zelf stopt")
+            antwoord = client.set_charge_limit(vin, int(soc))
         elif actie == "set-charging-limit":
             if not percentage:
                 print("Percentage ontbreekt voor set-charging-limit")
@@ -108,7 +183,8 @@ def main():
         if isinstance(antwoord, dict):
             print("Serverantwoord: " + json.dumps(antwoord, default=str)[:400])
         print(f"Commando {actie} verstuurd naar {vin}")
-        lees_en_schrijf_status(client, vehicle, actie, percentage)
+        timeout = STOP_TIMEOUT if actie == "charging-stop" else BEVESTIG_TIMEOUT
+        lees_en_schrijf_status(client, vehicle, actie, percentage, timeout)
     finally:
         client.close()
     return 0

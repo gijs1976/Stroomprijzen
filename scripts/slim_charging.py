@@ -34,6 +34,7 @@ DEFAULTS = {
     "laatsteSoc": {"leap": None, "tesla": None},
     "laatsteLimiet": {"leap": None, "tesla": None},
     "laatsteSlimStop": {"leap": None, "tesla": None},
+    "limietHerstel": {"leap": None, "tesla": None},
     "appLaden": {"leap": False, "tesla": False},
     "teLangzaam": {"leap": "", "tesla": ""},
     "minSoc": 20,
@@ -303,7 +304,7 @@ def ververs_status(naam):
 def main():
     state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
     opgeslagen = load_json(STATE_FILE) or {}
-    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "appLaden", "teLangzaam", "laadblokken"):
+    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "limietHerstel", "appLaden", "teLangzaam", "laadblokken"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
     if isinstance(opgeslagen.get("minSoc"), (int, float)) and not isinstance(opgeslagen.get("minSoc"), bool):
@@ -387,6 +388,13 @@ def main():
                     status = nieuwe_status
                     gewijzigde_status = True
 
+    # Het commando-script kan tussendoor limietHerstel in slim-state.json hebben
+    # gezet (stop) of gewist (start); de schijfversie wint voor die sleutel.
+    schijf = load_json(STATE_FILE) or {}
+    state["limietHerstel"] = {
+        "leap": (schijf.get("limietHerstel") or {}).get("leap"),
+        "tesla": None,
+    }
     if gewijzigde_status or acties_gedaan or opgeslagen.get("laadblokken") != state.get("laadblokken"):
         state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         save_json(STATE_FILE, state)

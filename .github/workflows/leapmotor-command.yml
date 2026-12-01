@@ -58,16 +58,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain leap-status.json)" ]; then
+          if [ -z "$(git status --porcelain leap-status.json slim-state.json)" ]; then
             echo "Status ongewijzigd; niets te committen"
             exit 0
           fi
-          cp leap-status.json /tmp/leap-status.json
+          cp leap-status.json /tmp/leap-status.json 2>/dev/null || true
+          cp slim-state.json /tmp/slim-state.json 2>/dev/null || true
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            cp /tmp/leap-status.json leap-status.json
-            git add leap-status.json
+            cp /tmp/leap-status.json leap-status.json 2>/dev/null || true
+            cp /tmp/slim-state.json slim-state.json 2>/dev/null || true
+            git add leap-status.json slim-state.json
             git commit -m "Leapmotor status update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
