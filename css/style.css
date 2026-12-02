@@ -363,10 +363,7 @@ h1 {
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
-  color: var(--bg);
-  background: var(--accent);
-  padding: 2px 8px;
-  border-radius: 999px;
+  color: #ffffff;
   white-space: pre-line;
 }
 
