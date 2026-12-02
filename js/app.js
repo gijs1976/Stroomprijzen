@@ -1,7 +1,6 @@
 import {
   TZ,
   addDays,
-  apiDateRange,
   cheapestBlock,
   groupByDay,
   hourLabel,
@@ -11,7 +10,6 @@ import {
   zonedTimeToUtcMs,
 } from "./prices.js?v=27";
 
-const API_URL = "https://api.energyzero.nl/v1/energyprices";
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
 const CHART_HEIGHT = 240;
@@ -1074,36 +1072,11 @@ async function haalPubliekePrijzen(today) {
   return mapPubliekePrijzen(await response.json());
 }
 
-async function haalPrijzenOud(today) {
-  const from = new Date(zonedTimeToUtcMs(`${addDays(today, -1)}T00:00:00`, TZ));
-  const till = new Date(zonedTimeToUtcMs(`${addDays(today, 2)}T00:00:00`, TZ) - 1);
-  const { fromDate, tillDate } = apiDateRange(from.getTime(), till.getTime());
-  const params = new URLSearchParams({
-    fromDate,
-    tillDate,
-    interval: "4",
-    usageType: "1",
-    inclBtw: "true",
-  });
-  const response = await fetch(`${API_URL}?${params}`);
-  if (!response.ok) {
-    throw new Error(`EnergyZero API antwoordde met status ${response.status}`);
-  }
-  const data = await response.json();
-  return data.Prices ?? [];
-}
-
 async function load() {
   el.error.hidden = true;
   try {
     const today = localDateKey(Date.now(), TZ);
-    let punten = [];
-    try {
-      punten = await haalPubliekePrijzen(today);
-    } catch {}
-    if (!punten || punten.length === 0) {
-      punten = await haalPrijzenOud(today);
-    }
+    const punten = await haalPubliekePrijzen(today);
     state.days = groupByDay(punten, TZ);
     state.selected = state.selected ?? today;
     if (!state.days.has(today) && state.days.size > 0) {

@@ -12,7 +12,6 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Amsterdam")
-API_URL = "https://api.energyzero.nl/v1/energyprices"
 PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices"
 STATE_FILE = "slim-state.json"
 STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}
@@ -73,50 +72,23 @@ def parse_publieke_prijzen(data):
 
 
 def haal_prijzen():
-    try:
-        datum = (datetime.now(TZ) + timedelta(days=1)).strftime("%d-%m-%Y")
-        params = urllib.parse.urlencode(
-            {
-                "energyType": "ENERGY_TYPE_ELECTRICITY",
-                "date": datum,
-                "interval": "INTERVAL_HOUR",
-            }
-        )
-        req = urllib.request.Request(
-            f"{PUBLIC_API_URL}?{params}",
-            headers={"Accept": "application/json", "User-Agent": "Stroomprijzen/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode())
-        punten = parse_publieke_prijzen(data)
-        if punten:
-            return punten
-    except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError):
-        pass
-    return haal_prijzen_oud()
-
-
-def haal_prijzen_oud():
-    nu = datetime.now(TZ)
-    van = datetime(nu.year, nu.month, nu.day, tzinfo=TZ)
-    tot = van + timedelta(days=2) - timedelta(milliseconds=1)
+    datum = (datetime.now(TZ) + timedelta(days=1)).strftime("%d-%m-%Y")
     params = urllib.parse.urlencode(
         {
-            "fromDate": van.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-            "tillDate": tot.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.999Z"),
-            "interval": "4",
-            "usageType": "1",
-            "inclBtw": "true",
+            "energyType": "ENERGY_TYPE_ELECTRICITY",
+            "date": datum,
+            "interval": "INTERVAL_HOUR",
         }
     )
-    req = urllib.request.Request(f"{API_URL}?{params}", headers={"Accept": "application/json"})
+    req = urllib.request.Request(
+        f"{PUBLIC_API_URL}?{params}",
+        headers={"Accept": "application/json", "User-Agent": "Stroomprijzen/1.0"},
+    )
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = json.loads(resp.read().decode())
-    punten = []
-    for item in data.get("Prices") or []:
-        start = datetime.fromisoformat(item["readingDate"].replace("Z", "+00:00"))
-        punten.append({"start": start, "price": float(item["price"])})
-    punten.sort(key=lambda p: p["start"])
+    punten = parse_publieke_prijzen(data)
+    if not punten:
+        raise ValueError(f"Geen publieke prijzen ontvangen voor {datum}")
     return punten
 
 
