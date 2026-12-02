@@ -1069,11 +1069,8 @@ async function haalPubliekePrijzen(today) {
   if (!response.ok) {
     throw new Error(`EnergyZero API antwoordde met status ${response.status}`);
   }
-  // De API negeert 'date' en geeft altijd 72 uur terug (dag-1 t/m dag+1);
-  // filter daarom zelf op de gevraagde lokale dag.
-  return mapPubliekePrijzen(await response.json()).filter(
-    (punt) => localDateKey(Date.parse(punt.readingDate), TZ) === today
-  );
+  // De API negeert 'date' en geeft altijd 72 uur terug (dag-1 t/m dag+1).
+  return mapPubliekePrijzen(await response.json());
 }
 
 async function load() {
@@ -1082,6 +1079,11 @@ async function load() {
     const today = localDateKey(Date.now(), TZ);
     const punten = await haalPubliekePrijzen(today);
     state.days = groupByDay(punten, TZ);
+    // Toon alleen complete dagen (24 uur); morgen is pas zichtbaar
+    // zodra de day-ahead prijzen daarvoor gepubliceerd zijn.
+    for (const [key, list] of state.days) {
+      if (list.length < 24) state.days.delete(key);
+    }
     state.selected = state.selected ?? today;
     if (!state.days.has(today) && state.days.size > 0) {
       state.selected = dayKeys().at(-1);
