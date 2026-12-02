@@ -991,4 +991,8 @@ h1 {
     --block: #7e57c2;
     --line: #c9d3e2;
   }
+
+  .bar.now .bar-fill::after {
+    color: #3a4a66;
+  }
 }
