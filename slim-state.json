@@ -32,7 +32,7 @@
     "tesla": "2026-12-01T07:01:08+00:00"
   },
   "limietHerstel": {
-    "leap": 100,
+    "leap": 95,
     "tesla": null
   },
   "appLaden": {
