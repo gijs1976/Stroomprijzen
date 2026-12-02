@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": true,
+    "leap": false,
     "tesla": true
   },
   "eindtijd": {
@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 98,
-    "tesla": 56
+    "tesla": 75
   },
   "laatsteLimiet": {
     "leap": 95,
@@ -51,14 +51,10 @@
       "nodig": 0
     },
     "tesla": {
-      "uren": [
-        1796263200000,
-        1796266800000,
-        1796270400000
-      ],
+      "uren": [],
       "melding": "",
-      "nodig": 3
+      "nodig": null
     }
   },
-  "updatedAt": "2026-12-02T21:16:10+00:00"
+  "updatedAt": "2026-12-02T21:16:14+00:00"
 }
