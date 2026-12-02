@@ -48,7 +48,7 @@
     "leap": {
       "uren": [],
       "melding": "",
-      "nodig": 0
+      "nodig": null
     },
     "tesla": {
       "uren": [
@@ -60,5 +60,5 @@
       "nodig": 3
     }
   },
-  "updatedAt": "2026-12-02T22:26:32+00:00"
+  "updatedAt": "2026-12-02T22:26:49+00:00"
 }
