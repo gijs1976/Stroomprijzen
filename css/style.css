@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   --bg: #0f1420;
   --surface: #1a2233;
   --surface-raised: #223047;
@@ -6,7 +7,31 @@
   --text-dim: #93a1b8;
   --accent: #4fc3f7;
   --block: #b39ddb;
+  --line: #3a4a66;
   --radius: 12px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f2f5fa;
+    --surface: #ffffff;
+    --surface-raised: #e6ecf5;
+    --text: #16202f;
+    --text-dim: #5c6b84;
+    --accent: #0277bd;
+    --block: #7e57c2;
+    --line: #c9d3e2;
+  }
+
+  .card.highlight {
+    background: linear-gradient(135deg, hsl(var(--hue, 258), 45%, 94%), hsl(var(--hue, 258), 45%, 90%));
+    border: 1px solid hsl(var(--hue, 258), 60%, 75%);
+  }
+
+  .now-price {
+    background: linear-gradient(135deg, hsl(var(--hue, 197), 55%, 94%), hsl(var(--hue, 197), 55%, 89%));
+    border: 1px solid hsl(var(--hue, 197), 60%, 72%);
+  }
 }
 
 * {
@@ -86,7 +111,7 @@ h1 {
 .nav-arrow {
   background: var(--surface-raised);
   color: var(--text);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 999px;
   width: 42px;
   height: 42px;
@@ -205,11 +230,11 @@ h1 {
 }
 
 .swatch.leap {
-  background: #4fc3f7;
+  background: var(--accent);
 }
 
 .swatch.tesla {
-  background: #b39ddb;
+  background: var(--block);
 }
 
 .chart {
@@ -225,7 +250,7 @@ h1 {
   width: 44px;
   height: 240px;
   flex-shrink: 0;
-  border-bottom: 1px solid #3a4a66;
+  border-bottom: 1px solid var(--line);
 }
 
 .gridline-label {
@@ -249,7 +274,7 @@ h1 {
   cursor: grab;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  scrollbar-color: #3a4a66 transparent;
+  scrollbar-color: var(--line) transparent;
 }
 
 .scroller.dragging {
@@ -261,7 +286,7 @@ h1 {
 }
 
 .scroller::-webkit-scrollbar-thumb {
-  background: #3a4a66;
+  background: var(--line);
   border-radius: 3px;
 }
 
@@ -275,14 +300,14 @@ h1 {
   align-items: flex-end;
   gap: 2px;
   height: 240px;
-  border-bottom: 1px solid #3a4a66;
+  border-bottom: 1px solid var(--line);
 }
 
 .gridline {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px dashed #344463;
+  border-top: 1px dashed var(--line);
   pointer-events: none;
   z-index: 0;
 }
@@ -292,7 +317,7 @@ h1 {
   top: 0;
   bottom: -38px;
   width: 0;
-  border-left: 1px dashed #6b7f9e;
+  border-left: 1px dashed var(--line);
   opacity: 0.8;
   pointer-events: none;
 }
@@ -415,7 +440,7 @@ h1 {
   width: 96px;
   background: var(--bg);
   color: var(--text);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 6px 8px;
   font-size: 0.95rem;
@@ -453,7 +478,7 @@ h1 {
   width: 18px;
   height: 18px;
   background: var(--surface-raised);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 6px;
   cursor: pointer;
   flex-shrink: 0;
@@ -501,7 +526,7 @@ h1 {
   align-items: center;
   gap: 10px;
   background: var(--surface);
-  border: 1px solid #4fc3f7;
+  border: 1px solid var(--accent);
   border-radius: var(--radius);
   padding: 10px 16px;
   margin-bottom: 16px;
@@ -510,7 +535,7 @@ h1 {
 }
 
 .tesla-status {
-  border-color: #b39ddb;
+  border-color: var(--block);
 }
 
 .leap-dot {
@@ -535,7 +560,7 @@ h1 {
   width: 16px;
   height: 16px;
   border-radius: 2px;
-  background: #3a4a66;
+  background: var(--line);
   flex-shrink: 0;
 }
 
@@ -625,7 +650,7 @@ h1 {
   margin-left: auto;
   background: var(--surface-raised);
   color: var(--text);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 5px 12px;
   font-size: 0.8rem;
@@ -648,7 +673,7 @@ h1 {
   flex-wrap: wrap;
   gap: 12px;
   background: var(--surface);
-  border: 1px dashed #3a4a66;
+  border: 1px dashed var(--line);
   border-radius: var(--radius);
   padding: 10px 16px;
   margin-bottom: 16px;
@@ -658,7 +683,7 @@ h1 {
   width: 260px;
   background: var(--bg);
   color: var(--text);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 6px 8px;
   font-size: 0.9rem;
@@ -704,7 +729,7 @@ h1 {
   width: 34px;
   height: 18px;
   border-radius: 9px;
-  background: #3a4a66;
+  background: var(--line);
   position: relative;
   transition: background 0.15s;
   flex-shrink: 0;
@@ -758,7 +783,7 @@ h1 {
 
 .doelen {
   background: var(--surface);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 12px 16px 12px 8px;
   margin-bottom: 16px;
@@ -802,7 +827,7 @@ h1 {
   width: 4.6em;
   background: var(--surface-raised);
   color: var(--text);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 5px 26px 5px 8px;
   font-size: 0.9rem;
@@ -852,11 +877,10 @@ h1 {
   padding: 4px 8px 4px 2px;
   background: var(--surface-raised);
   color: var(--text);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 0.8rem;
   text-align: center;
-  color-scheme: dark;
 }
 
 .doel-tijd:focus {
@@ -893,7 +917,7 @@ h1 {
 .blok-keuze {
   background: var(--surface-raised);
   color: var(--text);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 3px 10px;
   font-size: 0.75rem;
@@ -913,11 +937,11 @@ h1 {
   right: 0;
   bottom: 8px;
   height: 8px;
-  background: #4fc3f7;
+  background: var(--accent);
 }
 
 .bar.blok-tesla .bar-fill {
-  box-shadow: inset 0 -8px 0 #b39ddb;
+  box-shadow: inset 0 -8px 0 var(--block);
 }
 
 .doel-pct {
@@ -934,7 +958,7 @@ h1 {
   flex: 0 0 28px;
   background: var(--surface-raised);
   color: var(--text-dim);
-  border: 1px solid #3a4a66;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0;
   cursor: pointer;
