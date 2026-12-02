@@ -76,6 +76,8 @@ def bevestigingscontrole(actie, percentage):
             return payload.get("charging") is False
 
         return controle
+    if actie == "cap-limit":
+        return None
     return None
 
 
@@ -168,6 +170,34 @@ def main():
                 return 1
             print(f"Laadlimiet zetten op {int(soc)}% zodat de auto zelf stopt")
             antwoord = client.set_charge_limit(vin, int(soc))
+        elif actie == "cap-limit":
+            # Preventief: buiten een slim uur de limiet op de actuele SOC zetten
+            # zodat de auto niet uit zichzelf kan starten met laden.
+            try:
+                vooraf = verzamel_status(client, vehicle)
+            except Exception as fout:
+                print(f"Status lezen mislukt: {fout}")
+                return 1
+            if not vooraf:
+                print("Geen status; cap niet uitgevoerd")
+                return 1
+            if vooraf.get("limietVerlaagd"):
+                print("Limiet al afgekapt; niets te doen")
+                schrijf_status(vooraf)
+                return 0
+            soc = vooraf.get("soc")
+            if soc is None:
+                print("SOC onbekend; kan limiet niet afkappen")
+                return 1
+            doel = int(soc)
+            if not 50 <= doel <= 100:
+                print(f"SOC {doel}% buiten bereik 50-100; cap overgeslagen")
+                schrijf_status(vooraf)
+                return 0
+            if vooraf.get("chargeLimit") is not None:
+                bewaar_herstel_limiet(vooraf["chargeLimit"])
+            print(f"Laadlimiet preventief op {doel}% gezet (buiten slim uur)")
+            antwoord = client.set_charge_limit(vin, doel)
         elif actie == "set-charging-limit":
             if not percentage:
                 print("Percentage ontbreekt voor set-charging-limit")

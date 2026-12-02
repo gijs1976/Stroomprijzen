@@ -256,6 +256,14 @@ def beslis(naam, status, state, uren, nu):
         return "charging-start", "slim uur is begonnen"
     if status.get("charging"):
         return "charging-stop", "buiten de slimme uren"
+    if (
+        naam == "leap"
+        and status.get("limietVerlaagd") is not True
+        and isinstance(soc, (int, float))
+        and not isinstance(soc, bool)
+        and int(soc) >= 50
+    ):
+        return "cap-limit", f"limiet preventief op {int(soc)}% (buiten slim uur)"
     return None, "buiten de slimme uren"
 
 
