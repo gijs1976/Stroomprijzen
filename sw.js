@@ -1,12 +1,12 @@
-const CACHE = "stroomprijzen-v8";
+const CACHE = "stroomprijzen-v9";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json?v=3",
   "./favicon.svg?v=2",
-  "./css/style.css?v=194",
-  "./js/app.js?v=193",
-  "./js/prices.js?v=27",
+  "./css/style.css?v=195",
+  "./js/app.js?v=195",
+  "./js/prices.js?v=28",
 ];
 
 self.addEventListener("install", (event) => {
@@ -45,13 +45,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(request, copy));
+    fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(request))
   );
 });
