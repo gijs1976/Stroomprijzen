@@ -724,7 +724,7 @@ h1 {
 }
 
 .slim-toggle input:checked + .slim-track {
-  background: #4caf50;
+  background: #d99a5b;
 }
 
 .slim-toggle.amber input:checked + .slim-track {
