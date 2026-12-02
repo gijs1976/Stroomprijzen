@@ -58,13 +58,17 @@ def save_json(path, data):
         handle.write("\n")
 
 
-def parse_publieke_prijzen(data):
+def parse_publieke_prijzen(data, datum):
+    # De publieke API negeert de date-parameter en geeft altijd 72 uur terug
+    # (gevraagde dag-1 t/m dag+1); filter daarom op de gevraagde lokale dag.
     punten = []
     for item in data.get("base") or []:
         try:
             start = datetime.fromisoformat(item["start"].replace("Z", "+00:00"))
             prijs = float(item["price"]["value"]) * 1.21
         except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+        if start.astimezone(TZ).strftime("%d-%m-%Y") != datum:
             continue
         punten.append({"start": start, "price": prijs})
     punten.sort(key=lambda p: p["start"])
@@ -86,7 +90,7 @@ def haal_prijzen():
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = json.loads(resp.read().decode())
-    punten = parse_publieke_prijzen(data)
+    punten = parse_publieke_prijzen(data, datum)
     if not punten:
         raise ValueError(f"Geen publieke prijzen ontvangen voor {datum}")
     return punten

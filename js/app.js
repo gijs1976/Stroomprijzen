@@ -1069,7 +1069,11 @@ async function haalPubliekePrijzen(today) {
   if (!response.ok) {
     throw new Error(`EnergyZero API antwoordde met status ${response.status}`);
   }
-  return mapPubliekePrijzen(await response.json());
+  // De API negeert 'date' en geeft altijd 72 uur terug (dag-1 t/m dag+1);
+  // filter daarom zelf op de gevraagde lokale dag.
+  return mapPubliekePrijzen(await response.json()).filter(
+    (punt) => localDateKey(Date.parse(punt.readingDate), TZ) === today
+  );
 }
 
 async function load() {
