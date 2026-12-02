@@ -369,7 +369,7 @@ function renderSummary() {
   if (block) {
     const blockStart = block.start;
     const blockEnd = blockStart + HOUR_MS;
-    const morgen = localDateKey(blockStart, TZ) === addDays(localDateKey(Date.now(), TZ), 1);
+    const morgen = localDateKey(blockStart, TZ) > localDateKey(Date.now(), TZ);
     blockLabel = `GOEDKOOPSTE (${formatClock(blockStart)} – ${formatClock(blockEnd)}${morgen ? " m" : ""})`;
     blockValue = `${formatEur(block.avg)}/kWh`;
   }
