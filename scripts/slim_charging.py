@@ -58,9 +58,9 @@ def save_json(path, data):
         handle.write("\n")
 
 
-def parse_publieke_prijzen(data, datum):
-    # De publieke API negeert de date-parameter en geeft altijd 72 uur terug
-    # (gevraagde dag-1 t/m dag+1); filter daarom op de gevraagde lokale dag.
+def parse_publieke_prijzen(data, dagen=None):
+    # De publieke API negeert de date-parameter en geeft altijd een 72-uurs
+    # venster terug; filter daarom op de toegestane lokale dagen (None = alles).
     punten = []
     for item in data.get("base") or []:
         try:
@@ -68,15 +68,14 @@ def parse_publieke_prijzen(data, datum):
             prijs = float(item["price"]["value"]) * 1.21
         except (KeyError, TypeError, ValueError, AttributeError):
             continue
-        if start.astimezone(TZ).strftime("%d-%m-%Y") != datum:
+        if dagen is not None and start.astimezone(TZ).strftime("%d-%m-%Y") not in dagen:
             continue
         punten.append({"start": start, "price": prijs})
     punten.sort(key=lambda p: p["start"])
     return punten
 
 
-def haal_prijzen():
-    datum = (datetime.now(TZ) + timedelta(days=1)).strftime("%d-%m-%Y")
+def _haal_venster(datum):
     params = urllib.parse.urlencode(
         {
             "energyType": "ENERGY_TYPE_ELECTRICITY",
@@ -89,10 +88,25 @@ def haal_prijzen():
         headers={"Accept": "application/json", "User-Agent": "Stroomprijzen/1.0"},
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode())
-    punten = parse_publieke_prijzen(data, datum)
+        return json.loads(resp.read().decode())
+
+
+def haal_prijzen():
+    nu = datetime.now(TZ)
+    vandaag = nu.strftime("%d-%m-%Y")
+    morgen = (nu + timedelta(days=1)).strftime("%d-%m-%Y")
+    try:
+        data = _haal_venster(morgen)
+    except urllib.error.HTTPError as fout:
+        # Vóór publicatie (~13:00 NL) geeft de API 404 voor morgen; val dan
+        # terug op het venster rond vandaag (vannacht is immers al gepubliceerd).
+        if fout.code != 404:
+            raise
+        print(f"Day-ahead voor {morgen} nog niet gepubliceerd (404); gebruik venster rond vandaag")
+        data = _haal_venster(vandaag)
+    punten = parse_publieke_prijzen(data, {vandaag, morgen})
     if not punten:
-        raise ValueError(f"Geen publieke prijzen ontvangen voor {datum}")
+        raise ValueError(f"Geen publieke prijzen ontvangen voor {vandaag}/{morgen}")
     return punten
 
 
