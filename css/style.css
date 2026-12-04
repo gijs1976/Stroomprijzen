@@ -142,11 +142,34 @@ h1 {
 }
 
 .accu-status {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
   align-items: center;
-  gap: 12px;
+  column-gap: 12px;
+  row-gap: 4px;
   margin-bottom: 10px;
   font-size: 0.9rem; /* bolletje (1em) even groot als bij de auto-tegels */
+}
+
+.accu-power {
+  grid-column: 3 / 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.77rem; /* ~10% kleiner dan de label (0.85rem) */
+  color: var(--text-dim);
+}
+
+.accu-power .pijl {
+  font-weight: 700;
+}
+
+.accu-power.ontladen .pijl {
+  color: #e53935;
+}
+
+.accu-power.laden .pijl {
+  color: #4caf50;
 }
 
 .leap-dot.stale {

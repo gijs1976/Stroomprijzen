@@ -117,16 +117,14 @@ def haal_soc(opener, installatie):
         and 0 <= p["s"] <= 100
     ]
     if not punten:
-        # diagnose voor de volgende run: welke structuur heeft de response?
-        if isinstance(data, dict):
-            print(f"DEBUG history keys: {list(data.keys())}")
-            sample = json.dumps(data)[:600]
-        else:
-            sample = json.dumps(data)[:600]
-        print(f"DEBUG history sample: {sample}")
         raise RuntimeError("Geen SoC-punten in history-response")
     laatste = max(punten, key=lambda p: p["t"])
-    return round(float(laatste["s"]), 1), int(laatste["t"])
+    soc = round(float(laatste["s"]), 1)
+    ts = int(laatste["t"])
+    power_w = latest.get("bo") if (latest := laatste).get("bo") is not None else None
+    if isinstance(power_w, (int, float)):
+        power_w = round(float(power_w), 1)
+    return soc, ts, power_w
 
 
 def main():
@@ -141,18 +139,19 @@ def main():
     opener = _opener(cookiejar)
     installatie = vind_installatie(opener)
     try:
-        soc, ts = haal_soc(opener, installatie)
+        soc, ts, power_w = haal_soc(opener, installatie)
     except Exception:
         # sessie verlopen? één keer opnieuw inloggen en retry
         login(cookiejar, email, password)
         opener = _opener(cookiejar)
         installatie = vind_installatie(opener)
-        soc, ts = haal_soc(opener, installatie)
+        soc, ts, power_w = haal_soc(opener, installatie)
 
     payload = {
         "bron": "balansenergie",
         "installatie": installatie,
         "soc": soc,
+        "powerW": power_w,
         "gemetenOp": datetime.fromtimestamp(ts / 1000, tz=timezone.utc).isoformat(timespec="seconds"),
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

@@ -135,6 +135,7 @@ const el = {
   accuDot: document.getElementById("accu-dot"),
   accuMeterFill: document.getElementById("accu-meter-fill"),
   accuSoc: document.getElementById("accu-soc"),
+  accuPower: document.getElementById("accu-power"),
   chart: document.getElementById("chart"),
   empty: document.getElementById("empty"),
   updated: document.getElementById("updated"),
@@ -1104,6 +1105,22 @@ async function loadAccuStatus() {
     }
     el.accuStatus.querySelector(".card-label").textContent = `Thuisaccu${tijd}`;
     el.accuSoc.textContent = `${soc}%`;
+    // vermogen onder de meter: ontladen (powerW>0) = rode pijl naar links + vermogen rechts;
+    // laden (powerW<0) = vermogen links + groene pijl naar rechts
+    const pw = data.powerW;
+    if (typeof pw === "number" && Math.abs(pw) >= 1) {
+      const kw = (Math.abs(pw) / 1000).toFixed(1).replace(".", ",");
+      if (pw > 0) {
+        el.accuPower.className = "accu-power ontladen";
+        el.accuPower.innerHTML = '<span class="pijl">&#8592;</span><span>' + kw + ' kW</span>';
+      } else {
+        el.accuPower.className = "accu-power laden";
+        el.accuPower.innerHTML = '<span>' + kw + ' kW</span><span class="pijl">&#8594;</span>';
+      }
+      el.accuPower.hidden = false;
+    } else {
+      el.accuPower.hidden = true;
+    }
     const teOud = data.updatedAt
       ? Date.now() - new Date(data.updatedAt).getTime() >= 10 * 60 * 1000
       : true;
@@ -1729,7 +1746,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=28");
+  navigator.serviceWorker.register("./sw.js?v=29");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
