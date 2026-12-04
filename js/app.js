@@ -1103,6 +1103,10 @@ async function loadAccuStatus() {
     }
     el.accuStatus.querySelector(".card-label").textContent = `Thuisaccu${tijd}`;
     el.accuSoc.textContent = `${soc}%`;
+    const teOud = data.updatedAt
+      ? Date.now() - new Date(data.updatedAt).getTime() >= 10 * 60 * 1000
+      : true;
+    el.accuDot.classList.toggle("stale", teOud);
     el.accuStatus.hidden = false;
   } catch {
     el.accuStatus.hidden = true;
@@ -1723,7 +1727,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=25");
+  navigator.serviceWorker.register("./sw.js?v=26");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -2458,17 +2462,21 @@ function autoActieBijOpen() {
   const tienMin = 10 * 60 * 1000;
   const statusOud = statusTeOud(lastLeapUpdatedAt, tienMin)
     || statusTeOud(lastTeslaUpdatedAt, tienMin);
+  const accuOud = statusTeOud(lastAccuUpdatedAt, tienMin);
   let slimOud = true;
   try {
     slimOud = Date.now() - (Number(localStorage.getItem(SLIM_KICK_KEY)) || 0) >= tienMin;
   } catch {}
-  if (!statusOud && !slimOud) return;
+  if (!statusOud && !slimOud && !accuOud) return;
   if (statusOud) {
     forceLeapPoll();
     forceTeslaPoll();
+  } else if (!slimOud) {
+    // alleen accu refresh nodig
   } else {
     kickSlimLaden();
   }
+  if (accuOud) forceAccuPoll();
 }
 
 const minLadenGedaan = { leap: false, tesla: false };
