@@ -102,11 +102,27 @@ def verzamel_status(client, vehicle=None):
     herstel = herstel_limiet_uit_state()
     if herstel is not None:
         payload["chargeLimit"] = herstel
-        payload["limietVerlaagd"] = True
-        print(
-            f"Limiet-stop actief: plan-doel van de auto is verlaagd; "
-            f"doel getoond als herstel-limiet {herstel}%"
-        )
+        raw_limiet = (schedule or {}).get("chargesoc")
+        # limietVerlaagd ALLEEN als het plan-doel van de auto écht lager staat dan
+        # het te herstellen doel (limiet-stop: cap = actuele SOC < origineel doel).
+        # Bij handmatig set-charging-limit staat chargesoc op de handmatige waarde
+        # (>= herstel); dan is het limiet NIET verlaagd en moet slim_charging.py de
+        # preventieve cap-limit gewoon blijven toepassen.
+        if (
+            isinstance(raw_limiet, (int, float))
+            and not isinstance(raw_limiet, bool)
+            and int(raw_limiet) < herstel
+        ):
+            payload["limietVerlaagd"] = True
+            print(
+                f"Limiet-stop actief: plan-doel {int(raw_limiet)}% < herstel-limiet {herstel}%; "
+                f"doel getoond als {herstel}%"
+            )
+        else:
+            print(
+                f"Handmatig limiet {raw_limiet}% (herstel {herstel}% in state); "
+                f"limietVerlaagd blijft False"
+            )
     return payload
 
 
