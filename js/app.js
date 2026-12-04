@@ -930,6 +930,7 @@ function renderLeapStatus(data) {
     parts.push(time);
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
+  el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, 10 * 60 * 1000));
   tegelTekst(el.leapText, parts,
     leapSocIndex !== -1 && data.soc < slimCentraal.minSoc ? leapSocIndex : -1);
   el.leapText.classList.toggle("waarschuwing", onverwacht);
@@ -1299,6 +1300,7 @@ function renderTeslaStatus(data) {
     parts.push(time);
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;
+  el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, 10 * 60 * 1000));
   tegelTekst(el.teslaText, parts,
     teslaSocIndex !== -1 && data.soc < slimCentraal.minSoc ? teslaSocIndex : -1);
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
@@ -1727,7 +1729,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=27");
+  navigator.serviceWorker.register("./sw.js?v=28");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -2507,9 +2509,10 @@ loadAccuStatus();
 setInterval(loadAccuStatus, 5 * 60 * 1000);
 // stale-icoon elk minuut herbeoordelen (status kan ouder dan 10 min worden terwijl de app open is)
 setInterval(() => {
-  if (lastAccuUpdatedAt) {
-    el.accuDot.classList.toggle("stale", Date.now() - new Date(lastAccuUpdatedAt).getTime() >= 10 * 60 * 1000);
-  }
+  const tienMin = 10 * 60 * 1000;
+  el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, tienMin));
+  el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, tienMin));
+  el.accuDot.classList.toggle("stale", statusTeOud(lastAccuUpdatedAt, tienMin));
 }, 60 * 1000);
 syncSlimCentraal()
   .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]))

@@ -149,13 +149,13 @@ h1 {
   font-size: 0.9rem; /* bolletje (1em) even groot als bij de auto-tegels */
 }
 
-.accu-dot.stale {
+.leap-dot.stale {
   background: transparent;
   border: 2px solid var(--accent);
   position: relative;
 }
 
-.accu-dot.stale::after {
+.leap-dot.stale::after {
   content: "";
   position: absolute;
   inset: 1px;
