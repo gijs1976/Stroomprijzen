@@ -5,16 +5,16 @@
   "rangeKm": 227,
   "charging": true,
   "plugged": true,
-  "laadstaat": "Starting",
-  "powerKw": 0.0,
+  "laadstaat": "Charging",
+  "powerKw": 7.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "chargeLimit": 80,
-  "thuis": null,
+  "thuis": true,
   "cable": "IEC",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-12-04T21:37:30+00:00"
+  "updatedAt": "2026-12-04T21:37:47+00:00"
 }
