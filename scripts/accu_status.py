@@ -86,10 +86,14 @@ def _vind_punten(data):
     if isinstance(data, list):
         return data
     if isinstance(data, dict):
-        for key in ("points", "history", "data", "results", "prices"):
+        for key in ("rows", "points", "history", "data", "results", "prices"):
             waarde = data.get(key)
             if isinstance(waarde, list):
                 return waarde
+        # "latest" is een enkel live-punt
+        latest = data.get("latest")
+        if isinstance(latest, dict):
+            return [latest]
     return []
 
 
