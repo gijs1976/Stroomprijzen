@@ -72,7 +72,7 @@ def login(cookiejar, email, password):
 def vind_installatie(opener):
     with _req(opener, BE_BASE + "/customer/") as r:
         html = r.read().decode()
-        pad = str(r.url.path)
+        pad = urllib.parse.urlparse(r.url).path
     m = re.match(r"^/customer/([^/]+)(?:/|$)", pad)
     if m and not ONGELDIG.match(m.group(1)):
         return m.group(1)
