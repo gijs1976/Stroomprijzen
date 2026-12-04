@@ -130,6 +130,7 @@ const el = {
   teslaText: document.getElementById("tesla-text"),
   teslaDot: document.getElementById("tesla-dot"),
   summary: document.getElementById("summary"),
+  accuStatus: document.getElementById("accu-status"),
   chart: document.getElementById("chart"),
   empty: document.getElementById("empty"),
   updated: document.getElementById("updated"),
@@ -1073,6 +1074,33 @@ async function haalPubliekePrijzen(today) {
   }
   // De API negeert 'date' en geeft altijd 72 uur terug (dag-1 t/m dag+1).
   return mapPubliekePrijzen(await response.json());
+}
+
+async function loadAccuStatus() {
+  try {
+    const data = await haalStatusBestand("accu-status.json");
+    if (!data || data.soc === null || data.soc === undefined) {
+      el.accuStatus.hidden = true;
+      return;
+    }
+    el.accuStatus.innerHTML = "";
+    const label = document.createElement("div");
+    label.className = "card-label";
+    label.textContent = "Thuisaccu (Balans Energie)";
+    const value = document.createElement("div");
+    value.className = "card-value";
+    let bij = "";
+    if (data.updatedAt) {
+      bij = " · " + new Intl.DateTimeFormat("nl-NL", {
+        timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      }).format(new Date(data.updatedAt));
+    }
+    value.textContent = `${data.soc}%${bij}`;
+    el.accuStatus.append(label, value);
+    el.accuStatus.hidden = false;
+  } catch {
+    el.accuStatus.hidden = true;
+  }
 }
 
 async function load() {
@@ -2407,6 +2435,8 @@ function minLadenBijOpen(naam) {
 // Beide statusbestanden eerst lezen, daarna pas beslissen: de beslissing
 // hangt af van de leeftijd van béidé statussen.
 load();
+loadAccuStatus();
+setInterval(loadAccuStatus, 5 * 60 * 1000);
 syncSlimCentraal()
   .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]))
   .then(autoActieBijOpen);

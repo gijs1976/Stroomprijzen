@@ -1,0 +1,60 @@
+name: Accu status
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: accu-status
+  cancel-in-progress: false
+
+jobs:
+  accu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Haal accu-status op (Balans Energie)
+        env:
+          BALANS_EMAIL: ${{ secrets.BALANS_EMAIL }}
+          BALANS_PASSWORD: ${{ secrets.BALANS_PASSWORD }}
+        run: python scripts/accu_status.py
+
+      - name: Publiceer status
+        id: publiceer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain accu-status.json)" ]; then
+            echo "Status ongewijzigd; niets te committen"
+            exit 0
+          fi
+          cp accu-status.json /tmp/accu-status.json
+          for poging in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/accu-status.json accu-status.json
+            git add accu-status.json
+            git commit -m "Accu status update" || true
+            if git push; then
+              echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push afgewezen; poging $poging mislukt"
+          done
+          exit 1
+
+      - name: Trigger Pages deploy
+        if: steps.publiceer.outputs.gewijzigd == 'ja'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run "Deploy naar GitHub Pages" --repo gijs1976/Stroomprijzen --ref main

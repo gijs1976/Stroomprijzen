@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Lees de SoC van de Balans Energie thuisaccu via het klantdashboard (onofficieel)
+en schrijf accu-status.json weg.
+
+Login: Django CSRF-login op https://dashboard.balansenergie.nl/accounts/login/,
+daarna GET /customer/ (installatie-id) en /customer/current-history/api/ (reeks
+met per punt veld "s" = SoC). Rate-limit: maximaal 1x per minuut (HTTP 429).
+"""
+
+import http.cookiejar
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+BE_BASE = "https://dashboard.balansenergie.nl"
+LOGIN_PATH = "/accounts/login/"
+CSRF_RE = re.compile(
+    r'name=["\']csrfmiddlewaretoken["\']\s+value=["\']([^"\']+)'
+    r'|value=["\']([^"\']+)\s+name=["\']csrfmiddlewaretoken["\']'
+)
+KLANT_RE = re.compile(r"/customer/([A-Za-z0-9_-]+)/(?:results|account)(?:/|[\"'?])")
+ONGELDIG = re.compile(r"^(?:account|results|current-history|current-prices|undefined|null)$", re.I)
+STATUS_FILE = "accu-status.json"
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _opener(cookiejar, redirects=True):
+    handlers = [urllib.request.HTTPCookieProcessor(cookiejar)]
+    if not redirects:
+        handlers.append(_NoRedirect())
+    return urllib.request.build_opener(*handlers)
+
+
+def _req(opener, url, data=None, headers=None):
+    req = urllib.request.Request(url, data=data, headers=headers or {})
+    return opener.open(req, timeout=30)
+
+
+def login(cookiejar, email, password):
+    """Django CSRF-login; succes = redirect weg van de loginpagina."""
+    nologin = _opener(cookiejar, redirects=False)
+    with _req(nologin, BE_BASE + LOGIN_PATH) as r:
+        html = r.read().decode()
+    m = CSRF_RE.search(html)
+    if not m:
+        raise RuntimeError("Inlogpagina zonder CSRF-token; dashboard login is gewijzigd")
+    token = m.group(1) or m.group(2)
+    body = urllib.parse.urlencode(
+        {"csrfmiddlewaretoken": token, "username": email, "password": password}
+    ).encode()
+    headers = {"Referer": BE_BASE + LOGIN_PATH, "Origin": BE_BASE}
+    try:
+        _req(nologin, BE_BASE + LOGIN_PATH, data=body, headers=headers)
+    except urllib.error.HTTPError as e:
+        if e.code in (301, 302, 303) and LOGIN_PATH not in (e.headers.get("Location") or ""):
+            return  # ingelogd
+        if e.code == 200:
+            raise RuntimeError("Gebruikersnaam of wachtwoord onjuist")
+        raise RuntimeError(f"Inloggen mislukt (HTTP {e.code})")
+    raise RuntimeError("Inloggen gaf geen redirect (onbekende respons)")
+
+
+def vind_installatie(opener):
+    with _req(opener, BE_BASE + "/customer/") as r:
+        html = r.read().decode()
+        pad = str(r.url.path)
+    m = re.match(r"^/customer/([^/]+)(?:/|$)", pad)
+    if m and not ONGELDIG.match(m.group(1)):
+        return m.group(1)
+    for kandidaat in KLANT_RE.findall(html):
+        if not ONGELDIG.match(kandidaat):
+            return kandidaat
+    raise RuntimeError("Geen installatie gevonden op het dashboard")
+
+
+def _vind_punten(data):
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for key in ("points", "history", "data", "results", "prices"):
+            waarde = data.get(key)
+            if isinstance(waarde, list):
+                return waarde
+    return []
+
+
+def haal_soc(opener, installatie):
+    nu_ms = int(time.time() * 1000)
+    params = urllib.parse.urlencode(
+        {"installation": installatie, "start": nu_ms - 3600_000, "end": nu_ms + 60_000}
+    )
+    with _req(
+        opener,
+        f"{BE_BASE}/customer/current-history/api/?{params}",
+        headers={"Accept": "application/json"},
+    ) as r:
+        data = json.loads(r.read().decode())
+    punten = [
+        p
+        for p in _vind_punten(data)
+        if isinstance(p, dict)
+        and isinstance(p.get("t"), (int, float))
+        and isinstance(p.get("s"), (int, float))
+        and 0 <= p["s"] <= 100
+    ]
+    if not punten:
+        raise RuntimeError("Geen SoC-punten in history-response")
+    laatste = max(punten, key=lambda p: p["t"])
+    return round(float(laatste["s"]), 1), int(laatste["t"])
+
+
+def main():
+    email = os.environ.get("BALANS_EMAIL")
+    password = os.environ.get("BALANS_PASSWORD")
+    if not email or not password:
+        print("BALANS_EMAIL of BALANS_PASSWORD niet ingesteld; overslaan")
+        return 0
+
+    cookiejar = http.cookiejar.CookieJar()
+    login(cookiejar, email, password)
+    opener = _opener(cookiejar)
+    installatie = vind_installatie(opener)
+    try:
+        soc, ts = haal_soc(opener, installatie)
+    except Exception:
+        # sessie verlopen? één keer opnieuw inloggen en retry
+        login(cookiejar, email, password)
+        opener = _opener(cookiejar)
+        installatie = vind_installatie(opener)
+        soc, ts = haal_soc(opener, installatie)
+
+    payload = {
+        "bron": "balansenergie",
+        "installatie": installatie,
+        "soc": soc,
+        "gemetenOp": datetime.fromtimestamp(ts / 1000, tz=timezone.utc).isoformat(timespec="seconds"),
+        "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    with open(STATUS_FILE, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=2)
+    print(f"Accu-status opgeslagen: SOC {soc}% (installatie {installatie})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
