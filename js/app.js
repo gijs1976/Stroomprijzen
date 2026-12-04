@@ -1165,7 +1165,11 @@ async function loadAccuStatus() {
     const pw = data.powerW;
     if (typeof pw === "number" && Math.abs(pw) >= 1) {
       const kw = (Math.abs(pw) / 1000).toFixed(1).replace(".", ",");
-      if (pw > 0) {
+      if (Math.abs(pw) < 10) {
+        // <10 W: wel vermogen tonen, maar geen rode/groene pijl (praktisch stilstand)
+        el.accuPower.className = "accu-power";
+        el.accuPower.innerHTML = "<span>" + kw + " kW</span>";
+      } else if (pw > 0) {
         el.accuPower.className = "accu-power ontladen";
         el.accuPower.innerHTML = '<span class="pijl"><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M33 6 H4 M11 1.5 L3.5 6 L11 10.5"/></svg></span><span>' + kw + ' kW</span>';
       } else {
@@ -1804,7 +1808,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=33");
+  navigator.serviceWorker.register("./sw.js?v=34");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
