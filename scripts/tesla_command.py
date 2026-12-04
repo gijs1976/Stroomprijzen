@@ -2,10 +2,9 @@ import json
 import os
 import sys
 import time
-import urllib.error
-import urllib.request
 
 from tesla_status import asleep_status, build_status
+from tesla_token import json_request
 
 FLEET_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com"
 WAKE_TIMEOUT = 120
@@ -21,19 +20,6 @@ COMMANDS = {
     "charging-stop": ("command/charge_stop", None),
     "set-charging-limit": ("command/set_charge_limit", "percent"),
 }
-
-
-def json_request(url, data=None, headers=None, method=None):
-    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            body = resp.read().decode()
-            return resp.status, json.loads(body) if body else {}
-    except urllib.error.HTTPError as e:
-        try:
-            return e.code, json.loads(e.read().decode())
-        except Exception:
-            return e.code, {}
 
 
 def read_file(name):

@@ -14,6 +14,9 @@ SECRET_NAME = "TESLA_REFRESH_TOKEN"
 
 
 def json_request(url, data=None, headers=None, method=None):
+    """HTTP-request met JSON-body. Geeft (status, dict) terug; bij HTTP-fouten
+    (e.code, body) en bij netwerkfouten (None, {}) zodat aanroepers met
+    'status != 200' veilig kunnen weiterwerken zonder traceback."""
     req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
@@ -24,6 +27,9 @@ def json_request(url, data=None, headers=None, method=None):
             return e.code, json.loads(e.read().decode())
         except Exception:
             return e.code, {}
+    except (urllib.error.URLError, TimeoutError, OSError) as fout:
+        print(f"Netwerkfout bij {url[:80]}: {fout}")
+        return None, {}
 
 
 def rotate_refresh_secret(pat, new_refresh_token):

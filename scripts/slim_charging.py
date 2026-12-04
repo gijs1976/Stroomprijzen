@@ -2,9 +2,9 @@ import json
 import math
 import os
 import re
-import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -87,8 +87,19 @@ def _haal_venster(datum):
         f"{PUBLIC_API_URL}?{params}",
         headers={"Accept": "application/json", "User-Agent": "Stroomprijzen/1.0"},
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode())
+    # HTTP-fouten (o.a. 404 = nog niet gepubliceerd) gaan linea recta door naar
+    # de aanroeper; alleen bij een vluchtige netwerkfout doen we 1x een retry.
+    for poging in (1, 2):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.loads(resp.read().decode())
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError) as fout:
+            if poging == 2:
+                raise
+            print(f"Netwerkfout bij ophalen prijzen ({fout}); 1x retry over 5s")
+            time.sleep(5)
 
 
 def haal_prijzen():
@@ -288,15 +299,13 @@ def ververs_status(naam):
         )
         if resultaat.stdout:
             print(resultaat.stdout.strip())
+        if resultaat.returncode != 0 and resultaat.stderr:
+            print(f"Status-script {naam} exit {resultaat.returncode}: {resultaat.stderr.strip()[-300:]}")
     except subprocess.TimeoutExpired:
-        pass
-    status = load_json(STATUS_FILES[naam])
-    if status is not None:
-        try:
-            shutil.copy(STATUS_FILES[naam], f"/tmp/{STATUS_FILES[naam]}")
-        except OSError:
-            pass
-    return status
+        print(f"Status-script {naam} duurde langer dan 180s; val terug op evt. oudere status")
+    # Bij timeout/fout lezen we bewust de laatst bekende status: een oude
+    # status is betrouwbaarder dan geen status (de app toont dan 'stale').
+    return load_json(STATUS_FILES[naam])
 
 
 def main():
