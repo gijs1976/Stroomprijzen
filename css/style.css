@@ -156,7 +156,8 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
+  line-height: 1;
   font-size: 0.85rem; /* zelfde als het "Thuisaccu"-label */
   color: #fff;
   text-shadow: 0 0 4px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.7);
@@ -164,8 +165,12 @@ h1 {
 }
 
 .accu-power .pijl {
+  display: inline-block;
   font-weight: 900;
-  font-size: 1.1em; /* pijl iets dikker en langer */
+  font-size: 1.1em;
+  line-height: 1;
+  transform: translateY(-1px) scale(1.5, 2); /* 1,5x langer, 2x dikker */
+  transform-origin: center; /* schaalt rond eigen midden -> blijft verticaal gecentreerd in de balk */
   text-shadow: inherit;
 }
 
