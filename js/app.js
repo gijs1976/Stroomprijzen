@@ -1105,17 +1105,17 @@ async function loadAccuStatus() {
     }
     el.accuStatus.querySelector(".card-label").textContent = `Thuisaccu${tijd}`;
     el.accuSoc.textContent = `${soc}%`;
-    // vermogen onder de meter: ontladen (powerW>0) = rode pijl naar links + vermogen rechts;
-    // laden (powerW<0) = vermogen links + groene pijl naar rechts
+    // vermogen midden in de soc-balk: ontladen (powerW>0) = rode lange pijl naar links + vermogen rechts;
+    // laden (powerW<0) = vermogen links + groene lange pijl naar rechts
     const pw = data.powerW;
     if (typeof pw === "number" && Math.abs(pw) >= 1) {
       const kw = (Math.abs(pw) / 1000).toFixed(1).replace(".", ",");
       if (pw > 0) {
         el.accuPower.className = "accu-power ontladen";
-        el.accuPower.innerHTML = '<span class="pijl">&#8592;</span><span>' + kw + ' kW</span>';
+        el.accuPower.innerHTML = '<span class="pijl">&#10229;</span><span>' + kw + ' kW</span>';
       } else {
         el.accuPower.className = "accu-power laden";
-        el.accuPower.innerHTML = '<span>' + kw + ' kW</span><span class="pijl">&#8594;</span>';
+        el.accuPower.innerHTML = '<span>' + kw + ' kW</span><span class="pijl">&#10230;</span>';
       }
       el.accuPower.hidden = false;
     } else {
@@ -1746,7 +1746,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=29");
+  navigator.serviceWorker.register("./sw.js?v=30");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);

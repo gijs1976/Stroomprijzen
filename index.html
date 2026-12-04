@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json?v=3">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
-  <link rel="stylesheet" href="css/style.css?v=209">
+  <link rel="stylesheet" href="css/style.css?v=210">
 </head>
 <body>
   <main class="app">
@@ -72,9 +72,8 @@
     <section id="accu-status" class="card accu-status" hidden>
       <span id="accu-dot" class="leap-dot accu-dot" role="button" tabindex="0" aria-label="Accu-status verversen" title="Status verversen"></span>
       <div class="card-label">Thuisaccu</div>
-      <div class="accu-meter"><div id="accu-meter-fill" class="accu-meter-fill"></div></div>
+      <div class="accu-meter"><div id="accu-meter-fill" class="accu-meter-fill"></div><div id="accu-power" class="accu-power" hidden></div></div>
       <div id="accu-soc" class="card-value"></div>
-      <div id="accu-power" class="accu-power" hidden></div>
     </section>
 
     <section id="now-price" class="now-price" hidden></section>
@@ -149,6 +148,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=207"></script>
+  <script type="module" src="js/app.js?v=208"></script>
 </body>
 </html>
