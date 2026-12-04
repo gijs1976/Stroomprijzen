@@ -1095,13 +1095,14 @@ async function loadAccuStatus() {
     // meter: rood 0% -> groen 100%
     el.accuMeterFill.style.width = `${soc}%`;
     el.accuMeterFill.style.background = `hsl(${Math.round((soc / 100) * 120)}, 75%, 45%)`;
-    let bij = "";
+    let tijd = "";
     if (data.updatedAt) {
-      bij = " \u00b7 " + new Intl.DateTimeFormat("nl-NL", {
+      tijd = ` (${new Intl.DateTimeFormat("nl-NL", {
         timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-      }).format(new Date(data.updatedAt));
+      }).format(new Date(data.updatedAt))})`;
     }
-    el.accuSoc.textContent = `${soc}%${bij}`;
+    el.accuStatus.querySelector(".card-label").textContent = `Thuisaccu${tijd}`;
+    el.accuSoc.textContent = `${soc}%`;
     el.accuStatus.hidden = false;
   } catch {
     el.accuStatus.hidden = true;
@@ -1722,7 +1723,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=22");
+  navigator.serviceWorker.register("./sw.js?v=23");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);

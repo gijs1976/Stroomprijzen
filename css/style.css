@@ -179,7 +179,7 @@ h1 {
 .card {
   background: var(--surface);
   border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 10px 14px;
 }
 
 .card.highlight {
@@ -197,8 +197,8 @@ h1 {
 }
 
 .card-value {
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .chart-wrap {
@@ -522,8 +522,8 @@ h1 {
   background: var(--surface);
   border: 2px solid hsl(var(--hue, 197), calc(55% + var(--ratio, 0.5) * 45%), calc(64% - var(--ratio, 0.5) * 34%));
   border-radius: var(--radius);
-  padding: 12px 16px;
-  margin: 16px 0;
+  padding: 8px 14px;
+  margin: 12px 0;
 }
 
 .leap-status {
@@ -781,8 +781,8 @@ h1 {
 }
 
 .now-price-value {
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   color: var(--text);
 }
 
