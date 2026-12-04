@@ -46,13 +46,9 @@
   "minSoc": 20,
   "laadblokken": {
     "leap": {
-      "uren": [
-        1796436000000,
-        1796439600000,
-        1796443200000
-      ],
+      "uren": [],
       "melding": "",
-      "nodig": 3
+      "nodig": null
     },
     "tesla": {
       "uren": [],
@@ -60,5 +56,5 @@
       "nodig": null
     }
   },
-  "updatedAt": "2026-12-04T21:52:55+00:00"
+  "updatedAt": "2026-12-04T22:23:31+00:00"
 }
