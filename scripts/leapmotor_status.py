@@ -92,6 +92,7 @@ def verzamel_status(client, vehicle=None):
         "charging": bool(getattr(status, "is_charging", False)),
         "plugged": bereken_plugged(status, battery),
         "powerKw": getattr(battery, "charging_power_kw", None),
+        "restLaadtijdMin": getattr(battery, "charge_remain_time", None),
         "chargeLimit": (schedule or {}).get("chargesoc"),
         "driving": bool(getattr(status, "is_driving", False)),
         "parked": bool(getattr(status, "is_parked", False)),

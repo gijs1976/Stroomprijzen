@@ -587,9 +587,10 @@ h1 {
 }
 
 .leap-status {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
   background: var(--surface);
   border: 2px solid var(--accent);
   border-radius: var(--radius);
@@ -597,6 +598,15 @@ h1 {
   margin-bottom: 10px;
   font-size: 0.9rem;
   color: var(--text-dim);
+}
+
+.car-meter {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+}
+
+.accu-power.soc-laag {
+  color: #e53935;
 }
 
 .tesla-status {

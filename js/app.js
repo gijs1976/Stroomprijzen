@@ -112,6 +112,12 @@ const el = {
   teslaSlim: document.getElementById("tesla-slim"),
   leapSlimMsg: document.getElementById("leap-slim-msg"),
   teslaSlimMsg: document.getElementById("tesla-slim-msg"),
+  leapMeter: document.getElementById("leap-meter"),
+  leapMeterFill: document.getElementById("leap-meter-fill"),
+  leapPower: document.getElementById("leap-power"),
+  teslaMeter: document.getElementById("tesla-meter"),
+  teslaMeterFill: document.getElementById("tesla-meter-fill"),
+  teslaPower: document.getElementById("tesla-power"),
   leapCharge: document.getElementById("leap-charge"),
   leapDoelNu: document.getElementById("leap-doel-nu"),
   leapDoelInput: document.getElementById("leap-doel-input"),
@@ -881,6 +887,52 @@ async function loadLeapStatus() {
   }
 }
 
+// Resterende laadtijd tot de limiet: C10 geeft minuten (restLaadtijdMin),
+// Tesla uren decimaal (restLaadtijdUur). Geeft bv. "nog 2u15m" terug.
+function restLaadtijdTekst(data) {
+  let minuten = null;
+  if (typeof data.restLaadtijdMin === "number" && data.restLaadtijdMin > 0) {
+    minuten = data.restLaadtijdMin;
+  } else if (typeof data.restLaadtijdUur === "number" && data.restLaadtijdUur > 0) {
+    minuten = data.restLaadtijdUur * 60;
+  }
+  if (minuten === null) return "";
+  const uur = Math.floor(minuten / 60);
+  const min = Math.round(minuten % 60);
+  return `nog ${uur}u${String(min).padStart(2, "0")}m`;
+}
+
+// SoC-balk in de auto-tegel (zelfde stijl als de accu-balk). Alleen zichtbaar
+// als de auto aangesloten is; dan staat het SoC-% (en bij laden vermogen +
+// resterende tijd) gecentreerd in de balk.
+function werkCarMeterBij(meter, fill, power, data, socLaag) {
+  const soc = data.soc;
+  if (data.plugged !== true || soc === null || soc === undefined) {
+    meter.hidden = true;
+    power.hidden = true;
+    return;
+  }
+  meter.hidden = false;
+  const pct = Math.max(0, Math.min(100, Number(soc)));
+  fill.style.width = `${pct}%`;
+  fill.style.background = `hsl(${Math.round((pct / 100) * 120)}, 75%, 45%)`;
+  const stukken = [`${Math.round(pct)}%`];
+  if (data.charging === true) {
+    power.className = "accu-power laden" + (socLaag ? " soc-laag" : "");
+    if (data.powerKw) {
+      const kw = (Math.round(data.powerKw * 10) / 10).toFixed(1).replace(".", ",");
+      stukken.push(`${kw} kW`);
+      stukken.push('<span class="pijl"><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M1 6 H30 M23 1.5 L30.5 6 L23 10.5"/></svg></span>');
+    }
+    const rest = restLaadtijdTekst(data);
+    if (rest) stukken.push(rest);
+  } else {
+    power.className = "accu-power" + (socLaag ? " soc-laag" : "");
+  }
+  power.innerHTML = stukken.join(" · ");
+  power.hidden = false;
+}
+
 function renderLeapStatus(data) {
   lastLeapData = data;
   beheerAppLaden("leap", LEAP_APPLADEN_KEY, data);
@@ -907,18 +959,18 @@ function renderLeapStatus(data) {
   schrijfThuis(LEAP_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Leapmotor"];
   el.leapToken.hidden = true;
-  const leapSocIndex = data.soc !== null && data.soc !== undefined ? parts.length : -1;
-  if (data.soc !== null && data.soc !== undefined) parts.push(`${Math.round(data.soc)}%`);
+  // Bij aangesloten staat SoC% + vermogen in de balk; tekst houdt dan geen %/kW/Aangesloten
+  const leapPlugged = data.plugged === true;
+  const leapSocIndex = !leapPlugged && data.soc !== null && data.soc !== undefined ? parts.length : -1;
+  if (leapSocIndex !== -1) parts.push(`${Math.round(data.soc)}%`);
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
   if (data.charging) {
-    parts.push(data.powerKw ? `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)` : "Laden");
+    parts.push(leapPlugged || !data.powerKw ? "Laden" : `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)`);
   } else if (onverwacht) {
     parts.push("Laden onverwacht gestopt");
   } else if (data.driving) {
     parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
-  } else if (data.plugged) {
-    parts.push("Aangesloten");
-  } else if (data.parked) {
+  } else if (!leapPlugged && data.parked) {
     parts.push("Geparkeerd");
   }
   if (data.updatedAt) {
@@ -934,6 +986,8 @@ function renderLeapStatus(data) {
   el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, 10 * 60 * 1000));
   tegelTekst(el.leapText, parts,
     leapSocIndex !== -1 && data.soc < slimCentraal.minSoc ? leapSocIndex : -1);
+  werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapPower, data,
+    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc);
   el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
@@ -1288,23 +1342,24 @@ function renderTeslaStatus(data) {
   schrijfThuis(TESLA_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Tesla"];
   let teslaSocIndex = -1;
+  const teslaPlugged = data.plugged === true;
   if (data.asleep) {
     parts.push("Slaapt");
   } else {
     if (data.soc !== null && data.soc !== undefined) {
-      teslaSocIndex = parts.length;
-      parts.push(`${Math.round(data.soc)}%`);
+      if (!teslaPlugged) {
+        teslaSocIndex = parts.length;
+        parts.push(`${Math.round(data.soc)}%`);
+      }
       parts.push(`${Math.round(data.soc * 3.4)} km`);
     }
     if (data.charging) {
-      parts.push(data.powerKw ? `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)` : "Laden");
+      parts.push(teslaPlugged || !data.powerKw ? "Laden" : `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)`);
     } else if (onverwacht) {
       parts.push("Laden onverwacht gestopt");
     } else if (data.driving) {
       parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
-    } else if (data.plugged) {
-      parts.push("Aangesloten");
-    } else if (data.parked) {
+    } else if (!teslaPlugged && data.parked) {
       parts.push("Geparkeerd");
     }
   }
@@ -1321,6 +1376,8 @@ function renderTeslaStatus(data) {
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, 10 * 60 * 1000));
   tegelTekst(el.teslaText, parts,
     teslaSocIndex !== -1 && data.soc < slimCentraal.minSoc ? teslaSocIndex : -1);
+  werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaPower, data,
+    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc);
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
@@ -1747,7 +1804,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=32");
+  navigator.serviceWorker.register("./sw.js?v=33");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
