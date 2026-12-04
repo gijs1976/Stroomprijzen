@@ -20,6 +20,7 @@ const EBT_AAN_KEY = "stroomprijzen.energiebelasting-aan.v1";
 const OPSLAG_AAN_KEY = "stroomprijzen.opslag-aan.v1";
 const LEAP_PAT_KEY = "stroomprijzen.github-pat.v1";
 const LEAP_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor.yml/dispatches";
+const ACCU_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/accu-status.yml/dispatches";
 const TESLA_STATUS_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-status.yml/dispatches";
 const TESLA_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-command.yml/dispatches";
 const LEAP_SLIM_KEY = "stroomprijzen.leap-slim.v1";
@@ -131,6 +132,9 @@ const el = {
   teslaDot: document.getElementById("tesla-dot"),
   summary: document.getElementById("summary"),
   accuStatus: document.getElementById("accu-status"),
+  accuDot: document.getElementById("accu-dot"),
+  accuMeterFill: document.getElementById("accu-meter-fill"),
+  accuSoc: document.getElementById("accu-soc"),
   chart: document.getElementById("chart"),
   empty: document.getElementById("empty"),
   updated: document.getElementById("updated"),
@@ -694,6 +698,9 @@ function render() {
 }
 
 let lastLeapUpdatedAt = null;
+let lastAccuUpdatedAt = null;
+let accuPolling = false;
+let accuWatchTimer = null;
 let leapPolling = false;
 let leapWatchStop = null;
 let lastTeslaUpdatedAt = null;
@@ -1083,25 +1090,77 @@ async function loadAccuStatus() {
       el.accuStatus.hidden = true;
       return;
     }
-    el.accuStatus.innerHTML = "";
-    const label = document.createElement("div");
-    label.className = "card-label";
-    label.textContent = "Thuisaccu (Balans Energie)";
-    const value = document.createElement("div");
-    value.className = "card-value";
+    lastAccuUpdatedAt = data.updatedAt ?? lastAccuUpdatedAt;
+    const soc = Math.max(0, Math.min(100, Number(data.soc)));
+    // meter: rood 0% -> groen 100%
+    el.accuMeterFill.style.width = `${soc}%`;
+    el.accuMeterFill.style.background = `hsl(${Math.round((soc / 100) * 120)}, 75%, 45%)`;
     let bij = "";
     if (data.updatedAt) {
-      bij = " · " + new Intl.DateTimeFormat("nl-NL", {
+      bij = " \u00b7 " + new Intl.DateTimeFormat("nl-NL", {
         timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
       }).format(new Date(data.updatedAt));
     }
-    value.textContent = `${data.soc}%${bij}`;
-    el.accuStatus.append(label, value);
+    el.accuSoc.textContent = `${soc}%${bij}`;
     el.accuStatus.hidden = false;
   } catch {
     el.accuStatus.hidden = true;
   }
 }
+
+function watchAccuStatus(before) {
+  if (accuWatchTimer) clearInterval(accuWatchTimer);
+  accuPolling = true;
+  el.accuDot.classList.add("polling");
+  const deadline = Date.now() + 240000;
+  accuWatchTimer = setInterval(async () => {
+    try {
+      const data = await haalStatusBestand("accu-status.json");
+      if (data && data.updatedAt && data.updatedAt !== before) {
+        clearInterval(accuWatchTimer);
+        accuWatchTimer = null;
+        accuPolling = false;
+        el.accuDot.classList.remove("polling");
+        loadAccuStatus();
+        return;
+      }
+    } catch {}
+    if (Date.now() > deadline) {
+      clearInterval(accuWatchTimer);
+      accuWatchTimer = null;
+      accuPolling = false;
+      el.accuDot.classList.remove("polling");
+    }
+  }, 10000);
+}
+
+async function forceAccuPoll() {
+  if (accuPolling) return;
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  const before = lastAccuUpdatedAt;
+  try {
+    const response = await dispatchWorkflow(ACCU_DISPATCH_URL);
+    if (response && !response.ok) {
+      console.warn(`Accu-status starten mislukt: ${response.status}`);
+      return;
+    }
+  } catch {
+    return;
+  }
+  watchAccuStatus(before);
+}
+
+el.accuDot.addEventListener("click", forceAccuPoll);
+el.accuDot.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    forceAccuPoll();
+  }
+});
 
 async function load() {
   el.error.hidden = true;
@@ -1663,7 +1722,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=21");
+  navigator.serviceWorker.register("./sw.js?v=22");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
