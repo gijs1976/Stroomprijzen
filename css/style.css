@@ -143,10 +143,30 @@ h1 {
 
 .accu-status {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-bottom: 20px;
+}
+
+.accu-dot {
+  background: var(--accent);
+}
+
+.accu-meter {
+  flex: 1;
+  min-width: 60px;
+  height: 10px;
+  background: var(--surface-raised);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.accu-meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #e53935;
+  transition: width 0.3s;
 }
 
 .summary {
