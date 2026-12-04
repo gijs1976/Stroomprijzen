@@ -1040,6 +1040,8 @@ async function forceLeapPoll(dispatch = true) {
         throw new Error(`GitHub antwoordde ${response.status}`);
       }
     }
+    // Bolletje = beide kanten: ook de slim-laden workflow draaien (acties pushen).
+    kickSlimLaden(true);
   } catch (error) {
     el.leapText.textContent = `Verversen mislukt: ${error.message}`;
     el.leapDot.classList.remove("polling");
@@ -1382,6 +1384,8 @@ async function forceTeslaPoll(dispatch = true) {
         return;
       }
     }
+    // Bolletje = beide kanten: ook de slim-laden workflow draaien (acties pushen).
+    kickSlimLaden(true);
   } catch (error) {
     el.teslaText.textContent = `Verversen mislukt: ${error.message}`;
     teslaPolling = false;
@@ -2316,38 +2320,31 @@ bindDoelPijlen(el.teslaDoelInput.closest(".doel-invoer"), el.teslaDoelInput);
 
 // Gelijk aan de slim-cron (15 min): bij een aanstaande toggle ververst die toch
 // elke 15 min, dus een extra dispatch bij openen is dan overbodig.
-const TESLA_AUTO_POLL_MAX_AGE = 15 * 60 * 1000;
-const LEAP_AUTO_POLL_MAX_AGE = 15 * 60 * 1000;
-
 function statusTeOud(updatedAt, maxAge) {
   // Geen statusbestand = ook te oud (eerste keer openen).
   if (!updatedAt) return true;
   return Date.now() - new Date(updatedAt).getTime() >= maxAge;
 }
 
-// Bij openen: is één van de twee statussen te oud, dan doen beide een
-// verversing. De app is toch open en de dispatch is hetzelfde werk; zo
-// blijven de twee tegels consistent vers in plaats van één vers en één
-// tot 15 min oud.
-function maybeAutoPoll() {
-  if (!readLeapPat()) return;
-  const eenTeOud = statusTeOud(lastTeslaUpdatedAt, TESLA_AUTO_POLL_MAX_AGE)
-    || statusTeOud(lastLeapUpdatedAt, LEAP_AUTO_POLL_MAX_AGE);
-  if (!eenTeOud) return;
-  forceTeslaPoll();
-  forceLeapPoll();
-}
-
-async function slimLadenBijOpen() {
-  if (!syncKlaar) return;
-  if (!slimCentraal.slim.leap && !slimCentraal.slim.tesla) return;
-  try {
-    const vorige = Number(localStorage.getItem(SLIM_KICK_KEY)) || 0;
-    if (Date.now() - vorige < 10 * 60 * 1000) return;
-    localStorage.setItem(SLIM_KICK_KEY, String(Date.now()));
-  } catch {
-    return;
+// Slim-laden workflow starten (acties van de app naar de auto's pushen).
+// Standaard max 1x per 10 min (SLIM_KICK_KEY), force=true bij drukken op een
+// bolletje. Alleen als slim laden ergens aan staat.
+let slimKickBezig = false;
+async function kickSlimLaden(force = false) {
+  if (slimKickBezig) return;
+  if (!(slimCentraal.slim.leap || slimCentraal.slim.tesla)) return;
+  if (!force) {
+    try {
+      const vorige = Number(localStorage.getItem(SLIM_KICK_KEY)) || 0;
+      if (Date.now() - vorige < 10 * 60 * 1000) return;
+    } catch {
+      return;
+    }
   }
+  slimKickBezig = true;
+  try {
+    localStorage.setItem(SLIM_KICK_KEY, String(Date.now()));
+  } catch {}
   try {
     const response = await dispatchWorkflow(SLIM_LADEN_URL);
     if (response && !response.ok) {
@@ -2361,6 +2358,29 @@ async function slimLadenBijOpen() {
     if (slimCentraal.slim.leap) watchLeapStatus(lastLeapUpdatedAt);
     if (slimCentraal.slim.tesla) watchTeslaStatus(lastTeslaUpdatedAt);
   } catch {}
+  finally {
+    slimKickBezig = false;
+  }
+}
+
+// Bij opstarten: als de laatste status-update óf de laatste slim-laden start
+// meer dan 10 min oud is, doe dan wat drukken op de bolletjes ook doet.
+function autoActieBijOpen() {
+  if (!readLeapPat()) return;
+  const tienMin = 10 * 60 * 1000;
+  const statusOud = statusTeOud(lastLeapUpdatedAt, tienMin)
+    || statusTeOud(lastTeslaUpdatedAt, tienMin);
+  let slimOud = true;
+  try {
+    slimOud = Date.now() - (Number(localStorage.getItem(SLIM_KICK_KEY)) || 0) >= tienMin;
+  } catch {}
+  if (!statusOud && !slimOud) return;
+  if (statusOud) {
+    forceLeapPoll();
+    forceTeslaPoll();
+  } else {
+    kickSlimLaden();
+  }
 }
 
 const minLadenGedaan = { leap: false, tesla: false };
@@ -2386,9 +2406,10 @@ function minLadenBijOpen(naam) {
 
 // Beide statusbestanden eerst lezen, daarna pas beslissen: de beslissing
 // hangt af van de leeftijd van béidé statussen.
-Promise.all([loadLeapStatus(), loadTeslaStatus()]).then(maybeAutoPoll);
 load();
-syncSlimCentraal().then(slimLadenBijOpen);
+syncSlimCentraal()
+  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]))
+  .then(autoActieBijOpen);
 
 let installPrompt = null;
 
