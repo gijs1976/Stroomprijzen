@@ -115,9 +115,11 @@ const el = {
   leapMeter: document.getElementById("leap-meter"),
   leapMeterFill: document.getElementById("leap-meter-fill"),
   leapPower: document.getElementById("leap-power"),
+  leapSoc: document.getElementById("leap-soc"),
   teslaMeter: document.getElementById("tesla-meter"),
   teslaMeterFill: document.getElementById("tesla-meter-fill"),
   teslaPower: document.getElementById("tesla-power"),
+  teslaSoc: document.getElementById("tesla-soc"),
   leapCharge: document.getElementById("leap-charge"),
   leapDoelNu: document.getElementById("leap-doel-nu"),
   leapDoelInput: document.getElementById("leap-doel-input"),
@@ -902,23 +904,27 @@ function restLaadtijdTekst(data) {
   return `nog ${uur}u${String(min).padStart(2, "0")}m`;
 }
 
-// SoC-balk in de auto-tegel (zelfde stijl als de accu-balk). Alleen zichtbaar
-// als de auto aangesloten is; dan staat het SoC-% (en bij laden vermogen +
-// resterende tijd) gecentreerd in de balk.
-function werkCarMeterBij(meter, fill, power, data, socLaag) {
+// SoC-balk in de auto-tegel (zelfde layout als de accu-tegel: balk links,
+// bold SoC-% rechts ervan). Alleen zichtbaar als de auto aangesloten is.
+// Bij laden staat additionally vermogen + pijl + resterende tijd in de balk.
+function werkCarMeterBij(meter, fill, power, socEl, data, socLaag) {
   const soc = data.soc;
   if (data.plugged !== true || soc === null || soc === undefined) {
     meter.hidden = true;
     power.hidden = true;
+    socEl.hidden = true;
     return;
   }
   meter.hidden = false;
+  socEl.hidden = false;
   const pct = Math.max(0, Math.min(100, Number(soc)));
   fill.style.width = `${pct}%`;
   fill.style.background = `hsl(${Math.round((pct / 100) * 120)}, 75%, 45%)`;
-  const stukken = [`${Math.round(pct)}%`];
+  socEl.textContent = `${Math.round(pct)}%`;
+  socEl.classList.toggle("soc-laag", socLaag);
+  const stukken = [];
   if (data.charging === true) {
-    power.className = "accu-power laden" + (socLaag ? " soc-laag" : "");
+    power.className = "accu-power laden";
     if (data.powerKw) {
       const kw = (Math.round(data.powerKw * 10) / 10).toFixed(1).replace(".", ",");
       stukken.push(`${kw} kW`);
@@ -927,10 +933,14 @@ function werkCarMeterBij(meter, fill, power, data, socLaag) {
     const rest = restLaadtijdTekst(data);
     if (rest) stukken.push(rest);
   } else {
-    power.className = "accu-power" + (socLaag ? " soc-laag" : "");
+    power.className = "accu-power";
   }
-  power.innerHTML = stukken.join(" · ");
-  power.hidden = false;
+  if (stukken.length > 0) {
+    power.innerHTML = stukken.join(" · ");
+    power.hidden = false;
+  } else {
+    power.hidden = true;
+  }
 }
 
 function renderLeapStatus(data) {
@@ -986,7 +996,7 @@ function renderLeapStatus(data) {
   el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, 10 * 60 * 1000));
   tegelTekst(el.leapText, parts,
     leapSocIndex !== -1 && data.soc < slimCentraal.minSoc ? leapSocIndex : -1);
-  werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapPower, data,
+  werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapPower, el.leapSoc, data,
     data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc);
   el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.soc === null || data.soc === undefined;
@@ -1380,7 +1390,7 @@ function renderTeslaStatus(data) {
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, 10 * 60 * 1000));
   tegelTekst(el.teslaText, parts,
     teslaSocIndex !== -1 && data.soc < slimCentraal.minSoc ? teslaSocIndex : -1);
-  werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaPower, data,
+  werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaPower, el.teslaSoc, data,
     data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc);
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
@@ -1808,7 +1818,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=35");
+  navigator.serviceWorker.register("./sw.js?v=36");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);

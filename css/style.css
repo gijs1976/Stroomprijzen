@@ -601,8 +601,19 @@ h1 {
 }
 
 .car-meter {
-  grid-column: 1 / -1;
+  grid-column: 1 / 4;
+  grid-row: 2;
   margin-top: 2px;
+}
+
+.car-soc {
+  grid-column: 4;
+  grid-row: 2;
+  justify-self: end;
+}
+
+.car-soc.soc-laag {
+  color: #e53935;
 }
 
 .accu-power.soc-laag {
