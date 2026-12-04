@@ -113,6 +113,13 @@ def haal_soc(opener, installatie):
         and 0 <= p["s"] <= 100
     ]
     if not punten:
+        # diagnose voor de volgende run: welke structuur heeft de response?
+        if isinstance(data, dict):
+            print(f"DEBUG history keys: {list(data.keys())}")
+            sample = json.dumps(data)[:600]
+        else:
+            sample = json.dumps(data)[:600]
+        print(f"DEBUG history sample: {sample}")
         raise RuntimeError("Geen SoC-punten in history-response")
     laatste = max(punten, key=lambda p: p["t"])
     return round(float(laatste["s"]), 1), int(laatste["t"])
