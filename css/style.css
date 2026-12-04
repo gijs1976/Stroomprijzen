@@ -165,13 +165,21 @@ h1 {
 }
 
 .accu-power .pijl {
-  display: inline-block;
-  font-weight: 900;
-  font-size: 1.1em;
+  display: inline-flex;
+  align-items: center;
   line-height: 1;
-  transform: translateY(-1px) scale(1.5, 2); /* 1,5x langer, 2x dikker */
-  transform-origin: center; /* schaalt rond eigen midden -> blijft verticaal gecentreerd in de balk */
-  text-shadow: inherit;
+}
+
+.accu-power .pijl svg {
+  display: block;
+  height: 0.62em; /* lange, dikke pijl; midden van de svg = midden van de balk */
+  width: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85));
 }
 
 .accu-power.ontladen .pijl {
@@ -1079,5 +1087,9 @@ h1 {
   .accu-power {
     color: var(--text);
     text-shadow: 0 0 4px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.8);
+  }
+
+  .accu-power .pijl svg {
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.95));
   }
 }
