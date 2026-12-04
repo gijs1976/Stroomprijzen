@@ -64,10 +64,9 @@ def login(cookiejar, email, password):
     except urllib.error.HTTPError as e:
         if e.code in (301, 302, 303) and LOGIN_PATH not in (e.headers.get("Location") or ""):
             return  # ingelogd
-        if e.code == 200:
-            raise RuntimeError("Gebruikersnaam of wachtwoord onjuist")
         raise RuntimeError(f"Inloggen mislukt (HTTP {e.code})")
-    raise RuntimeError("Inloggen gaf geen redirect (onbekende respons)")
+    # 200 = loginpagina opnieuw gezeigt -> afgekeurd
+    raise RuntimeError("Inloggen afgekeurd: controleer BALANS_EMAIL/BALANS_PASSWORD (exacte waarden, geen spaties)")
 
 
 def vind_installatie(opener):
