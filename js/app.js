@@ -1727,7 +1727,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=26");
+  navigator.serviceWorker.register("./sw.js?v=27");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -2505,6 +2505,12 @@ function minLadenBijOpen(naam) {
 load();
 loadAccuStatus();
 setInterval(loadAccuStatus, 5 * 60 * 1000);
+// stale-icoon elk minuut herbeoordelen (status kan ouder dan 10 min worden terwijl de app open is)
+setInterval(() => {
+  if (lastAccuUpdatedAt) {
+    el.accuDot.classList.toggle("stale", Date.now() - new Date(lastAccuUpdatedAt).getTime() >= 10 * 60 * 1000);
+  }
+}, 60 * 1000);
 syncSlimCentraal()
   .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]))
   .then(autoActieBijOpen);
