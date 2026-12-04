@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": false,
+    "leap": true,
     "tesla": false
   },
   "eindtijd": {
@@ -46,9 +46,13 @@
   "minSoc": 20,
   "laadblokken": {
     "leap": {
-      "uren": [],
+      "uren": [
+        1796436000000,
+        1796439600000,
+        1796443200000
+      ],
       "melding": "",
-      "nodig": null
+      "nodig": 3
     },
     "tesla": {
       "uren": [],
