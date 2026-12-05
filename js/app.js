@@ -48,7 +48,7 @@ const DATE_LABEL_FORMAT = new Intl.DateTimeFormat("nl-NL", {
   timeZone: TZ,
   weekday: "long",
   day: "numeric",
-  month: "long",
+  month: "short", // 3 letters (bv. "dec")
 });
 
 const state = {
@@ -1818,7 +1818,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=36");
+  navigator.serviceWorker.register("./sw.js?v=37");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);

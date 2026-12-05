@@ -101,6 +101,11 @@ h1 {
   background: #2b3b56;
 }
 
+.nav-arrow:active:not(:disabled) {
+  background: #9db8d6; /* bij indrukken veel lichter */
+  color: #0d1b2a;
+}
+
 .nav-arrow:disabled {
   opacity: 0.3;
   cursor: not-allowed;
@@ -1103,6 +1108,16 @@ h1 {
 
   .bar.now .bar-fill::after {
     color: #3a4a66;
+  }
+
+  .date-chip {
+    background: #bbdefb; /* vakje vandaag/gisteren/morgen wat lichter blauw */
+    color: #0d3350;
+  }
+
+  .nav-arrow:active:not(:disabled) {
+    background: #bbdefb;
+    color: #0d2740;
   }
 
   .accu-power {
