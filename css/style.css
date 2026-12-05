@@ -102,8 +102,8 @@ h1 {
 }
 
 .nav-arrow:active:not(:disabled) {
-  background: #9db8d6; /* bij indrukken veel lichter */
-  color: #0d1b2a;
+  background: #cdd7e4; /* bij indrukken veel lichter grijs */
+  color: #5f7189; /* pijltje lichter grijs, niet zwart */
 }
 
 .nav-arrow:disabled {
@@ -1116,8 +1116,8 @@ h1 {
   }
 
   .nav-arrow:active:not(:disabled) {
-    background: #bbdefb;
-    color: #0d2740;
+    background: #dbe4f0;
+    color: #5f7189;
   }
 
   .accu-power {

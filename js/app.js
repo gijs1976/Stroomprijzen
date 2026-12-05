@@ -1818,7 +1818,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=37");
+  navigator.serviceWorker.register("./sw.js?v=38");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
