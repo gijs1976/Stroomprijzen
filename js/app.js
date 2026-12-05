@@ -908,6 +908,7 @@ function restLaadtijdTekst(data) {
 // bold SoC-% rechts ervan). Alleen zichtbaar als de auto aangesloten is.
 // Bij laden staat additionally vermogen + pijl + resterende tijd in de balk.
 function werkCarMeterBij(meter, fill, power, socEl, data, socLaag) {
+  if (!meter || !fill || !power || !socEl) return; // bv. oude index.html in cache
   const soc = data.soc;
   if (data.plugged !== true || soc === null || soc === undefined) {
     meter.hidden = true;
@@ -1080,6 +1081,11 @@ function renderLeapStatus(data) {
 }
 
 async function forceLeapPoll(dispatch = true) {
+  if (leapPolling && !leapWatchTimer) {
+    // watch-lus was vastgelopen (fout in render); herstellen zodat de klik werkt
+    leapPolling = false;
+    el.leapDot.classList.remove("polling");
+  }
   if (leapPolling) return;
   const token = readLeapPat();
   if (!token) {
@@ -1227,6 +1233,10 @@ function watchAccuStatus(before) {
 }
 
 async function forceAccuPoll() {
+  if (accuPolling && !accuWatchTimer) {
+    accuPolling = false;
+    el.accuDot.classList.remove("polling");
+  }
   if (accuPolling) return;
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
@@ -1522,7 +1532,9 @@ function watchTeslaStatus(before, verwachting) {
             return;
           }
           before = data.updatedAt;
-          renderTeslaStatus(data);
+          // render in eigen try/catch: een fout mag de watch-lus NOOIT wedden
+          // (anders blijft teslaPolling true en werkt het bolletje niet meer)
+          try { renderTeslaStatus(data); } catch (fout) { console.error("renderTeslaStatus:", fout); }
           if (doelVerwacht.tesla && Date.now() < doelVerwacht.tesla.tot) return;
           stop();
           return;
@@ -1548,6 +1560,11 @@ function watchTeslaStatus(before, verwachting) {
 }
 
 async function forceTeslaPoll(dispatch = true) {
+  if (teslaPolling && !teslaWatchTimer) {
+    // watch-lus was vastgelopen (fout in render); herstellen zodat de klik werkt
+    teslaPolling = false;
+    el.teslaDot.classList.remove("polling");
+  }
   if (teslaPolling) return;
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
@@ -1649,7 +1666,8 @@ function watchLeapStatus(before, verwachting) {
             return;
           }
           before = data.updatedAt;
-          renderLeapStatus(data);
+          // render in eigen try/catch: een fout mag de watch-lus NOOIT wedden
+          try { renderLeapStatus(data); } catch (fout) { console.error("renderLeapStatus:", fout); }
           if (doelVerwacht.leap && Date.now() < doelVerwacht.leap.tot) return;
           stop();
           return;
@@ -1818,7 +1836,7 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=39");
+  navigator.serviceWorker.register("./sw.js?v=40");
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
