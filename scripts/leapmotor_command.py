@@ -102,7 +102,9 @@ def lees_en_schrijf_status(client, vehicle, actie, percentage, timeout=BEVESTIG_
         print("Geen status kunnen lezen na het commando; de status-workflow doet dit later")
         return False
     if controle is not None and not controle(payload):
-        print(f"Auto heeft de wijziging niet binnen {timeout} s bevestigd; status toch weggeschreven")
+        print(f"Auto heeft de wijziging niet binnen {timeout} s NIET bevestigd; commando telt als mislukt")
+        schrijf_status(payload)
+        return False
     schrijf_status(payload)
     return True
 
@@ -218,7 +220,14 @@ def main():
             print("Serverantwoord: " + json.dumps(antwoord, default=str)[:400])
         print(f"Commando {actie} verstuurd naar {vin}")
         timeout = STOP_TIMEOUT if actie == "charging-stop" else BEVESTIG_TIMEOUT
-        lees_en_schrijf_status(client, vehicle, actie, percentage, timeout)
+        bevestigd = lees_en_schrijf_status(client, vehicle, actie, percentage, timeout)
+        if actie == "charging-stop" and not bevestigd:
+            # Stop niet bevestigd (auto laadt door): exit 1 zodat slim_charging.py
+            # de actie als mislukt logt, laatsteSlimStop NIET zet en de volgende
+            # run automatisch opnieuw charging-stop stuurt (auto laadt nog steeds
+            # buiten het blok).
+            print("charging-stop niet bevestigd; exit 1 -> wordt automatisch wiederholt")
+            return 1
     finally:
         client.close()
     return 0
