@@ -1,15 +1,15 @@
 {
   "vehicle": "C10",
-  "soc": 88,
-  "rangeKm": 127,
+  "soc": 91,
+  "rangeKm": 131,
   "charging": true,
   "plugged": true,
-  "powerKw": 3.005,
-  "restLaadtijdMin": 75,
+  "powerKw": 0.068,
+  "restLaadtijdMin": 1350,
   "chargeLimit": 100,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "thuis": true,
-  "updatedAt": "2026-12-05T08:19:47+00:00"
+  "updatedAt": "2026-12-05T08:41:02+00:00"
 }
