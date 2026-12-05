@@ -5,7 +5,7 @@ const ASSETS = [
   "./manifest.json?v=4",
   "./favicon.svg?v=2",
   "./css/style.css?v=216",
-  "./js/app.js?v=215",
+  "./js/app.js?v=216",
   "./js/prices.js?v=28",
 ];
 
