@@ -5,11 +5,11 @@
   "charging": true,
   "plugged": true,
   "powerKw": 0.068,
-  "restLaadtijdMin": 1350,
+  "restLaadtijdMin": 1270,
   "chargeLimit": 100,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "thuis": true,
-  "updatedAt": "2026-12-05T08:41:02+00:00"
+  "updatedAt": "2026-12-05T08:41:59+00:00"
 }
