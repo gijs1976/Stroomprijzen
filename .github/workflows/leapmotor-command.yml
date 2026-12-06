@@ -16,6 +16,10 @@ on:
         required: false
         default: ""
 
+concurrency:
+  group: stroomprijzen
+  cancel-in-progress: false
+
 permissions:
   contents: write
   actions: write

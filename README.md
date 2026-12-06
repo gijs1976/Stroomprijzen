@@ -47,8 +47,12 @@ Tesla Fleet API. Eenmalige setup:
    geroteerde refresh-tokens automatisch teruggezet worden in het secret). Voor de Leapmotor-commando's is daarnaast `LEAPMOTOR_PIN` nodig
    (het voertuig-PIN uit de Leapmotor-app; required voor remote-commando's).
 
-De workflow "Tesla status" haalt elke 30 minuten de laadstatus op en schrijft
-`tesla-status.json`; "Tesla commando" verstuurt `charging-start`,
+De status-workflows ("Tesla status", "Leapmotor status") draaien alleen op
+handmatige trigger (workflow_dispatch): vanuit de app (bolletje, of automatisch
+bij openen als de status ouder dan 10 minuten is) of handmatig in Actions.
+Tijdens actief slim laden ververst de workflow "Slim laden" (elke 15 minuten)
+de status van de actieve auto's automatisch mee. "Tesla commando" verstuurt
+`charging-start`,
 `charging-stop` of `set-charging-limit` via de REST Fleet API (de Model S is
 een legacy-voertuig en ondersteunt het ondertekende commandoprotocol niet).
 Zet bij het developer-app op developer.tesla.com de allowed origin
@@ -67,7 +71,7 @@ uit zet. De benodigde laadtijd wordt berekend uit de
 doel-SOC, de actuele SOC, de accucapaciteit en het laadvermogen; de auto
 laadt dan precies zoveel **losse uren** (geen aaneengesloten blok) met de
 laagste prijs vanaf nu. Alleen als de benodigde laadtijd niet berekend kan
-worden, wordt als terugval een vaste duur gebruikt:
+worden (bijv. geen SOC bekend), dan worden er geen laaduren gekozen:
 
 - Binnen een slim uur: laden gestart (een slapende auto wordt gewekt).
 - Buiten de slimme uren: laden gestopt (nooit gewekt; status-controle wekt de

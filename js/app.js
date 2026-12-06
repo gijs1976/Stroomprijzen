@@ -1028,11 +1028,11 @@ function renderLeapStatus(data) {
       zetSlimMelding(el.leapSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
     } else {
       // Laadt buiten de slimme uren (bv. handmatig gestart en dan slim aan):
-      // de slim-keten gaat de auto stoppen — zelfde melding als het wachten.
+      // de slim-keten stopt het laden nu; hervat in het volgende blok.
       const volgendeLeap = volgendBlokStart("leap");
       zetSlimMelding(el.leapSlimMsg, volgendeLeap !== null
-        ? `Slim laden is bezig — opladen start rond ${formatClock(volgendeLeap)} uur`
-        : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+        ? `Slim laden is bezig — laden wordt nu gestopt, hervat rond ${formatClock(volgendeLeap)} uur`
+        : "Slim laden is bezig — laden wordt nu gestopt; wachten op goedkope stroom", "slim-msg lichtgroen");
     }
   } else if (el.leapSlim.checked && data.thuis === true && data.plugged === true) {
     const voltooid = data.charging !== true
@@ -1431,11 +1431,11 @@ function renderTeslaStatus(data) {
       zetSlimMelding(el.teslaSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
     } else {
       // Laadt buiten de slimme uren (bv. handmatig gestart en dan slim aan):
-      // de slim-keten gaat de auto stoppen — zelfde melding als het wachten.
+      // de slim-keten stopt het laden nu; hervat in het volgende blok.
       const volgendeTesla = volgendBlokStart("tesla");
       zetSlimMelding(el.teslaSlimMsg, volgendeTesla !== null
-        ? `Slim laden is bezig — opladen start rond ${formatClock(volgendeTesla)} uur`
-        : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+        ? `Slim laden is bezig — laden wordt nu gestopt, hervat rond ${formatClock(volgendeTesla)} uur`
+        : "Slim laden is bezig — laden wordt nu gestopt; wachten op goedkope stroom", "slim-msg lichtgroen");
     }
   } else if (el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
     const voltooid = data.charging !== true
@@ -2597,7 +2597,8 @@ function minLadenBijOpen(naam) {
   minLadenGedaan[naam] = true;
   const soc = data.soc;
   if (
-    soc !== null && soc !== undefined
+    slimCentraal.slim[naam]
+    && soc !== null && soc !== undefined
     && data.thuis === true
     && data.plugged === true
     && data.charging !== true
