@@ -1040,8 +1040,11 @@ function renderLeapStatus(data) {
       && data.chargeLimit !== null && data.chargeLimit !== undefined
       && data.soc >= data.chargeLimit;
     if (voltooid) {
-      const kosten = sessiekosten("leap", data);
-      zetSlimMelding(el.leapSlimMsg, `Slimme laadsessie voltooid${kosten !== null ? `: ${formatEurBedrag(kosten)}` : ""}`, "slim-msg groen");
+      const kostenInfo = sessiekosten("leap", data);
+      const kostenTekst = kostenInfo
+        ? ` — ca. ${kostenInfo.energie.toFixed(1).replace(".", ",")} kWh × ${formatEur(kostenInfo.gemPrijs)}/kWh = ${formatEurBedrag(kostenInfo.kosten)}`
+        : "";
+      zetSlimMelding(el.leapSlimMsg, `Slimme laadsessie voltooid${kostenTekst}`, "slim-msg groen");
     } else {
       const volgendeLeap = volgendBlokStart("leap");
       zetSlimMelding(el.leapSlimMsg, volgendeLeap !== null
@@ -1443,8 +1446,11 @@ function renderTeslaStatus(data) {
       && data.chargeLimit !== null && data.chargeLimit !== undefined
       && data.soc >= data.chargeLimit;
     if (voltooid) {
-      const kosten = sessiekosten("tesla", data);
-      zetSlimMelding(el.teslaSlimMsg, `Slimme laadsessie voltooid${kosten !== null ? `: ${formatEurBedrag(kosten)}` : ""}`, "slim-msg groen");
+      const kostenInfo = sessiekosten("tesla", data);
+      const kostenTekst = kostenInfo
+        ? ` — ca. ${kostenInfo.energie.toFixed(1).replace(".", ",")} kWh × ${formatEur(kostenInfo.gemPrijs)}/kWh = ${formatEurBedrag(kostenInfo.kosten)}`
+        : "";
+      zetSlimMelding(el.teslaSlimMsg, `Slimme laadsessie voltooid${kostenTekst}`, "slim-msg groen");
     } else {
       const volgendeTesla = volgendBlokStart("tesla");
       zetSlimMelding(el.teslaSlimMsg, volgendeTesla !== null
@@ -2247,7 +2253,8 @@ function sessiekosten(naam, data) {
     }
   }
   if (bekendeUren === 0) return null;
-  return (energie / bekendeUren) * som;
+  const gemPrijs = som / bekendeUren;
+  return { energie, gemPrijs, kosten: energie * gemPrijs };
 }
 
 function formatEurBedrag(waarde) {
