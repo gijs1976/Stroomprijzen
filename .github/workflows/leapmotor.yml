@@ -3,6 +3,10 @@ name: Leapmotor status
 on:
   workflow_dispatch:
 
+concurrency:
+  group: stroomprijzen
+  cancel-in-progress: false
+
 permissions:
   contents: write
   actions: write

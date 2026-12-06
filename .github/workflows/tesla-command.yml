@@ -18,7 +18,7 @@ on:
         default: ""
 
 concurrency:
-  group: tesla-api
+  group: stroomprijzen
   cancel-in-progress: false
 
 permissions:

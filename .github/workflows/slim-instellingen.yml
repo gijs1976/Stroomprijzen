@@ -32,6 +32,10 @@ on:
         required: false
         default: "20"
 
+concurrency:
+  group: stroomprijzen
+  cancel-in-progress: false
+
 permissions:
   contents: write
   actions: write
