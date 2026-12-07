@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 74,
-    "tesla": 23
+    "tesla": 24
   },
   "laatsteLimiet": {
     "leap": 95,
@@ -37,7 +37,7 @@
   },
   "appLaden": {
     "leap": false,
-    "tesla": false
+    "tesla": true
   },
   "teLangzaam": {
     "leap": "",
@@ -64,5 +64,5 @@
       "nodig": 7
     }
   },
-  "updatedAt": "2026-12-07T22:46:04+00:00"
+  "updatedAt": "2026-12-07T22:52:36+00:00"
 }
