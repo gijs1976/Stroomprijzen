@@ -170,8 +170,9 @@ def main():
             if soc is None:
                 print("SOC onbekend; kan limiet niet zetten")
                 return 1
-            print(f"Laadlimiet zetten op {int(soc)}% zodat de auto zelf stopt")
-            antwoord = client.set_charge_limit(vin, int(soc))
+            limiet = max(1, int(soc) - 1)
+            print(f"Laadlimiet zetten op {limiet}% (SOC {int(soc)}%) zodat de auto direct stopt")
+            antwoord = client.set_charge_limit(vin, limiet)
         elif actie == "cap-limit":
             # Preventief: buiten een slim uur de limiet op de actuele SOC zetten
             # zodat de auto niet uit zichzelf kan starten met laden.
