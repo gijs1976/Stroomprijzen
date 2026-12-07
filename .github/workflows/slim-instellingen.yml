@@ -91,8 +91,3 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run "Deploy naar GitHub Pages" --repo gijs1976/Stroomprijzen --ref main
 
-      - name: Slim laden starten
-        if: inputs.slimLeap == 'true' || inputs.slimTesla == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run "Slim laden" --repo gijs1976/Stroomprijzen --ref main
