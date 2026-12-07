@@ -92,7 +92,24 @@ def sessie_uit_bestanden():
         return None
     if not access_token or not vin:
         return None
-    return {"access_token": access_token, "vin": vin}
+    display_name = None
+    try:
+        with open("tesla-name.txt") as handle:
+            display_name = handle.read().strip() or None
+    except OSError:
+        pass
+    vehicle_id = ""
+    try:
+        with open("tesla-id.txt") as handle:
+            vehicle_id = handle.read().strip()
+    except OSError:
+        pass
+    return {
+        "access_token": access_token,
+        "vin": vin,
+        "display_name": display_name,
+        "vehicle_id": vehicle_id,
+    }
 
 
 def main():
@@ -127,12 +144,12 @@ def main():
         status == 200 and (not response or "charge_state" not in response)
     ):
         print("Voertuig slaapt; geen actuele data opgevraagd")
-        status_json = asleep_status(session["display_name"], vin)
+        status_json = asleep_status(session.get("display_name"), vin)
     elif status != 200:
         print(f"Voertuigdata ophalen mislukt: status {status}: {json.dumps(data)[:300]}")
         return 1
     else:
-        status_json = build_status(data["response"], session["display_name"], vin)
+        status_json = build_status(data["response"], session.get("display_name"), vin)
         if status_json.get("thuis") is None:
             loc_status, loc_data = json_request(
                 f"{vehicle_data_url}?endpoints=location_data", headers=headers
