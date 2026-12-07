@@ -2178,7 +2178,7 @@ function setSlim(input, key, value, naam) {
   } catch {}
   if (naam) {
     slimCentraal.slim[naam] = value;
-    schrijfSlimCentraal();
+    planSlimCentraal();
   }
 }
 
@@ -2342,20 +2342,68 @@ function beheerLaadMonitor(naam, data) {
   else teslaMonitorWasLaden = laden;
 }
 
+let slimCentraalDispatchTimer = null;
+const slimBevestigTimers = { leap: null, tesla: null };
+
+function planSlimCentraal() {
+  if (slimCentraalDispatchTimer) clearTimeout(slimCentraalDispatchTimer);
+  slimCentraalDispatchTimer = setTimeout(() => {
+    slimCentraalDispatchTimer = null;
+    schrijfSlimCentraal();
+  }, 2000);
+}
+
+async function controleerSlimBevestiging(naam, input, key, verwacht) {
+  await new Promise((resolve) => setTimeout(resolve, 120000));
+  let data = null;
+  try {
+    data = await haalStatusBestand("slim-state.json");
+  } catch {}
+  if (!data) return;
+  const serverFlip = Date.parse(data.updatedAt || "");
+  const serverWaarde = data.slim?.[naam];
+  if (
+    typeof serverWaarde === "boolean"
+    && Number.isFinite(serverFlip)
+    && blokFlipTijd[naam]
+    && serverFlip >= blokFlipTijd[naam]
+    && serverWaarde === verwacht
+  ) {
+    return;
+  }
+  const terug = typeof serverWaarde === "boolean" ? serverWaarde : !verwacht;
+  input.checked = terug;
+  try {
+    localStorage.setItem(key, terug ? "1" : "0");
+  } catch {}
+  slimCentraal.slim[naam] = terug;
+  render();
+  if (lastLeapData) renderLeapStatus(lastLeapData);
+  if (lastTeslaData) renderTeslaStatus(lastTeslaData);
+  zetSlimMelding(
+    naam === "leap" ? el.leapSlimMsg : el.teslaSlimMsg,
+    "Slim laden-instelling niet doorgevoerd (server bevestigde niet); stand teruggezet. Probeer het opnieuw.",
+    "slim-msg waarschuwing"
+  );
+}
+
 function bindSlimToggle(input, key, naam) {
   input.checked = readBool(key);
   slimCentraal.slim[naam] = input.checked;
   input.addEventListener("change", () => {
+    const gewensd = input.checked;
     try {
-      localStorage.setItem(key, input.checked ? "1" : "0");
+      localStorage.setItem(key, gewensd ? "1" : "0");
     } catch {}
-    slimCentraal.slim[naam] = input.checked;
+    slimCentraal.slim[naam] = gewensd;
     blokFlipTijd[naam] = Date.now();
-    schrijfSlimCentraal();
+    planSlimCentraal();
+    if (slimBevestigTimers[naam]) clearTimeout(slimBevestigTimers[naam]);
+    slimBevestigTimers[naam] = setTimeout(() => controleerSlimBevestiging(naam, input, key, gewensd), 120000);
     render();
     if (lastLeapData) renderLeapStatus(lastLeapData);
     if (lastTeslaData) renderTeslaStatus(lastTeslaData);
-    if (input.checked) {
+    if (gewensd) {
       if (naam === "tesla") {
         if (teslaCharging) startLaadMonitor("tesla");
         forceTeslaPoll();
