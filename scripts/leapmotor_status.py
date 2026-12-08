@@ -69,6 +69,8 @@ def verzamel_status(client, vehicle=None):
         f"dcInputFastCharge={getattr(battery, 'dc_input_fast_charge', None)} "
         f"chargeState={getattr(battery, 'charge_state', None)} "
         f"collectTime={getattr(status, 'collect_time', None)} "
+        f"socSetting={getattr(battery, 'soc_setting', None)} "
+        f"planChargesocSetting={(schedule or {}).get('chargesocSetting')} "
         f"bibliotheek_plugged={bool(getattr(status, 'is_plugged', False))} "
         f"robuust_plugged={bereken_plugged(status, battery)}"
     )
@@ -94,6 +96,7 @@ def verzamel_status(client, vehicle=None):
         "powerKw": getattr(battery, "charging_power_kw", None),
         "restLaadtijdMin": getattr(battery, "charge_remain_time", None),
         "chargeLimit": (schedule or {}).get("chargesoc"),
+        "socSetting": getattr(battery, "soc_setting", None),
         "driving": bool(getattr(status, "is_driving", False)),
         "parked": bool(getattr(status, "is_parked", False)),
         "speedKmh": speed,
