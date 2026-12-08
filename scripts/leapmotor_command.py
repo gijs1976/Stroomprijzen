@@ -149,9 +149,10 @@ def main():
                 print("Geen herstel-limiet opgeslagen; limiet ongewijzigd laten")
             antwoord = client.start_charging(vin)
         elif actie == "charging-stop":
-            # De C10 negeert stop_charging (cloud accepteert, auto laadt door).
-            # Daarom: limiet op de actuele SOC zetten zodat de auto zelf stopt
-            # en niet kan hervatten. De oorspronkelijke limiet wordt bewaard.
+            # Stop via het echte stop-commando (charge_stop) plus de limiet onder
+            # de actuele SOC als back-up: de C10 past een limiet-wijziging midden
+            # in een laadsessie niet betrouwbaar toe. De oorspronkelijke limiet
+            # wordt bewaard voor herstel.
             try:
                 vooraf = verzamel_status(client, vehicle)
             except Exception as fout:
@@ -170,8 +171,14 @@ def main():
             if soc is None:
                 print("SOC onbekend; kan limiet niet zetten")
                 return 1
+            try:
+                stop_antwoord = client.stop_charging(vin)
+                if isinstance(stop_antwoord, dict):
+                    print("Serverantwoord (stop): " + json.dumps(stop_antwoord, default=str)[:400])
+            except Exception as fout:
+                print(f"stop_charging gaf een fout ({fout}); val terug op limiet-cap")
             limiet = max(1, int(soc) - 1)
-            print(f"Laadlimiet zetten op {limiet}% (SOC {int(soc)}%) zodat de auto direct stopt")
+            print(f"Laadlimiet zetten op {limiet}% (SOC {int(soc)}%) als back-up")
             antwoord = client.set_charge_limit(vin, limiet)
         elif actie == "cap-limit":
             # Preventief: buiten een slim uur de limiet op de actuele SOC zetten
