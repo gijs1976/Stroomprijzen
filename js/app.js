@@ -2624,23 +2624,22 @@ async function kickSlimLaden(force = false) {
 function autoActieBijOpen() {
   if (!readLeapPat()) return;
   const tienMin = 10 * 60 * 1000;
-  const statusOud = statusTeOud(lastLeapUpdatedAt, tienMin)
-    || statusTeOud(lastTeslaUpdatedAt, tienMin);
+  const leapOud = statusTeOud(lastLeapUpdatedAt, tienMin);
+  const teslaOud = statusTeOud(lastTeslaUpdatedAt, tienMin);
   const accuOud = statusTeOud(lastAccuUpdatedAt, tienMin);
   let slimOud = true;
   try {
     slimOud = Date.now() - (Number(localStorage.getItem(SLIM_KICK_KEY)) || 0) >= tienMin;
   } catch {}
-  if (!statusOud && !slimOud && !accuOud) return;
-  if (statusOud) {
-    forceLeapPoll();
-    forceTeslaPoll();
-  } else if (!slimOud) {
-    // alleen accu refresh nodig
-  } else {
-    kickSlimLaden();
-  }
-  if (accuOud) forceAccuPoll();
+  if (!leapOud && !teslaOud && !slimOud && !accuOud) return;
+  // Per auto alleen verversen als díe eigen status oud is; dispatches 3s spreiden
+  // zodat niet alle workflows tegelijk in dezelfde concurrency-groep belanden.
+  const acties = [];
+  if (leapOud) acties.push(() => forceLeapPoll());
+  if (teslaOud) acties.push(() => forceTeslaPoll());
+  if (!leapOud && !teslaOud && slimOud) acties.push(() => kickSlimLaden());
+  if (accuOud) acties.push(() => forceAccuPoll());
+  acties.forEach((actie, index) => setTimeout(actie, index * 3000));
 }
 
 const minLadenGedaan = { leap: false, tesla: false };
