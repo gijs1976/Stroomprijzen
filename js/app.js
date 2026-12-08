@@ -1123,8 +1123,6 @@ async function forceLeapPoll(dispatch = true) {
         throw new Error(`GitHub antwoordde ${response.status}`);
       }
     }
-    // Bolletje = beide kanten: ook de slim-laden workflow draaien (acties pushen).
-    kickSlimLaden(true);
   } catch (error) {
     el.leapText.textContent = `Verversen mislukt: ${error.message}`;
     el.leapDot.classList.remove("polling");
@@ -1559,6 +1557,7 @@ function watchTeslaStatus(before, verwachting) {
       }
       if (!startMetPendel && Date.now() > deadline) {
         stop();
+        el.teslaText.textContent = "Verversen duurde te lang; controleer de Actions-tab en probeer opnieuw";
         await loadTeslaStatus();
       }
     } catch {}
@@ -1590,8 +1589,6 @@ async function forceTeslaPoll(dispatch = true) {
         return;
       }
     }
-    // Bolletje = beide kanten: ook de slim-laden workflow draaien (acties pushen).
-    kickSlimLaden(true);
   } catch (error) {
     el.teslaText.textContent = `Verversen mislukt: ${error.message}`;
     teslaPolling = false;
@@ -2406,11 +2403,10 @@ function bindSlimToggle(input, key, naam) {
     if (gewensd) {
       if (naam === "tesla") {
         if (teslaCharging) startLaadMonitor("tesla");
-        forceTeslaPoll();
       } else {
         if (leapCharging) startLaadMonitor("leap");
-        forceLeapPoll();
       }
+      kickSlimLaden(true);
     }
   });
 }
@@ -2634,12 +2630,13 @@ function autoActieBijOpen() {
   if (!leapOud && !teslaOud && !slimOud && !accuOud) return;
   // Per auto alleen verversen als díe eigen status oud is; dispatches 3s spreiden
   // zodat niet alle workflows tegelijk in dezelfde concurrency-groep belanden.
-  const acties = [];
-  if (leapOud) acties.push(() => forceLeapPoll());
-  if (teslaOud) acties.push(() => forceTeslaPoll());
-  if (!leapOud && !teslaOud && slimOud) acties.push(() => kickSlimLaden());
-  if (accuOud) acties.push(() => forceAccuPoll());
-  acties.forEach((actie, index) => setTimeout(actie, index * 3000));
+  if (leapOud || teslaOud) {
+    if (teslaOud) forceTeslaPoll();
+    else forceLeapPoll();
+  } else if (slimOud) {
+    kickSlimLaden();
+  }
+  if (accuOud) setTimeout(forceAccuPoll, 1000);
 }
 
 const minLadenGedaan = { leap: false, tesla: false };
