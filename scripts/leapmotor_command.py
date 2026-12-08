@@ -137,6 +137,21 @@ def zet_laadplan(client, vin, waarde):
         return client.set_charge_limit(vin, w)
 
 
+def bewaar_herstel_limiet_eenmalig(client, vin):
+    """Sla het raw plan-doel (chargesoc) op als herstel, maar alleen als er nog
+    geen pending herstel is - de status-payload toont tijdens een stop nl. al
+    de override-waarde, en die mag niet als 'doel' worden overgenomen."""
+    data = lees_slim_state()
+    herstel = data.get("limietHerstel")
+    if isinstance(herstel, dict) and herstel.get("leap") is not None:
+        print(f"Herstel-limiet {herstel['leap']}% al pending; niet overschrijven")
+        return
+    schedule = client.get_charge_schedule(vin) or {}
+    raw = schedule.get("chargesoc")
+    if raw is not None:
+        bewaar_herstel_limiet(raw)
+
+
 def main():
     username = os.environ.get("LEAPMOTOR_USERNAME")
     password = os.environ.get("LEAPMOTOR_PASSWORD")
@@ -194,8 +209,7 @@ def main():
                 print("Auto laadt niet; stop niet nodig")
                 schrijf_status(vooraf)
                 return 0
-            if vooraf.get("chargeLimit") is not None:
-                bewaar_herstel_limiet(vooraf["chargeLimit"])
+            bewaar_herstel_limiet_eenmalig(client, vin)
             soc = vooraf.get("soc")
             if soc is None:
                 print("SOC onbekend; kan limiet niet zetten")
@@ -230,8 +244,7 @@ def main():
                 print(f"SOC {doel}% buiten bereik 50-100; cap overgeslagen")
                 schrijf_status(vooraf)
                 return 0
-            if vooraf.get("chargeLimit") is not None:
-                bewaar_herstel_limiet(vooraf["chargeLimit"])
+            bewaar_herstel_limiet_eenmalig(client, vin)
             print(f"Laadlimiet preventief op {doel}% gezet (buiten slim uur)")
             antwoord = zet_laadplan(client, vin, doel)
         elif actie == "set-charging-limit":
