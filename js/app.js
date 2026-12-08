@@ -2406,7 +2406,6 @@ function bindSlimToggle(input, key, naam) {
       } else {
         if (leapCharging) startLaadMonitor("leap");
       }
-      kickSlimLaden(true);
     }
   });
 }

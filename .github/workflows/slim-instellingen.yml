@@ -91,3 +91,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run "Deploy naar GitHub Pages" --repo gijs1976/Stroomprijzen --ref main
 
+      - name: Slim laden starten als een toggle aan staat
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$(jq -r '[.slim.leap // false, .slim.tesla // false] | any' slim-state.json 2>/dev/null || echo false)" = "true" ]; then
+            gh workflow run "Slim laden" --repo gijs1976/Stroomprijzen --ref main
+          else
+            echo "Slim laden staat uit; geen follow-up"
+          fi
