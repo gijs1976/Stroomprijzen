@@ -1,0 +1,57 @@
+name: Mail waarschuwing
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mail-waarschuwing
+  cancel-in-progress: true
+
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check e-mailwaarschuwing
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python scripts/mail_waarschuwing.py
+
+      - name: Publiceer mail-state
+        id: publiceer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain mail-state.json)" ]; then
+            echo "Niets gewijzigd; niets te committen"
+            exit 0
+          fi
+          cp mail-state.json /tmp/mail-state.json
+          for poging in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/mail-state.json .
+            git add mail-state.json
+            git commit -m "Mail waarschuwing state update" || true
+            if git push; then
+              echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push afgewezen; poging $poging mislukt"
+          done
+          exit 1

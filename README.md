@@ -93,6 +93,25 @@ de accucapaciteit (C10: 28,4 kWh, Tesla: 65 kWh) en het laadvermogen (C10:
 3,2 kW, Tesla: 6,5 kW); het werkelijk gemeten vermogen wordt per laadsessie
 teruggeschreven (`powerGemeten`) als kalibratie.
 
+## E-mailwaarschuwing
+
+De workflow "Mail waarschuwing" (elke 15 minuten) stuurt een e-mail als **alle**
+onderstaande条件 gelden:
+
+- een auto (C10 of Max) is aan het laden **buiten een slimme laadsessie** om;
+- het huidige uur is duurder dan **dagminimum + 10%**;
+- de thuisaccu (Balans Energie) zit **onder 20%** (status mag niet ouder dan 60 minuten zijn).
+
+De mail wordt edge-triggered verstuurd: één keer per episode, pas opnieuw nadat de
+situatie eerst is opgeheven (state in `mail-state.json`). De afzender en
+ontvangers komen uit repo-secrets:
+
+- `SMTP_HOST`, `SMTP_PORT` (standaard 587; bij 465 wordt SSL gebruikt), `SMTP_USER`, `SMTP_PASS`
+- `MAIL_FROM` (afzender) en `MAIL_TO` (kommagescheiden privé-adressen, bijv. `jij@voorbeeld.nl,partner@voorbeeld.nl`)
+
+Voorbeeld (Gmail): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` = je
+Gmail-adres, `SMTP_PASS` = een app-wachtwoord (niet jegewone wachtwoord), `MAIL_FROM` = je Gmail-adres.
+
 ## Gebruik
 
 De app is een statische pagina zonder dependencies en build-stap. Omdat de
