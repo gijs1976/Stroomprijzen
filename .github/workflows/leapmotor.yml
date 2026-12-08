@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: stroomprijzen
+  group: leapmotor-status
   cancel-in-progress: false
 
 permissions:
