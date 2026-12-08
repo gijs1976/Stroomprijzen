@@ -63,6 +63,19 @@ def verzamel_status(client, vehicle=None):
     except Exception:
         schedule = None
     battery = getattr(status, "battery", None)
+    raw_config3 = None
+    try:
+        raw = client.get_vehicle_raw_status(vehicle)
+        cfg = raw.get("config") if isinstance(raw, dict) else None
+        if isinstance(cfg, dict):
+            raw_config3 = cfg.get("3")
+        print(f"Ruwe status top-level keys: {sorted(raw.keys()) if isinstance(raw, dict) else type(raw)}")
+        if isinstance(raw_config3, dict):
+            print(f"config.3 (laadplan raw): {json.dumps(raw_config3, default=str)[:400]}")
+        else:
+            print(f"config.3 afwezig; config keys: {sorted(cfg.keys()) if isinstance(cfg, dict) else cfg}")
+    except Exception as fout:
+        print(f"raw status ophalen mislukt: {fout}")
     print(
         "Ruwe laadvelden: "
         f"acInputSlowCharge={getattr(battery, 'ac_input_slow_charge', None)} "
@@ -97,7 +110,12 @@ def verzamel_status(client, vehicle=None):
         "powerKw": getattr(battery, "charging_power_kw", None),
         "restLaadtijdMin": getattr(battery, "charge_remain_time", None),
         "chargeLimit": (schedule or {}).get("chargesoc"),
-        "socSetting": getattr(battery, "soc_setting", None) if getattr(battery, "soc_setting", None) is not None else (schedule or {}).get("percent"),
+        "socSetting": (
+            getattr(battery, "soc_setting", None)
+            or (raw_config3 or {}).get("chargesocSetting")
+            or (raw_config3 or {}).get("percent")
+            or (schedule or {}).get("percent")
+        ),
         "driving": bool(getattr(status, "is_driving", False)),
         "parked": bool(getattr(status, "is_parked", False)),
         "speedKmh": speed,
