@@ -199,8 +199,11 @@ def main():
             if soc is None:
                 print("SOC onbekend; kan limiet niet zetten")
                 return 1
-            limiet = max(1, int(soc) - 1)
-            print(f"Laadlimiet (chargesoc + chargesocSetting) op {limiet}% zetten (SOC {int(soc)}%); auto zit er al boven, dus stopt direct")
+            # De C10 accepteert geen laadlimiet onder 50% (cloud wel, auto niet).
+            # Clamp op 50: bij SOC > 50 stopt de auto direct (SOC al boven limiet),
+            # bij SOC <= 50 laadt hij door tot 50 en stopt daar.
+            limiet = min(100, max(50, int(soc) - 1))
+            print(f"Laadlimiet (chargesoc + chargesocSetting) op {limiet}% zetten (SOC {int(soc)}%; min. 50%)")
             antwoord = zet_laadplan(client, vin, limiet, percent=limiet)
         elif actie == "cap-limit":
             # Preventief: buiten een slim uur de limiet op de actuele SOC zetten
