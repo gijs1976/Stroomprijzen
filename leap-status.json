@@ -3,14 +3,14 @@
   "soc": 52,
   "rangeKm": 76,
   "charging": false,
-  "plugged": true,
+  "plugged": false,
   "powerKw": 0.0,
   "restLaadtijdMin": null,
-  "chargeLimit": 51,
-  "socSetting": 51,
+  "chargeLimit": 95,
+  "socSetting": 95,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
   "thuis": true,
-  "updatedAt": "2026-12-08T19:53:36+00:00"
+  "updatedAt": "2026-12-08T19:54:35+00:00"
 }
