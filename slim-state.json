@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 74,
-    "tesla": 53
+    "tesla": 64
   },
   "laatsteLimiet": {
     "leap": 95,
@@ -52,14 +52,13 @@
     },
     "tesla": {
       "uren": [
-        1796695200000,
         1796698800000,
         1796702400000,
         1796706000000
       ],
-      "melding": "±4 uur nodig; laadt door voorbij de eindtijd 06:00",
-      "nodig": 4
+      "melding": "±3 uur nodig; laadt door voorbij de eindtijd 06:00",
+      "nodig": 3
     }
   },
-  "updatedAt": "2026-12-08T02:50:05+00:00"
+  "updatedAt": "2026-12-08T03:53:21+00:00"
 }
