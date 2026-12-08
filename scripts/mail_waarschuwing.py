@@ -138,7 +138,7 @@ def check(nu=None):
     return True, regels
 
 
-def verstuur_mail(regels):
+def verstuur_mail(regels, onderwerp="Stroomprijzen: auto laadt in een duur uur met lage thuisaccu"):
     host = os.environ.get("SMTP_HOST")
     poort = int(os.environ.get("SMTP_PORT") or 587)
     user = os.environ.get("SMTP_USER")
@@ -150,7 +150,7 @@ def verstuur_mail(regels):
         return None  # niet geconfigureerd: geen fout, ook geen state-wijziging
 
     msg = EmailMessage()
-    msg["Subject"] = "Stroomprijzen: auto laadt in een duur uur met lage thuisaccu"
+    msg["Subject"] = onderwerp
     msg["From"] = afzender
     msg["To"] = ", ".join(ontvangers)
     msg.set_content(
@@ -176,6 +176,17 @@ def verstuur_mail(regels):
 
 def main():
     nu = datetime.now(timezone.utc)
+    if os.environ.get("MAIL_TEST") in ("1", "true", "True"):
+        # Handmatige testmail (workflow_dispatch-input), ongeacht de condities
+        regels = [
+            f"Testmail vanuit de Stroomprijzen-app, verstuurd op {nu.astimezone(TZ).strftime('%d-%m-%Y %H:%M')} NL-tijd.",
+            "Als je deze mail ontvangt, werken de SMTP-secrets correct.",
+        ]
+        resultaat = verstuur_mail(regels, onderwerp="Stroomprijzen: testmail")
+        if resultaat is None:
+            return 0
+        return 0 if resultaat else 1
+
     getriggerd, regels = check(nu)
     for regel in regels:
         print(regel)
