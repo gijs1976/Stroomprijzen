@@ -277,7 +277,7 @@ def voer_commando(naam, actie):
             env=omgeving,
             capture_output=True,
             text=True,
-            timeout=420,
+            timeout=480,
         )
     except subprocess.TimeoutExpired:
         return False, "timeout"

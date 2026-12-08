@@ -9,7 +9,7 @@ from leapmotor_status import schrijf_status, verzamel_status
 
 BEVESTIG_TIMEOUT = 30
 BEVESTIG_INTERVAL = 5
-STOP_TIMEOUT = 90
+STOP_TIMEOUT = 360
 SLIM_STATE = "slim-state.json"
 
 
@@ -149,10 +149,11 @@ def main():
                 print("Geen herstel-limiet opgeslagen; limiet ongewijzigd laten")
             antwoord = client.start_charging(vin)
         elif actie == "charging-stop":
-            # Stop via het echte stop-commando (charge_stop) plus de limiet onder
-            # de actuele SOC als back-up: de C10 past een limiet-wijziging midden
-            # in een laadsessie niet betrouwbaar toe. De oorspronkelijke limiet
-            # wordt bewaard voor herstel.
+            # Stop via de laadlimiet: de C10 stopt mid-sessie wél wanneer de SOC
+            # de limiet bereikt (bewezen 2026-12-04), maar negeert een limiet
+            # onder de actuele SOC. Daarom limiet = integer SOC + 1 (altijd boven
+            # de interne SOC) en ruim de tijd geven. charge_stop (recht 193) werkt
+            # niet voor dit account. De oorspronkelijke limiet wordt bewaard.
             try:
                 vooraf = verzamel_status(client, vehicle)
             except Exception as fout:
@@ -171,14 +172,8 @@ def main():
             if soc is None:
                 print("SOC onbekend; kan limiet niet zetten")
                 return 1
-            try:
-                stop_antwoord = client.stop_charging(vin)
-                if isinstance(stop_antwoord, dict):
-                    print("Serverantwoord (stop): " + json.dumps(stop_antwoord, default=str)[:400])
-            except Exception as fout:
-                print(f"stop_charging gaf een fout ({fout}); val terug op limiet-cap")
-            limiet = max(1, int(soc) - 1)
-            print(f"Laadlimiet zetten op {limiet}% (SOC {int(soc)}%) als back-up")
+            limiet = min(100, int(soc) + 1)
+            print(f"Laadlimiet zetten op {limiet}% (SOC {int(soc)}%) zodat de auto stopt bij het bereiken ervan")
             antwoord = client.set_charge_limit(vin, limiet)
         elif actie == "cap-limit":
             # Preventief: buiten een slim uur de limiet op de actuele SOC zetten
