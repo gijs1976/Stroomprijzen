@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 74,
-    "tesla": 76
+    "tesla": 82
   },
   "laatsteLimiet": {
     "leap": 95,
@@ -29,7 +29,7 @@
   },
   "laatsteSlimStop": {
     "leap": "2026-12-04T23:27:57+00:00",
-    "tesla": "2026-12-08T04:57:17+00:00"
+    "tesla": "2026-12-08T06:37:37+00:00"
   },
   "limietHerstel": {
     "leap": 48,
@@ -37,7 +37,7 @@
   },
   "appLaden": {
     "leap": false,
-    "tesla": true
+    "tesla": false
   },
   "teLangzaam": {
     "leap": "",
@@ -52,11 +52,11 @@
     },
     "tesla": {
       "uren": [
-        1796706000000
+        1796767200000
       ],
       "melding": "",
       "nodig": 1
     }
   },
-  "updatedAt": "2026-12-08T05:55:42+00:00"
+  "updatedAt": "2026-12-08T06:37:38+00:00"
 }
