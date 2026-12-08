@@ -109,33 +109,6 @@ def lees_en_schrijf_status(client, vehicle, actie, percentage, timeout=BEVESTIG_
     return True
 
 
-def zet_laadplan(client, vin, chargesoc, percent=None):
-    """Schrijf het hele laadplan (cmd 190) met chargesoc én evt. percent
-    (chargesocSetting = de upper limit die de auto zelf handhaaft en de
-    officiële app toont). Valt terug op set_charge_limit bij een fout."""
-    schedule = client.get_charge_schedule(vin) or {}
-    cmd = {
-        "chargeEnable": schedule.get("chargeEnable", 0),
-        "chargesoc": int(chargesoc),
-        "circulation": schedule.get("circulation", 0),
-        "cycles": schedule.get("cycles") or "1,2,3,4,5,6,7",
-        "endtime": schedule.get("endtime") or "08:00",
-        "recharge": schedule.get("recharge", 0),
-        "starttime": schedule.get("starttime") or "00:00",
-    }
-    if percent is not None:
-        cmd["percent"] = int(percent)
-    try:
-        return client._remote_control(
-            vin=vin,
-            action="set_charge_schedule",
-            cmd_content=json.dumps(cmd, separators=(",", ":")),
-        )
-    except Exception as fout:
-        print(f"plan-write met percent faalde ({fout}); val terug op set_charge_limit")
-        return client.set_charge_limit(vin, int(chargesoc))
-
-
 def main():
     username = os.environ.get("LEAPMOTOR_USERNAME")
     password = os.environ.get("LEAPMOTOR_PASSWORD")
@@ -169,7 +142,7 @@ def main():
             herstel = pak_herstel_limiet()
             if herstel is not None:
                 print(f"Laadlimiet herstellen naar {herstel}% ...")
-                limiet_antwoord = zet_laadplan(client, vin, herstel, percent=herstel)
+                limiet_antwoord = client.set_charge_limit(vin, herstel)
                 if isinstance(limiet_antwoord, dict):
                     print("Serverantwoord (limiet): " + json.dumps(limiet_antwoord, default=str)[:400])
             else:
@@ -203,8 +176,8 @@ def main():
             # Clamp op 50: bij SOC > 50 stopt de auto direct (SOC al boven limiet),
             # bij SOC <= 50 laadt hij door tot 50 en stopt daar.
             limiet = min(100, max(50, int(soc) - 1))
-            print(f"Laadlimiet (chargesoc + chargesocSetting) op {limiet}% zetten (SOC {int(soc)}%; min. 50%)")
-            antwoord = zet_laadplan(client, vin, limiet, percent=limiet)
+            print(f"Laadlimiet (chargesoc) op {limiet}% zetten (SOC {int(soc)}%; min. 50%)")
+            antwoord = client.set_charge_limit(vin, limiet)
         elif actie == "cap-limit":
             # Preventief: buiten een slim uur de limiet op de actuele SOC zetten
             # zodat de auto niet uit zichzelf kan starten met laden.
@@ -232,7 +205,7 @@ def main():
             if vooraf.get("chargeLimit") is not None:
                 bewaar_herstel_limiet(vooraf["chargeLimit"])
             print(f"Laadlimiet preventief op {doel}% gezet (buiten slim uur)")
-            antwoord = zet_laadplan(client, vin, doel, percent=doel)
+            antwoord = client.set_charge_limit(vin, doel)
         elif actie == "set-charging-limit":
             if not percentage:
                 print("Percentage ontbreekt voor set-charging-limit")
@@ -241,7 +214,7 @@ def main():
             if not 50 <= waarde <= 100:
                 print(f"Ongeldig percentage: {waarde} (toegestaan 50-100)")
                 return 1
-            antwoord = zet_laadplan(client, vin, waarde, percent=waarde)
+            antwoord = client.set_charge_limit(vin, waarde)
             # De nieuwe limiet is nu het echte doel: een eventueel lopende
             # limiet-stop vervalt, de status-check ziet direct de nieuwe
             # waarde, en een latere start herstelt niet meer naar een oude.
