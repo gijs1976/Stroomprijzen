@@ -66,10 +66,11 @@ def verzamel_status(client, vehicle=None):
     raw_config3 = None
     try:
         raw = client.get_vehicle_raw_status(vehicle)
-        cfg = raw.get("config") if isinstance(raw, dict) else None
+        data = raw.get("data") if isinstance(raw, dict) and isinstance(raw.get("data"), dict) else raw
+        cfg = data.get("config") if isinstance(data, dict) else None
         if isinstance(cfg, dict):
             raw_config3 = cfg.get("3")
-        print(f"Ruwe status top-level keys: {sorted(raw.keys()) if isinstance(raw, dict) else type(raw)}")
+        print(f"Ruwe status data keys: {sorted(data.keys()) if isinstance(data, dict) else type(data)}")
         if isinstance(raw_config3, dict):
             print(f"config.3 (laadplan raw): {json.dumps(raw_config3, default=str)[:400]}")
         else:
