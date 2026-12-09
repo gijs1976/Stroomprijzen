@@ -961,6 +961,32 @@ function herlaadPlaats(naam) {
   if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
 }
 
+async function haalPlaatsNaam(lat, lon) {
+  // 1e keus: BigDataCloud (gratis, client-side). Fallback: Nominatim (OSM).
+  try {
+    const resp = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=nl`
+    );
+    if (resp.ok) {
+      const j = await resp.json();
+      const plaats = j.city || j.locality || j.principalSubdivision || null;
+      if (plaats) return plaats;
+    }
+  } catch {}
+  try {
+    const resp = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=nl`,
+      { headers: { "Accept": "application/json" } }
+    );
+    if (resp.ok) {
+      const j = await resp.json();
+      const a = j.address || {};
+      return a.city || a.town || a.village || a.municipality || null;
+    }
+  } catch {}
+  return null;
+}
+
 async function werkPlaatsBij(naam, data) {
   const lat = data.lat;
   const lon = data.lon;
@@ -974,23 +1000,19 @@ async function werkPlaatsBij(naam, data) {
     }
     return;
   }
+  const plaats = await haalPlaatsNaam(lat, lon);
+  if (!plaats) {
+    console.warn(`Plaatsnaam ophalen mislukt voor ${key}; tegel houdt "Geparkeerd"`);
+    return;
+  }
+  plaatsCache[key] = plaats;
   try {
-    const resp = await fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=nl`
-    );
-    if (!resp.ok) return;
-    const j = await resp.json();
-    const plaats = j.city || j.locality || j.principalSubdivision || null;
-    if (!plaats) return;
-    plaatsCache[key] = plaats;
-    try {
-      localStorage.setItem(PLAATS_CACHE_KEY, JSON.stringify(plaatsCache));
-    } catch {}
-    if (plaatsen[naam] !== plaats) {
-      plaatsen[naam] = plaats;
-      herlaadPlaats(naam);
-    }
+    localStorage.setItem(PLAATS_CACHE_KEY, JSON.stringify(plaatsCache));
   } catch {}
+  if (plaatsen[naam] !== plaats) {
+    plaatsen[naam] = plaats;
+    herlaadPlaats(naam);
+  }
 }
 
 function renderLeapStatus(data) {
