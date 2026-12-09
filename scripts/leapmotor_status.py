@@ -93,10 +93,9 @@ def verzamel_status(client, vehicle=None):
     driving = getattr(status, "driving", None)
     speed = getattr(driving, "speed", None) if driving else None
     locatie = getattr(status, "location", None)
-    thuis = is_thuis(
-        getattr(locatie, "latitude", None),
-        getattr(locatie, "longitude", None),
-    )
+    lat = getattr(locatie, "latitude", None)
+    lon = getattr(locatie, "longitude", None)
+    thuis = is_thuis(lat, lon)
     print(
         "Thuis-detectie: "
         f"thuis-punt ingesteld={thuis_check.thuis_punt() is not None} "
@@ -121,6 +120,9 @@ def verzamel_status(client, vehicle=None):
         "parked": bool(getattr(status, "is_parked", False)),
         "speedKmh": speed,
         "thuis": thuis,
+        # Coördinaten afgerond op ~1 km: genoeg voor plaatsnaam, niet exact adres
+        "lat": round(float(lat), 2) if isinstance(lat, (int, float)) else None,
+        "lon": round(float(lon), 2) if isinstance(lon, (int, float)) else None,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     herstel = herstel_limiet_uit_state()

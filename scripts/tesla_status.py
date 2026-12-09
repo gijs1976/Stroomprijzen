@@ -52,6 +52,9 @@ def build_status(data, display_name, vin):
         "speedKmh": speed_kmh,
         "chargeLimit": charge.get("charge_limit_soc"),
         "thuis": thuis,
+        # Coördinaten afgerond op ~1 km: genoeg voor plaatsnaam, niet exact adres
+        "lat": round(float(lat), 2) if isinstance(lat, (int, float)) else None,
+        "lon": round(float(lon), 2) if isinstance(lon, (int, float)) else None,
         "cable": charge.get("conn_charge_cable") or "",
         "geplandAan": bool(charge.get("scheduled_charging_pending")),
         "geplandStart": charge.get("scheduled_charging_start_time"),
@@ -166,6 +169,8 @@ def main():
                     print("Locatie gevonden in drive_state van de location_data-call")
             if lat is not None and lon is not None:
                 status_json["thuis"] = is_thuis(lat, lon)
+                status_json["lat"] = round(float(lat), 2)
+                status_json["lon"] = round(float(lon), 2)
                 print(f"Thuis via aparte location_data-call: {status_json['thuis']}")
             else:
                 print(

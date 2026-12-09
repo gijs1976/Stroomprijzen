@@ -944,6 +944,55 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag) {
   }
 }
 
+// Plaatsnaam bij geparkeerde auto: coördinaten (al afgerond server-side) via
+// BigDataCloud reverse-geocode (gratis, client-side, geen key). Resultaat wordt
+// per coördinaat in localStorage gecachet, dus max 1 call per parkeerplek.
+const PLAATS_CACHE_KEY = "stroomprijzen.plaatsen.v1";
+let plaatsCache = {};
+try {
+  plaatsCache = JSON.parse(localStorage.getItem(PLAATS_CACHE_KEY) || "{}") || {};
+} catch {
+  plaatsCache = {};
+}
+const plaatsen = { leap: null, tesla: null };
+
+function herlaadPlaats(naam) {
+  if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
+  if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
+}
+
+async function werkPlaatsBij(naam, data) {
+  const lat = data.lat;
+  const lon = data.lon;
+  if (lat === null || lat === undefined || lon === null || lon === undefined) return;
+  const key = `${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`;
+  const cached = plaatsCache[key];
+  if (cached) {
+    if (plaatsen[naam] !== cached) {
+      plaatsen[naam] = cached;
+      herlaadPlaats(naam);
+    }
+    return;
+  }
+  try {
+    const resp = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=nl`
+    );
+    if (!resp.ok) return;
+    const j = await resp.json();
+    const plaats = j.city || j.locality || j.principalSubdivision || null;
+    if (!plaats) return;
+    plaatsCache[key] = plaats;
+    try {
+      localStorage.setItem(PLAATS_CACHE_KEY, JSON.stringify(plaatsCache));
+    } catch {}
+    if (plaatsen[naam] !== plaats) {
+      plaatsen[naam] = plaats;
+      herlaadPlaats(naam);
+    }
+  } catch {}
+}
+
 function renderLeapStatus(data) {
   lastLeapData = data;
   beheerAppLaden("leap", LEAP_APPLADEN_KEY, data);
@@ -982,7 +1031,8 @@ function renderLeapStatus(data) {
   } else if (data.driving) {
     parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
   } else if (!leapPlugged && data.parked) {
-    parts.push("Geparkeerd");
+    parts.push(plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
+    werkPlaatsBij("leap", data);
   }
   if (data.updatedAt) {
     const time = new Intl.DateTimeFormat("nl-NL", {
@@ -1398,7 +1448,8 @@ function renderTeslaStatus(data) {
     } else if (data.driving) {
       parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
     } else if (!teslaPlugged && data.parked) {
-      parts.push("Geparkeerd");
+      parts.push(plaatsen.tesla ? `P (${plaatsen.tesla})` : "Geparkeerd");
+      werkPlaatsBij("tesla", data);
     }
   }
   if (data.updatedAt) {
