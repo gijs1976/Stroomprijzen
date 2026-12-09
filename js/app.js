@@ -1053,8 +1053,9 @@ function renderLeapStatus(data) {
   } else if (data.driving) {
     parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
   } else if (!leapPlugged && data.parked) {
-    parts.push(plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
-    werkPlaatsBij("leap", data);
+    // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
+    parts.push(thuis === true ? "Thuis" : plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
+    if (thuis !== true) werkPlaatsBij("leap", data);
   }
   if (data.updatedAt) {
     const time = new Intl.DateTimeFormat("nl-NL", {
@@ -1470,8 +1471,9 @@ function renderTeslaStatus(data) {
     } else if (data.driving) {
       parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
     } else if (!teslaPlugged && data.parked) {
-      parts.push(plaatsen.tesla ? `P (${plaatsen.tesla})` : "Geparkeerd");
-      werkPlaatsBij("tesla", data);
+      // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
+      parts.push(thuis === true ? "Thuis" : plaatsen.tesla ? `P (${plaatsen.tesla})` : "Geparkeerd");
+      if (thuis !== true) werkPlaatsBij("tesla", data);
     }
   }
   if (data.updatedAt) {
