@@ -1369,6 +1369,19 @@ function renderTeslaStatus(data) {
   let teslaSocIndex = -1;
   const teslaPlugged = data.plugged === true;
   if (data.asleep) {
+    // Slaapt: toon de laatst bekende SOC tussen haakjes op dezelfde plek
+    // als waar de SOC normaal in de tegeltekst staat (direct na de naam).
+    let laatstSoc = slimCentraal.laatsteSoc?.tesla;
+    if (laatstSoc === null || laatstSoc === undefined) {
+      try {
+        laatstSoc = Number(localStorage.getItem(TESLA_SOC_KEY));
+      } catch {
+        laatstSoc = NaN;
+      }
+    }
+    if (Number.isFinite(laatstSoc)) {
+      parts.push(`(${Math.round(laatstSoc)}%)`);
+    }
     parts.push("Slaapt");
   } else {
     if (data.soc !== null && data.soc !== undefined) {
