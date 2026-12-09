@@ -12,5 +12,7 @@
   "parked": true,
   "speedKmh": 0.0,
   "thuis": false,
-  "updatedAt": "2026-12-09T14:36:33+00:00"
+  "lat": 52.07,
+  "lon": 5.12,
+  "updatedAt": "2026-12-09T14:42:49+00:00"
 }
