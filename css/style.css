@@ -218,19 +218,35 @@ h1 {
 .accu-meter {
   flex: 1;
   position: relative;
+  display: flex; /* fill plakt rechts als het lege deel */
   min-width: 60px;
   height: 18px;
-  background: var(--surface-raised);
   border-radius: 999px;
   overflow: hidden;
+  /* staaf loopt over de volle breedte van rood (0%) naar groen (100%) */
+  background: linear-gradient(to right, hsl(0 80% 45%), hsl(60 85% 50%), hsl(120 75% 45%));
 }
 
 .accu-meter-fill {
   height: 100%;
   width: 0%;
-  border-radius: 999px;
-  background: #e53935;
+  margin-left: auto; /* bedekt het niet-gevulde deel rechts met de track-kleur */
+  border-radius: 0 999px 999px 0;
+  background: var(--surface-raised);
   transition: width 0.3s;
+}
+
+/* raampje op de huidige accustatus: iets hoger dan de balk, ca. half zo breed als hoog */
+.accu-marker {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 24px;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
 }
 
 .summary {

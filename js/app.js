@@ -907,6 +907,14 @@ function restLaadtijdTekst(data) {
 // SoC-balk in de auto-tegel (zelfde layout als de accu-tegel: balk links,
 // bold SoC-% rechts ervan). Alleen zichtbaar als de auto aangesloten is.
 // Bij laden staat additionally vermogen + pijl + resterende tijd in de balk.
+// Meter: de fill bedekt het LEGE deel rechts (de gradient op de meter toont het
+// gevulde deel van rood 0% naar groen 100%); het raampje staat op de huidige pct.
+function zetMeter(meter, fill, pct) {
+  fill.style.width = `${100 - pct}%`;
+  const marker = meter.querySelector(".accu-marker");
+  if (marker) marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+}
+
 function werkCarMeterBij(meter, fill, power, socEl, data, socLaag) {
   if (!meter || !fill || !power || !socEl) return; // bv. oude index.html in cache
   const soc = data.soc;
@@ -919,8 +927,7 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag) {
   meter.hidden = false;
   socEl.hidden = false;
   const pct = Math.max(0, Math.min(100, Number(soc)));
-  fill.style.width = `${pct}%`;
-  fill.style.background = `hsl(${Math.round((pct / 100) * 120)}, 75%, 45%)`;
+  zetMeter(meter, fill, pct);
   socEl.textContent = `${Math.round(pct)}%`;
   socEl.classList.toggle("soc-laag", socLaag);
   const stukken = [];
@@ -1238,9 +1245,8 @@ async function loadAccuStatus() {
     }
     lastAccuUpdatedAt = data.updatedAt ?? lastAccuUpdatedAt;
     const soc = Math.max(0, Math.min(100, Number(data.soc)));
-    // meter: rood 0% -> groen 100%
-    el.accuMeterFill.style.width = `${soc}%`;
-    el.accuMeterFill.style.background = `hsl(${Math.round((soc / 100) * 120)}, 75%, 45%)`;
+    // meter: rood 0% -> groen 100%, raampje op de huidige stand
+    zetMeter(el.accuMeterFill.parentElement, el.accuMeterFill, soc);
     let tijd = "";
     if (data.updatedAt) {
       tijd = ` (${new Intl.DateTimeFormat("nl-NL", {
