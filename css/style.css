@@ -154,17 +154,18 @@ h1 {
   grid-template-columns: auto 1fr 34px auto;
 }
 
-/* pijl+kW in kolom 3, rechts uitgelijnd: rechterkant valt samen met het
-   rechtereinde van de laadbalk (gridlijn 4) */
+/* pijl+kW in kolom 3, rechts uitgelijnd (iets links van het balk-einde) */
 .accu-power-line {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
+  margin-right: 28px; /* wat meer naar links dan het einde van de balk */
   display: flex;
   align-items: center;
   gap: 6px;
   line-height: 1;
   font-size: 0.85rem;
+  white-space: nowrap; /* kW op 1 regel */
 }
 
 .accu-power-line .pijl {
