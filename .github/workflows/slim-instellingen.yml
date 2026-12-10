@@ -33,7 +33,9 @@ on:
         default: "20"
 
 concurrency:
-  group: stroomprijzen
+  # Eigen groep: een gelijktijdige "Slim laden"-run mag deze instellingen-write
+  # niet annuleren (chaining gebeurt server-side post-publish, niet via de groep).
+  group: slim-instellingen
   cancel-in-progress: false
 
 permissions:
