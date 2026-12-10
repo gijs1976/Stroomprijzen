@@ -2715,12 +2715,13 @@ function autoActieBijOpen() {
     slimOud = Date.now() - (Number(localStorage.getItem(SLIM_KICK_KEY)) || 0) >= tienMin;
   } catch {}
   if (!leapOud && !teslaOud && !slimOud && !accuOud) return;
-  // Per auto alleen verversen als díe eigen status oud is; dispatches 3s spreiden
-  // zodat niet alle workflows tegelijk in dezelfde concurrency-groep belanden.
-  if (leapOud || teslaOud) {
-    if (teslaOud) forceTeslaPoll();
-    else forceLeapPoll();
-  } else if (slimOud) {
+  // Per auto alleen verversen als díe eigen status oud is. Beide auto's mogen
+  // tegelijk gepolld worden: leapmotor-status en stroomprijzen zitten in aparte
+  // concurrency-groepen, dus ze annuleren elkaar niet. Wel 3s spreiden om
+  // API-pieken te vermijden.
+  if (teslaOud) forceTeslaPoll();
+  if (leapOud) setTimeout(forceLeapPoll, 3000);
+  if (!leapOud && !teslaOud && slimOud) {
     kickSlimLaden();
   }
   if (accuOud) setTimeout(forceAccuPoll, 1000);
