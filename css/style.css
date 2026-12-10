@@ -148,8 +148,16 @@ h1 {
 
 /* accu-tegel gebruikt hetzelfde grid als de auto-tegels (.leap-status):
    regel 1 = bolletje + label + pijl/kW, regel 2 = laadbalk + soc */
+.leap-status.accu-status {
+  /* zelfde kolombreedtes als de auto-tegels (toggle-kolom = 34px), dus de
+     laadbalk is even lang als bij de auto's */
+  grid-template-columns: auto 1fr 34px auto;
+}
+
+/* pijl+kW in kolom 3, rechts uitgelijnd: rechterkant valt samen met het
+   rechtereinde van de laadbalk (gridlijn 4) */
 .accu-power-line {
-  grid-column: 4;
+  grid-column: 3;
   grid-row: 1;
   justify-self: end;
   display: flex;
