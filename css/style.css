@@ -243,7 +243,7 @@ h1 {
   transform: translate(-50%, -50%);
   width: 12px;
   height: 24px;
-  border: 2px solid #fff;
+  border: 2px solid #444; /* donkergrijs: goed zichtbaar op rood/groen */
   border-radius: 3px;
   box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
   pointer-events: none;

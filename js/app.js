@@ -907,10 +907,10 @@ function restLaadtijdTekst(data) {
 // SoC-balk in de auto-tegel (zelfde layout als de accu-tegel: balk links,
 // bold SoC-% rechts ervan). Alleen zichtbaar als de auto aangesloten is.
 // Bij laden staat additionally vermogen + pijl + resterende tijd in de balk.
-// Meter: de fill bedekt het LEGE deel rechts (de gradient op de meter toont het
-// gevulde deel van rood 0% naar groen 100%); het raampje staat op de huidige pct.
+// Meter: de hele balk is altijd de rood->groen gradient (achtergrond van de
+// meter); het raampje markeert de huidige stand.
 function zetMeter(meter, fill, pct) {
-  fill.style.width = `${100 - pct}%`;
+  fill.style.width = "0%";
   const marker = meter.querySelector(".accu-marker");
   if (marker) marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
 }
