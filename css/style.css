@@ -146,13 +146,42 @@ h1 {
   color: var(--text-dim);
 }
 
-.accu-status {
-  display: grid;
-  grid-template-columns: auto auto 1fr auto;
+/* accu-tegel gebruikt hetzelfde grid als de auto-tegels (.leap-status):
+   regel 1 = bolletje + label + pijl/kW, regel 2 = laadbalk + soc */
+.accu-power-line {
+  grid-column: 4;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
   align-items: center;
-  column-gap: 12px;
-  margin-bottom: 10px;
-  font-size: 0.9rem; /* bolletje (1em) even groot als bij de auto-tegels */
+  gap: 6px;
+  line-height: 1;
+  font-size: 0.85rem;
+}
+
+.accu-power-line .pijl {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.accu-power-line .pijl svg {
+  display: block;
+  height: 0.62em;
+  width: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.accu-power-line.ontladen .pijl {
+  color: #e53935;
+}
+
+.accu-power-line.laden .pijl {
+  color: #4caf50;
 }
 
 .accu-power {

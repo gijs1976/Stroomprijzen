@@ -1255,21 +1255,21 @@ async function loadAccuStatus() {
     }
     el.accuStatus.querySelector(".card-label").textContent = `Thuisaccu${tijd}`;
     el.accuSoc.textContent = `${soc}%`;
-    // vermogen midden in de soc-balk: ontladen (powerW>0) = rode lange pijl naar links + vermogen rechts;
-    // laden (powerW<0) = vermogen links + groene lange pijl naar rechts
-    // pijl is een SVG zodat het midden van de pijl exact gecentreerd is in de balk
+    // vermogen op de eerste regel van de tegel: ontladen (powerW>0) = rode lange
+    // pijl naar links + vermogen rechts; laden (powerW<0) = vermogen links +
+    // groene lange pijl naar rechts
     const pw = data.powerW;
     if (typeof pw === "number") {
       const kw = (Math.abs(pw) / 1000).toFixed(1).replace(".", ",");
       if (Math.abs(pw) < 200) {
         // <200 W: wel vermogen tonen, maar geen rode/groene pijl (praktisch stilstand)
-        el.accuPower.className = "accu-power";
+        el.accuPower.className = "accu-power-line";
         el.accuPower.innerHTML = "<span>" + kw + " kW</span>";
       } else if (pw > 0) {
-        el.accuPower.className = "accu-power ontladen";
+        el.accuPower.className = "accu-power-line ontladen";
         el.accuPower.innerHTML = '<span class="pijl"><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M33 6 H4 M11 1.5 L3.5 6 L11 10.5"/></svg></span><span>' + kw + ' kW</span>';
       } else {
-        el.accuPower.className = "accu-power laden";
+        el.accuPower.className = "accu-power-line laden";
         el.accuPower.innerHTML = '<span>' + kw + ' kW</span><span class="pijl"><svg viewBox="0 0 34 12" aria-hidden="true"><path d="M1 6 H30 M23 1.5 L30.5 6 L23 10.5"/></svg></span>';
       }
       el.accuPower.hidden = false;

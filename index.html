@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.json?v=3">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
-  <link rel="stylesheet" href="css/style.css?v=218">
+  <link rel="stylesheet" href="css/style.css?v=219">
 </head>
 <body>
   <main class="app">
@@ -73,11 +73,12 @@
       <section id="chart" class="chart" role="img" aria-label="Uurprijzen; sleep of swipe horizontaal om van dag te wisselen"></section>
     </div>
 
-    <section id="accu-status" class="card accu-status" hidden>
+    <section id="accu-status" class="leap-status accu-status" hidden>
       <span id="accu-dot" class="leap-dot accu-dot" role="button" tabindex="0" aria-label="Accu-status verversen" title="Status verversen"></span>
-      <div class="card-label">Thuisaccu</div>
-      <div class="accu-meter"><div id="accu-meter-fill" class="accu-meter-fill"></div><div class="accu-marker"></div><div id="accu-power" class="accu-power" hidden></div></div>
-      <div id="accu-soc" class="card-value"></div>
+      <span class="leap-text card-label">Thuisaccu</span>
+      <span id="accu-power" class="accu-power-line" hidden></span>
+      <div id="accu-meter" class="accu-meter car-meter"><div id="accu-meter-fill" class="accu-meter-fill"></div><div class="accu-marker"></div></div>
+      <div id="accu-soc" class="card-value car-soc"></div>
     </section>
 
     <section id="now-price" class="now-price" hidden></section>
@@ -152,6 +153,6 @@
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=219"></script>
+  <script type="module" src="js/app.js?v=220"></script>
 </body>
 </html>
