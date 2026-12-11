@@ -534,11 +534,12 @@ h1 {
   position: absolute;
   top: 3px;
   left: 0;
+  transform: translateX(-50%); /* gecentreerd boven de staaf */
   z-index: 3;
   font-size: 0.72rem;
   font-weight: 700;
   color: #ffffff; /* witte letters */
-  background: #8a93a5; /* grijs boxje */
+  background: hsl(var(--hue, 200), 75%, 50%); /* zelfde kleur als de huidige staaf (JS zet --hue) */
   border-radius: 4px;
   padding: 0 5px;
   pointer-events: none;

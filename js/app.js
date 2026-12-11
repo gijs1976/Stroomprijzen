@@ -593,9 +593,10 @@ function renderChart() {
   if (nowBar) {
     el.nowLabel.hidden = false;
     const plaatsNu = () => {
-      // scroller.offsetLeft is al relatief t.o.v. .chart (body is niet gepositioneerd),
-      // dus géén body.offsetLeft erbij — anders staat het label ~52px te ver rechts
-      el.nowLabel.style.left = `${scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth + 5 - scroller.scrollLeft}px`;
+      // scroller.offsetLeft is al relatief t.o.v. .chart (body is niet gepositioneerd)
+      // label gecentreerd BOVEN de huidige staaf; kleur = hue van de staaf
+      el.nowLabel.style.setProperty("--hue", nowBar.style.getPropertyValue("--hue") || "0");
+      el.nowLabel.style.left = `${scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth / 2 - scroller.scrollLeft}px`;
     };
     scroller.addEventListener("scroll", plaatsNu, { passive: true });
     plaatsNu();
