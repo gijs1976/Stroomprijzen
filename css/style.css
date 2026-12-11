@@ -831,6 +831,11 @@ h1 {
   }
 }
 
+/* C10-tegel: omkadering exact in het blauw van de C10-slim-blokjes in de grafiek */
+#leap-status {
+  border-color: #4fc3f7;
+}
+
 .leap-text {
   white-space: nowrap;
   overflow: hidden;
