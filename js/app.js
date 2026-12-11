@@ -2077,7 +2077,9 @@ setInterval(() => {
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js?v=40");
+  // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
+  // dus een nieuwe deploy is bij heropenen van de app direct actief
+  navigator.serviceWorker.register("./sw.js?v=71", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);

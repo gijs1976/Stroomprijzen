@@ -1,11 +1,11 @@
-const CACHE = "stroomprijzen-v71";
+const CACHE = "stroomprijzen-v72";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json?v=4",
   "./favicon.svg?v=2",
   "./css/style.css?v=239",
-  "./js/app.js?v=234",
+  "./js/app.js?v=235",
   "./js/prices.js?v=28",
 ];
 
@@ -30,9 +30,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith("/leap-status.json") || url.pathname.endsWith("/tesla-status.json") || url.pathname.endsWith("/slim-state.json")) return;
+  // cache: "reload" -> HTTP-cache van GitHub Pages (max-age=600) wordt omzeild;
+  // altijd de verse versie ophalen; de SW-cache is alleen offline-fallback
   if (request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname === "/") {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "reload" })
         .then((response) => {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(request, copy));
@@ -45,7 +47,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: "reload" })
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
