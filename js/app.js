@@ -1244,8 +1244,9 @@ async function haalPubliekePrijzen(today) {
 
 // Waarschuwing onder de accu-tegel: zelfde condities als de waarschuwingsmail —
 // auto laadt buiten een slim blok + uurprijs > dagminimum + 10% + de thuisaccu
-// (45 kWh × (huidige SOC − 5%)) kan de auto niet vullen tot doel-SOC.
-const ACCU_CAP_KWH = 45;
+// (48,2 kWh nominaal × 90% × (huidige SOC − 5%)) kan de auto niet vullen tot doel-SOC.
+const ACCU_CAP_KWH = 48.2; // nominaal accu-vermogen
+const ACCU_VERLIES_PCT = 10; // verlies door batterij + omvormer
 const ACCU_MIN_ONTLADEN_PCT = 5;
 
 function berekenAccuWaarschuwing() {
@@ -1260,7 +1261,7 @@ function berekenAccuWaarschuwing() {
   const minimum = Math.min(...raw.map(basis));
   if (!(huidig > minimum * 1.10)) return null;
   if (lastAccuSoc === null || lastAccuSoc === undefined) return null; // accu-SOC onbekend -> geen warning
-  const usable = ACCU_CAP_KWH * Math.max(0, lastAccuSoc - ACCU_MIN_ONTLADEN_PCT) / 100;
+  const usable = ACCU_CAP_KWH * (100 - ACCU_VERLIES_PCT) / 100 * Math.max(0, lastAccuSoc - ACCU_MIN_ONTLADEN_PCT) / 100;
   for (const naam of ["leap", "tesla"]) {
     const data = naam === "leap" ? lastLeapData : lastTeslaData;
     if (!data || data.charging !== true) continue;
@@ -1276,7 +1277,7 @@ function berekenAccuWaarschuwing() {
     if (nodig > usable) {
       const label = data.vehicle || naam;
       const kw = (x) => x.toFixed(1).replace(".", ",");
-      return `Waarschuwing: ${label} laadt nu buiten een slim blok in een uur van ${formatEur(huidig)}/kWh (grens ${formatEur(minimum * 1.10)}/kWh). Om tot ${Math.round(doel)}% te laden is ca. ${kw(nodig)} kWh nodig — meer dan het huidige bruikbare accu-vermogen van ${kw(usable)} kWh (${ACCU_CAP_KWH} kWh × (SOC ${Math.round(lastAccuSoc)}% − ${ACCU_MIN_ONTLADEN_PCT}%)).`;
+      return `Waarschuwing: ${label} laadt nu buiten een slim blok in een uur van ${formatEur(huidig)}/kWh (grens ${formatEur(minimum * 1.10)}/kWh). Om tot ${Math.round(doel)}% te laden is ca. ${kw(nodig)} kWh nodig — meer dan het huidige bruikbare accu-vermogen van ${kw(usable)} kWh (${ACCU_CAP_KWH} kWh nominaal × ${100 - ACCU_VERLIES_PCT}% × (SOC ${Math.round(lastAccuSoc)}% − ${ACCU_MIN_ONTLADEN_PCT}%)).`;
     }
   }
   return null;

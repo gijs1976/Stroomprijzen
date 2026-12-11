@@ -4,7 +4,8 @@
 2. het huidige uur is duurder dan dagminimum + 10%;
 3. de thuisaccu kan de auto niet vullen tot het gewenste SOC: de benodigde
    energie (doel - hudig SOC) x accucapaciteit van de auto is groter dan het
-   HUIDIGE bruikbare accu-vermogen: 45 kWh x (huidige accu-SOC - 5%).
+   HUIDIGE bruikbare accu-vermogen: 48,2 kWh nominaal x 90% (verlies)
+   x (huidige accu-SOC - 5%). Bij 100% SOC = 43,38 kWh bruikbaar.
 
 Draait elke 15 minuten via de workflow "Mail waarschuwing". De mail wordt
 edge-triggered verstuurd: één keer per episode (bij het true worden van de
@@ -29,7 +30,8 @@ SLIM_STATE_FILE = "slim-state.json"
 CARS = ("leap", "tesla")
 
 PRIJS_GRENS_FACTOR = 1.10  # duurder dan dagminimum + 10%
-ACCU_CAP_KWH = 45.0  # capaciteit thuisaccu
+ACCU_CAP_KWH = 48.2  # nominaal accu-vermogen (Balans Batterij)
+ACCU_VERLIES_PCT = 10.0  # verlies door batterij + omvormer (inefficiëntie)
 ACCU_MIN_ONTLADEN_PCT = 5.0  # accu ontlaadt nooit verder dan 5%
 ACCU_MAX_OUDER_MIN = 60  # minuten; oudere accustatus -> geen warning
 
@@ -53,8 +55,13 @@ def accu_soc(accustatus, nu):
 
 
 def accu_usable_kwh(accu_soc_pct):
-    """Huidig bruikbaar accu-vermogen: 45 kWh x (SOC - 5%), min 0."""
-    return max(0.0, ACCU_CAP_KWH * (accu_soc_pct - ACCU_MIN_ONTLADEN_PCT) / 100.0)
+    """Huidig bruikbaar accu-vermogen: 48,2 kWh nominaal x 90% (verlies)
+    x (SOC - 5%), min 0. Bij 100% SOC = 43,38 kWh."""
+    return max(
+        0.0,
+        ACCU_CAP_KWH * (100.0 - ACCU_VERLIES_PCT) / 100.0
+        * (accu_soc_pct - ACCU_MIN_ONTLADEN_PCT) / 100.0,
+    )
 
 
 def load_json(path):
@@ -146,7 +153,7 @@ def check(nu=None):
         regels.append(
             f"{label} (SOC {float(soc):g}%, doel {float(doel):g}%) laadt buiten een slim blok; "
             f"tot doel laden kost ca. {nodig:.1f} kWh, meer dan het huidige bruikbare "
-            f"accu-vermogen van {usable:.1f} kWh ({ACCU_CAP_KWH:g} kWh x (SOC {accu_pct:g}% - {ACCU_MIN_ONTLADEN_PCT:g}%))"
+            f"accu-vermogen van {usable:.1f} kWh ({ACCU_CAP_KWH:g} kWh nominaal x {100 - ACCU_VERLIES_PCT:g}% x (SOC {accu_pct:g}% - {ACCU_MIN_ONTLADEN_PCT:g}%))"
         )
 
     if not regels:
