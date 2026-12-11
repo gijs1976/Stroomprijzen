@@ -158,6 +158,27 @@ def goedkope_uren(reeks, aantal):
     return sorted(p["start"] for p in gekozen)
 
 
+def aaneengesloten_blok(reeks, duur):
+    """Goedkoopste AANEENGESLOTEN blok van `duur` opeenvolgende uren binnen reeks
+    (laadtijd-voorgang: blok start op het beste uur en plakt de rest erachter,
+    ook als latere uren duurder zijn)."""
+    if duur <= 0 or not reeks:
+        return []
+    if duur >= len(reeks):
+        return [p["start"] for p in sorted(reeks, key=lambda p: p["price"])]
+    gesorteerd = sorted(reeks, key=lambda p: p["start"])
+    prijs = {p["start"]: p["price"] for p in reeks}
+    beste = None
+    beste_kosten = None
+    for i in range(len(gesorteerd) - duur + 1):
+        blok = [gesorteerd[i + k]["start"] for k in range(duur)]
+        kosten = sum(prijs[s] for s in blok)
+        if beste_kosten is None or kosten < beste_kosten:
+            beste_kosten = kosten
+            beste = blok
+    return sorted(beste) if beste else []
+
+
 def blok_voor_auto(naam, state, punten, nu, status):
     soc_leidend = (state.get("prioriteit") or {}).get(naam) != "duur"
     nodig = benodigde_uren(naam, status, state)
@@ -184,14 +205,18 @@ def blok_voor_auto(naam, state, punten, nu, status):
         melding = ""
 
     # Zoek binnen het eindtijd-venster; alleen bij prioriteit 'duur' (laadtijd leidend)
-    # en als het daar niet past, over de hele reeks (doorladen voorbij de eindtijd).
+    # en als het daar niet past, doorladen voorbij de eindtijd.
     if eind is None:
         zoek = reeks
     elif soc_leidend or window_uren >= duur:
         zoek = binnen
     else:
         zoek = reeks
-    uren = goedkope_uren(zoek, min(duur, len(zoek))) if duur > 0 and zoek else []
+    if eind is not None and not soc_leidend and window_uren < duur:
+        # laadtijd-voorgang: blok blijft aaneengesloten (start op beste uur, rest erachter)
+        uren = aaneengesloten_blok(reeks, min(duur, len(reeks)))
+    else:
+        uren = goedkope_uren(zoek, min(duur, len(zoek))) if duur > 0 and zoek else []
     return uren, melding, nodig
 
 

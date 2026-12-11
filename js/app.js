@@ -310,6 +310,24 @@ function goedkopeUren(reeks, aantal) {
     .sort((a, b) => a - b);
 }
 
+// goedkoopste AANEENGESLOTEN blok van `aantal` opeenvolgende uren (laadtijd-voorgang)
+function aaneengeslotenBlok(reeks, aantal) {
+  if (aantal <= 0 || reeks.length === 0) return [];
+  if (aantal >= reeks.length) return goedkopeUren(reeks, reeks.length);
+  const gesorteerd = reeks.slice().sort((a, b) => a.start - b.start);
+  let beste = null;
+  let besteKosten = null;
+  for (let i = 0; i + aantal <= gesorteerd.length; i++) {
+    const blok = gesorteerd.slice(i, i + aantal);
+    const kosten = blok.reduce((s, p) => s + p.price, 0);
+    if (besteKosten === null || kosten < besteKosten) {
+      besteKosten = kosten;
+      beste = blok;
+    }
+  }
+  return beste ? beste.map((p) => p.start).sort((a, b) => a - b) : [];
+}
+
 function blokVoorAuto(naam) {
   if (!slimCentraal.slim?.[naam]) {
     return { uren: [], duur: 0, nodigUur: benodigdeUur(naam), conflict: false, eindTijd: slimCentraal.eindtijd?.[naam] || "", serverMelding: "" };
@@ -351,7 +369,10 @@ function blokVoorAuto(naam) {
   if (!eindMs) zoekreeks = reeks;
   else if (socLeidend || windowUur >= duur) zoekreeks = binnen;
   else zoekreeks = reeks;
-  const uren = duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : [];
+  const doorladen = eindMs && !socLeidend && windowUur < duur;
+  const uren = doorladen
+    ? aaneengeslotenBlok(reeks, Math.min(duur, reeks.length)) // blok blijft aaneen
+    : (duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : []);
   return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "" };
 }
 
