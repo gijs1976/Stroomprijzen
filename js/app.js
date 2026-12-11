@@ -344,7 +344,12 @@ function blokVoorAuto(naam) {
     conflict = true;
     if (socLeidend) duur = windowUur;
   }
-  const zoekreeks = socLeidend ? binnen : reeks;
+  // zelfde regel als server-side: binnen het eindtijd-venster kiezen; alleen bij
+  // prioriteit 'duur' en als het niet past, over de hele reeks (doorladen)
+  let zoekreeks;
+  if (!eindMs) zoekreeks = reeks;
+  else if (socLeidend || windowUur >= duur) zoekreeks = binnen;
+  else zoekreeks = reeks;
   const uren = duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : [];
   return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "" };
 }
