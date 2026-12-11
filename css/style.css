@@ -319,11 +319,9 @@ h1 {
   font-weight: 700;
 }
 
-/* de grafiek-kaart (info-tekst + staven) is één kaart; staat ~een kwart van een
-   tegelhoogte lager dan de datum-nav erboven */
+/* de grafiek-kaart (info-tekst + staven) is één kaart */
 .chart-wrap {
   position: relative;
-  margin-top: 24px;
   margin-bottom: 10px;
   background: var(--surface);
   border-radius: var(--radius);
@@ -377,7 +375,7 @@ h1 {
 .y-axis {
   position: relative;
   width: 44px;
-  height: 240px;
+  height: 180px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--line);
 }
@@ -428,7 +426,7 @@ h1 {
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 240px;
+  height: 180px; /* ~een kwart lager dan de oude 240px */
   border-bottom: 1px solid var(--line);
 }
 

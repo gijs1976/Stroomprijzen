@@ -12,7 +12,7 @@ import {
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
-const CHART_HEIGHT = 240;
+const CHART_HEIGHT = 180; // moet gelijk zijn aan .bars/.y-axis hoogte in css (nu ~kwart lager)
 const VISIBLE_HOURS = 24;
 const EBT_KEY = "stroomprijzen.energiebelasting.v3";
 const OPSLAG_KEY = "stroomprijzen.opslag.v3";
