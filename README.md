@@ -101,8 +101,9 @@ onderstaande条件 gelden:
 - een auto (C10 of Max) is aan het laden **buiten een slimme laadsessie** om;
 - het huidige uur is duurder dan **dagminimum + 10%**;
 - de thuisaccu kan de auto **niet vullen tot het doel-SOC**: de benodigde energie
-  (doel − huidig SOC) × accucapaciteit van de auto is groter dan het bruikbare
-  accu-vermogen (45 kWh, ontladen tot 5% = 42,75 kWh).
+  (doel − huidig SOC) × accucapaciteit van de auto is groter dan het **huidige**
+  bruikbare accu-vermogen: 45 kWh × (huidige accu-SOC − 5%). De accu-status mag
+  daarvoor niet ouder dan 60 minuten zijn.
 
 Dezelfde condities tonen live een rode waarschuwing in de app, onder de
 thuisaccu-tegel.

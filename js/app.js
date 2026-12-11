@@ -710,6 +710,7 @@ function render() {
 
 let lastLeapUpdatedAt = null;
 let lastAccuUpdatedAt = null;
+let lastAccuSoc = null;
 let accuPolling = false;
 let accuWatchTimer = null;
 let leapPolling = false;
@@ -1243,7 +1244,7 @@ async function haalPubliekePrijzen(today) {
 
 // Waarschuwing onder de accu-tegel: zelfde condities als de waarschuwingsmail —
 // auto laadt buiten een slim blok + uurprijs > dagminimum + 10% + de thuisaccu
-// (45 kWh, ontladen tot 5% = 42,75 kWh bruikbaar) kan de auto niet vullen tot doel-SOC.
+// (45 kWh × (huidige SOC − 5%)) kan de auto niet vullen tot doel-SOC.
 const ACCU_CAP_KWH = 45;
 const ACCU_MIN_ONTLADEN_PCT = 5;
 
@@ -1258,7 +1259,8 @@ function berekenAccuWaarschuwing() {
   const huidig = basis(point);
   const minimum = Math.min(...raw.map(basis));
   if (!(huidig > minimum * 1.10)) return null;
-  const usable = ACCU_CAP_KWH * (100 - ACCU_MIN_ONTLADEN_PCT) / 100;
+  if (lastAccuSoc === null || lastAccuSoc === undefined) return null; // accu-SOC onbekend -> geen warning
+  const usable = ACCU_CAP_KWH * Math.max(0, lastAccuSoc - ACCU_MIN_ONTLADEN_PCT) / 100;
   for (const naam of ["leap", "tesla"]) {
     const data = naam === "leap" ? lastLeapData : lastTeslaData;
     if (!data || data.charging !== true) continue;
@@ -1274,7 +1276,7 @@ function berekenAccuWaarschuwing() {
     if (nodig > usable) {
       const label = data.vehicle || naam;
       const kw = (x) => x.toFixed(1).replace(".", ",");
-      return `Waarschuwing: ${label} laadt nu buiten een slim blok in een uur van ${formatEur(huidig)}/kWh (grens ${formatEur(minimum * 1.10)}/kWh). Om tot ${Math.round(doel)}% te laden is ca. ${kw(nodig)} kWh nodig — meer dan het bruikbare accu-vermogen van ${kw(usable)} kWh (${ACCU_CAP_KWH} kWh tot ${ACCU_MIN_ONTLADEN_PCT}%).`;
+      return `Waarschuwing: ${label} laadt nu buiten een slim blok in een uur van ${formatEur(huidig)}/kWh (grens ${formatEur(minimum * 1.10)}/kWh). Om tot ${Math.round(doel)}% te laden is ca. ${kw(nodig)} kWh nodig — meer dan het huidige bruikbare accu-vermogen van ${kw(usable)} kWh (${ACCU_CAP_KWH} kWh × (SOC ${Math.round(lastAccuSoc)}% − ${ACCU_MIN_ONTLADEN_PCT}%)).`;
     }
   }
   return null;
@@ -1299,6 +1301,7 @@ async function loadAccuStatus() {
     }
     lastAccuUpdatedAt = data.updatedAt ?? lastAccuUpdatedAt;
     const soc = Math.max(0, Math.min(100, Number(data.soc)));
+    lastAccuSoc = soc;
     // meter: rood 0% -> groen 100%, raampje op de huidige stand
     zetMeter(el.accuMeterFill.parentElement, el.accuMeterFill, soc);
     let tijd = "";

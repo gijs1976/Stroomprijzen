@@ -4,7 +4,7 @@
 2. het huidige uur is duurder dan dagminimum + 10%;
 3. de thuisaccu kan de auto niet vullen tot het gewenste SOC: de benodigde
    energie (doel - hudig SOC) x accucapaciteit van de auto is groter dan het
-   bruikbare accu-vermogen (45 kWh, ontladen tot maximaal 5% = 42,75 kWh).
+   HUIDIGE bruikbare accu-vermogen: 45 kWh x (huidige accu-SOC - 5%).
 
 Draait elke 15 minuten via de workflow "Mail waarschuwing". De mail wordt
 edge-triggered verstuurd: één keer per episode (bij het true worden van de
@@ -26,17 +26,35 @@ from slim_charging import TZ, haal_prijzen
 
 STATE_FILE = "mail-state.json"
 SLIM_STATE_FILE = "slim-state.json"
-STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}  # accu-status niet nodig: conditie gebruikt capaciteit, niet huidige SOC
 CARS = ("leap", "tesla")
 
 PRIJS_GRENS_FACTOR = 1.10  # duurder dan dagminimum + 10%
 ACCU_CAP_KWH = 45.0  # capaciteit thuisaccu
 ACCU_MIN_ONTLADEN_PCT = 5.0  # accu ontlaadt nooit verder dan 5%
+ACCU_MAX_OUDER_MIN = 60  # minuten; oudere accustatus -> geen warning
+
+STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}
+ACCU_FILE = "accu-status.json"
 
 
-def accu_usable_kwh():
-    """Bruikbaar accu-vermogen: 45 kWh min 5% rest = 42,75 kWh."""
-    return ACCU_CAP_KWH * (100.0 - ACCU_MIN_ONTLADEN_PCT) / 100.0
+def accu_soc(accustatus, nu):
+    """Huidige accu-SOC, of None als onbekend/te oud."""
+    if not accustatus or not isinstance(accustatus.get("soc"), (int, float)):
+        return None
+    gemeten = accustatus.get("gemetenOp") or accustatus.get("updatedAt")
+    if gemeten:
+        try:
+            moment = datetime.fromisoformat(gemeten.replace("Z", "+00:00"))
+            if (nu - moment).total_seconds() > ACCU_MAX_OUDER_MIN * 60:
+                return None
+        except ValueError:
+            return None
+    return float(accustatus["soc"])
+
+
+def accu_usable_kwh(accu_soc_pct):
+    """Huidig bruikbaar accu-vermogen: 45 kWh x (SOC - 5%), min 0."""
+    return max(0.0, ACCU_CAP_KWH * (accu_soc_pct - ACCU_MIN_ONTLADEN_PCT) / 100.0)
 
 
 def load_json(path):
@@ -76,16 +94,16 @@ def dag_minimum(punten, nu):
     return min(prijzen) if prijzen else None
 
 
-def accu_voldoende_voor(naam, status, state):
+def accu_voldoende_voor(naam, status, state, usable_kwh):
     """True als de thuisaccu de auto NIET kan vullen tot doel-SOC (nodig > usable).
     Bij ontbrekende gegevens (soc/doel/capaciteit) geen warning (false)."""
     soc = status.get("soc")
     doel = status.get("chargeLimit")
     cap = (state.get("capKwh") or {}).get(naam)
     if soc is None or doel is None or not cap:
-        return False
+        return False, 0.0
     nodig = max(0.0, (float(doel) - float(soc)) / 100.0 * float(cap))
-    return nodig > accu_usable_kwh(), nodig
+    return nodig > usable_kwh, nodig
 
 
 def eur(waarde):
@@ -110,13 +128,16 @@ def check(nu=None):
         return False, ["Geen huidig uur of dagminimum gevonden in prijzen"]
     grens = minimum * PRIJS_GRENS_FACTOR
 
-    usable = accu_usable_kwh()
+    accu_pct = accu_soc(load_json(ACCU_FILE), nu)
+    if accu_pct is None:
+        return False, ["Accu-SOC onbekend of te oud; geen warning"]
+    usable = accu_usable_kwh(accu_pct)
     regels = []
     for naam in CARS:
         status = load_json(STATUS_FILES[naam]) or {}
         if not laadt_buiten_slim(naam, status, state, uur_start_ms):
             continue
-        onvoldoende, nodig = accu_voldoende_voor(naam, status, state)
+        onvoldoende, nodig = accu_voldoende_voor(naam, status, state, usable)
         if not onvoldoende:
             continue
         label = status.get("vehicle") or naam
@@ -124,8 +145,8 @@ def check(nu=None):
         doel = status.get("chargeLimit")
         regels.append(
             f"{label} (SOC {float(soc):g}%, doel {float(doel):g}%) laadt buiten een slim blok; "
-            f"tot doel laden kost ca. {nodig:.1f} kWh, meer dan het bruikbare "
-            f"accu-vermogen van {usable:.1f} kWh ({ACCU_CAP_KWH:g} kWh tot {ACCU_MIN_ONTLADEN_PCT:g}%)"
+            f"tot doel laden kost ca. {nodig:.1f} kWh, meer dan het huidige bruikbare "
+            f"accu-vermogen van {usable:.1f} kWh ({ACCU_CAP_KWH:g} kWh x (SOC {accu_pct:g}% - {ACCU_MIN_ONTLADEN_PCT:g}%))"
         )
 
     if not regels:
