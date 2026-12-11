@@ -146,6 +146,8 @@ const el = {
   accuSoc: document.getElementById("accu-soc"),
   accuPower: document.getElementById("accu-power"),
   accuWaarschuwing: document.getElementById("accu-waarschuwing"),
+  accuMarkerDoel: document.getElementById("accu-marker-doel"),
+  accuDebug: document.getElementById("accu-debug"),
   chart: document.getElementById("chart"),
   nowLabel: document.getElementById("now-label"),
   empty: document.getElementById("empty"),
@@ -734,6 +736,7 @@ function render() {
 let lastLeapUpdatedAt = null;
 let lastAccuUpdatedAt = null;
 let lastAccuSoc = null;
+let lastAccuPowerW = null;
 let accuPolling = false;
 let accuWatchTimer = null;
 let leapPolling = false;
@@ -1130,6 +1133,7 @@ function renderLeapStatus(data) {
   beheerLaadMonitor("leap", data);
   werkSessieBij("leap", data);
   werkAccuWaarschuwingBij();
+  werkAccuPrognoseBij();
   if (leapWacht) {
     zetSlimMelding(el.leapSlimMsg, leapOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
@@ -1324,6 +1328,44 @@ function werkAccuWaarschuwingBij() {
   }
 }
 
+// Prognpose-marker op de accu-balk: tot welk niveau zakt de accu als de C10 tot
+// doel-SOC laadt, rekening houdend met het vermogen dat de accu nu levert
+// (powerW x resterende laadtijd). Debug-waarde staat in de tegel (tijdelijk).
+function werkAccuPrognoseBij() {
+  const leap = lastLeapData;
+  let projPct = null;
+  let debugTekst = null;
+  if (leap && leap.charging === true
+    && lastAccuSoc !== null && lastAccuSoc !== undefined) {
+    const doel = leap.chargeLimit ?? slimCentraal.laatsteLimiet?.leap;
+    const cap = slimCentraal.capKwh?.leap;
+    if (leap.soc !== null && leap.soc !== undefined && doel !== null && doel !== undefined && cap) {
+      const nodigKwh = Math.max(0, ((doel - leap.soc) / 100) * cap);
+      const powerKwLeap = slimCentraal.powerKw?.leap;
+      let uren = null;
+      if (leap.restLaadtijdMin !== null && leap.restLaadtijdMin !== undefined) uren = leap.restLaadtijdMin / 60;
+      else if (powerKwLeap) uren = nodigKwh / powerKwLeap;
+      const pW = typeof lastAccuPowerW === "number" ? Math.max(0, lastAccuPowerW) : 0;
+      const eAnders = uren ? (pW / 1000) * uren : 0;
+      const eTot = nodigKwh + eAnders;
+      // kWh per 1% accu-SOC (zelfde formule als de waarschuwing: 48,2 x 90% x (SOC-5)/100)
+      const perPct = (ACCU_CAP_KWH * (100 - ACCU_VERLIES_PCT) / 100) / 100;
+      projPct = Math.max(ACCU_MIN_ONTLADEN_PCT, Math.min(100, lastAccuSoc - eTot / perPct));
+      const kw = (x) => x.toFixed(1).replace(".", ",");
+      debugTekst = `debug: −${kw(eTot)} kWh (C10 ${kw(nodigKwh)} + accu-verbruik ${kw(eAnders)}) → accu ${Math.round(projPct)}%`;
+    }
+  }
+  if (projPct !== null) {
+    el.accuMarkerDoel.hidden = false;
+    el.accuMarkerDoel.style.left = `${Math.min(96, Math.max(4, projPct))}%`;
+    el.accuDebug.hidden = false;
+    el.accuDebug.textContent = debugTekst;
+  } else {
+    el.accuMarkerDoel.hidden = true;
+    el.accuDebug.hidden = true;
+  }
+}
+
 async function loadAccuStatus() {
   try {
     const data = await haalStatusBestand("accu-status.json");
@@ -1334,6 +1376,7 @@ async function loadAccuStatus() {
     lastAccuUpdatedAt = data.updatedAt ?? lastAccuUpdatedAt;
     const soc = Math.max(0, Math.min(100, Number(data.soc)));
     lastAccuSoc = soc;
+    lastAccuPowerW = typeof data.powerW === "number" ? data.powerW : null;
     // meter: rood 0% -> groen 100%, raampje op de huidige stand
     zetMeter(el.accuMeterFill.parentElement, el.accuMeterFill, soc);
     let tijd = "";
@@ -1371,6 +1414,7 @@ async function loadAccuStatus() {
     el.accuDot.classList.toggle("stale", teOud);
     el.accuStatus.hidden = false;
     werkAccuWaarschuwingBij();
+    werkAccuPrognoseBij();
   } catch {
     el.accuStatus.hidden = true;
   }
@@ -2860,6 +2904,7 @@ setInterval(() => {
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, tienMin));
   el.accuDot.classList.toggle("stale", statusTeOud(lastAccuUpdatedAt, tienMin));
   werkAccuWaarschuwingBij();
+  werkAccuPrognoseBij();
 }, 60 * 1000);
 syncSlimCentraal()
   .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]))

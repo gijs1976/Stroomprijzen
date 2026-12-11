@@ -274,6 +274,30 @@ h1 {
   transition: width 0.3s;
 }
 
+/* prognose-marker: tot welk niveau de accu zakt als de C10 tot doel laadt (C10-kleur) */
+.accu-marker-doel {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 4px;
+  height: 26px;
+  border-radius: 2px;
+  background: #4fc3f7; /* C10-kleur */
+  pointer-events: none;
+}
+
+.accu-marker-doel[hidden] {
+  display: none;
+}
+
+/* debug-regel in de accu-tegel (tijdelijk) */
+.accu-debug {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+}
+
 /* raampje op de huidige accustatus: iets hoger dan de balk, ca. half zo breed als hoog */
 .accu-marker {
   position: absolute;
