@@ -147,7 +147,6 @@ const el = {
   accuPower: document.getElementById("accu-power"),
   accuWaarschuwing: document.getElementById("accu-waarschuwing"),
   accuMarkerDoel: document.getElementById("accu-marker-doel"),
-  accuDebug: document.getElementById("accu-debug"),
   chart: document.getElementById("chart"),
   nowLabel: document.getElementById("now-label"),
   empty: document.getElementById("empty"),
@@ -1355,25 +1354,19 @@ function werkAccuPrognoseBij() {
     if (u !== null) uren = Math.max(uren ?? 0, u); // bij twee auto's: langste laadtijd
   }
   let projPct = null;
-  let debugTekst = null;
   if (uren !== null && lastAccuSoc !== null && lastAccuSoc !== undefined && pW > 0) {
     const eTot = (pW / 1000) * uren;
     // kWh per 1% accu-SOC (zelfde formule als de waarschuwing: 48,2 x 90% x (SOC-5)/100)
     const perPct = (ACCU_CAP_KWH * (100 - ACCU_VERLIES_PCT) / 100) / 100;
     projPct = Math.max(ACCU_MIN_ONTLADEN_PCT, Math.min(100, lastAccuSoc - eTot / perPct));
-    const kw = (x) => x.toFixed(1).replace(".", ",");
-    debugTekst = `debug: −${kw(eTot)} kWh (${kw(pW / 1000)} kW × ${uren.toFixed(1).replace(".", ",")} u) → accu ${Math.round(projPct)}%`;
   }
   if (projPct !== null) {
     el.accuMarkerDoel.hidden = false;
     el.accuMarkerDoel.style.left = `${Math.min(96, Math.max(4, projPct))}%`;
     // kleur = kleur van de auto die laadt (C10 lichtblauw, Max donkerblauw)
     el.accuMarkerDoel.style.background = laadNaam === "leap" ? "#4fc3f7" : "#0b3d91";
-    el.accuDebug.hidden = false;
-    el.accuDebug.textContent = debugTekst;
   } else {
     el.accuMarkerDoel.hidden = true;
-    el.accuDebug.hidden = true;
   }
 }
 

@@ -291,24 +291,17 @@ h1 {
   display: none;
 }
 
-/* debug-regel in de accu-tegel (tijdelijk) */
-.accu-debug {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  font-size: 0.65rem;
-  color: var(--text-dim);
-}
-
-/* raampje op de huidige accustatus: iets hoger dan de balk, ca. half zo breed als hoog */
+/* huidige status: klein driehoekje met de punt naar boven, ónder de balk */
 .accu-marker {
   position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 12px;
-  height: 24px;
-  border: 2px solid #444; /* donkergrijs: goed zichtbaar op rood/groen */
-  border-radius: 3px;
-  box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+  top: 100%;
+  margin-top: 2px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 8px solid #444; /* punt omhoog */
   pointer-events: none;
 }
 
