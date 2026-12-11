@@ -508,7 +508,7 @@ h1 {
 .bar.now .bar-fill::after {
   content: "nu\A\25bc";
   position: absolute;
-  top: -30px;
+  top: 4px; /* ín de staaf (niet erboven): met de lagere kaart anders afgekapt door de scroller */
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.65rem;
