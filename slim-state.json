@@ -52,12 +52,11 @@
     },
     "tesla": {
       "uren": [
-        1797048000000,
-        1797112800000
+        1797030000000
       ],
-      "melding": "±2 uur nodig; laadt door voorbij de eindtijd 01:00",
+      "melding": "±2 uur nodig; vóór 01:00 past maar 1 uur",
       "nodig": 2
     }
   },
-  "updatedAt": "2026-12-11T23:38:52+00:00"
+  "updatedAt": "2026-12-11T23:39:14+00:00"
 }
