@@ -2361,6 +2361,7 @@ async function schrijfSlimCentraal() {
     prioLeap: slimCentraal.prioriteit.leap,
     prioTesla: slimCentraal.prioriteit.tesla,
     minSoc: String(slimCentraal.minSoc),
+    clientTs: String(Date.now()), // newest-wins guard tegen gelijktijdige instellingen-runs
   });
   if (response && !response.ok) {
     console.warn(`Slim-instellingen versturen mislukt: ${response.status}`);

@@ -23,6 +23,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Lees settingsTs (newest-wins guard)
+        id: ts
+        run: echo "ts=$(jq -r '.settingsTs // 0' slim-state.json 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
+
       - name: Lees slim-toggles
         id: toggles
         run: |
@@ -80,6 +84,12 @@ jobs:
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
+            # newest-wins: bij nieuwere instellingen online deze (oudere) run niet pushen
+            online_ts=$(jq -r '.settingsTs // 0' slim-state.json 2>/dev/null || echo 0)
+            if [ "$online_ts" -gt "${{ steps.ts.outputs.ts }}" ] 2>/dev/null; then
+              echo "Nieuwere instellingen (settingsTs=$online_ts) al online; deze slim-run publiceert niet"
+              exit 0
+            fi
             cp /tmp/slim-state.json .
             cp /tmp/leap-status.json . 2>/dev/null || true
             cp /tmp/tesla-status.json . 2>/dev/null || true

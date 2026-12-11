@@ -59,6 +59,11 @@ def main():
             pass
 
     state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    # client-timestamp: bij gelijktijdige runs wint alleen de nieuwste (publish-guard)
+    try:
+        state["settingsTs"] = int(os.environ.get("CLIENT_TS") or 0)
+    except ValueError:
+        state["settingsTs"] = 0
 
     with open(STATE_FILE, "w", encoding="utf-8") as handle:
         json.dump(state, handle, ensure_ascii=False, indent=2)

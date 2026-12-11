@@ -31,6 +31,10 @@ on:
         description: "Direct opladen tot (%; 5-100)"
         required: false
         default: "20"
+      clientTs:
+        description: "Client-timestamp (ms) voor newest-wins bij gelijktijdige runs"
+        required: false
+        default: "0"
 
 concurrency:
   # Eigen groep: een gelijktijdige "Slim laden"-run mag deze instellingen-write
@@ -61,6 +65,7 @@ jobs:
           PRIO_LEAP: ${{ inputs.prioLeap }}
           PRIO_TESLA: ${{ inputs.prioTesla }}
           MIN_SOC: ${{ inputs.minSoc }}
+          CLIENT_TS: ${{ inputs.clientTs }}
         run: python scripts/slim_instellingen.py
 
       - name: Publiceer instellingen
@@ -76,6 +81,12 @@ jobs:
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
+            # newest-wins: als origin/main al nieuwere instellingen heeft, deze run niet pushen
+            online_ts=$(jq -r '.settingsTs // 0' slim-state.json 2>/dev/null || echo 0)
+            if [ "$online_ts" -gt "${{ inputs.clientTs }}" ] 2>/dev/null; then
+              echo "Nieuwere instellingen (settingsTs=$online_ts) al online; deze oudere run niet pushen"
+              exit 0
+            fi
             cp /tmp/slim-state.json slim-state.json
             git add slim-state.json
             git commit -m "Slim laden instellingen bijgewerkt" || true
