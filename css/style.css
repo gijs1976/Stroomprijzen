@@ -281,7 +281,7 @@ h1 {
   top: 50%;
   transform: translate(-50%, -50%);
   width: 4px;
-  height: 26px;
+  height: 18px; /* precies zo hoog als de balk */
   border-radius: 2px;
   background: #0b3d91; /* donkerblauw, zelfde als Max-tegel en Max-blokjes */
   pointer-events: none;
@@ -291,18 +291,28 @@ h1 {
   display: none;
 }
 
-/* huidige status: klein driehoekje met de punt naar boven, ónder de balk */
+/* huidige status: klein driehoekje met de punt naar boven, precies tegen de balk aan */
 .accu-marker {
   position: absolute;
   top: 100%;
-  margin-top: 2px;
   transform: translateX(-50%);
   width: 0;
   height: 0;
   border-left: 6px solid transparent;
   border-right: 6px solid transparent;
-  border-bottom: 8px solid #444; /* punt omhoog */
+  border-bottom: 8px solid #444; /* punt omhoog, raakt de balk */
   pointer-events: none;
+}
+
+/* subtiele verticale dashed lijn aan de punt, precies zo lang als de balk (18px) */
+.accu-marker::before {
+  content: "";
+  position: absolute;
+  bottom: 100%; /* start aan de punt van de driehoek */
+  left: 50%;
+  transform: translateX(-50%);
+  height: 18px; /* = balkhoogte */
+  border-left: 1px dashed rgba(68, 68, 68, 0.5);
 }
 
 .summary {
