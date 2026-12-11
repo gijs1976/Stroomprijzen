@@ -5,7 +5,7 @@
   "charging": true,
   "plugged": true,
   "powerKw": 3.075,
-  "restLaadtijdMin": 55,
+  "restLaadtijdMin": 50,
   "chargeLimit": 90,
   "socSetting": 50,
   "driving": false,
@@ -14,6 +14,6 @@
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "updatedAt": "2026-12-11T16:44:15+00:00",
+  "updatedAt": "2026-12-11T16:45:23+00:00",
   "limietVerlaagd": true
 }
