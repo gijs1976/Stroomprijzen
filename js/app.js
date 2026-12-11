@@ -1335,9 +1335,11 @@ function werkAccuWaarschuwingBij() {
 function werkAccuPrognoseBij() {
   const pW = typeof lastAccuPowerW === "number" ? Math.max(0, lastAccuPowerW) : 0;
   let uren = null;
+  let laadNaam = null; // welke auto laadt (bepaalt de kleur van de marker)
   for (const naam of ["leap", "tesla"]) {
     const data = naam === "leap" ? lastLeapData : lastTeslaData;
     if (!data || data.charging !== true) continue;
+    laadNaam = naam;
     let u = null;
     if (naam === "leap" && data.restLaadtijdMin !== null && data.restLaadtijdMin !== undefined) u = data.restLaadtijdMin / 60;
     if (naam === "tesla" && data.restLaadtijdUur !== null && data.restLaadtijdUur !== undefined) u = data.restLaadtijdUur;
@@ -1365,6 +1367,8 @@ function werkAccuPrognoseBij() {
   if (projPct !== null) {
     el.accuMarkerDoel.hidden = false;
     el.accuMarkerDoel.style.left = `${Math.min(96, Math.max(4, projPct))}%`;
+    // kleur = kleur van de auto die laadt (C10 lichtblauw, Max donkerblauw)
+    el.accuMarkerDoel.style.background = laadNaam === "leap" ? "#4fc3f7" : "#0b3d91";
     el.accuDebug.hidden = false;
     el.accuDebug.textContent = debugTekst;
   } else {

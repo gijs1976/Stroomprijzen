@@ -274,7 +274,8 @@ h1 {
   transition: width 0.3s;
 }
 
-/* prognose-marker: tot welk niveau de accu zakt als de ladende auto tot doel laadt (donkerblauw) */
+/* prognose-marker: tot welk niveau de accu zakt als de ladende auto tot doel laadt
+   (kleur via JS: C10 lichtblauw, Max donkerblauw; fallback donkerblauw) */
 .accu-marker-doel {
   position: absolute;
   top: 50%;
