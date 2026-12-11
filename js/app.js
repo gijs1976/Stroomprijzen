@@ -1058,7 +1058,9 @@ function renderLeapStatus(data) {
   } else if (onverwacht) {
     parts.push("Laden onverwacht gestopt");
   } else if (data.driving) {
-    parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
+    // net als bij geparkeerd: R (plaatsnaam) via de coördinaten uit de status
+    parts.push(plaatsen.leap ? `R (${plaatsen.leap})` : "Rijden");
+    werkPlaatsBij("leap", data);
   } else if (!leapPlugged && data.parked) {
     // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
     parts.push(thuis === true ? "Thuis" : plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
@@ -1475,7 +1477,9 @@ function renderTeslaStatus(data) {
     } else if (onverwacht) {
       parts.push("Laden onverwacht gestopt");
     } else if (data.driving) {
-      parts.push(data.speedKmh ? `Rijden (${Math.round(data.speedKmh)} km/u)` : "Rijden");
+      // net als bij geparkeerd: R (plaatsnaam) via de coördinaten uit de status
+      parts.push(plaatsen.tesla ? `R (${plaatsen.tesla})` : "Rijden");
+      werkPlaatsBij("tesla", data);
     } else if (!teslaPlugged && data.parked) {
       // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
       parts.push(thuis === true ? "Thuis" : plaatsen.tesla ? `P (${plaatsen.tesla})` : "Geparkeerd");
