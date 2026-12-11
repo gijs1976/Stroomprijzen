@@ -596,6 +596,7 @@ function renderChart() {
       // scroller.offsetLeft is al relatief t.o.v. .chart (body is niet gepositioneerd)
       // label gecentreerd BOVEN de huidige staaf; kleur = hue van de staaf
       el.nowLabel.style.setProperty("--hue", nowBar.style.getPropertyValue("--hue") || "0");
+      el.nowLabel.style.setProperty("--ratio", nowBar.style.getPropertyValue("--ratio") || "0.5");
       el.nowLabel.style.left = `${scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth / 2 - scroller.scrollLeft}px`;
     };
     scroller.addEventListener("scroll", plaatsNu, { passive: true });

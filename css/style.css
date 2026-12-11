@@ -539,7 +539,12 @@ h1 {
   font-size: 0.72rem;
   font-weight: 700;
   color: #ffffff; /* witte letters */
-  background: hsl(var(--hue, 200), 75%, 50%); /* zelfde kleur als de huidige staaf (JS zet --hue) */
+  /* exact de kleur van de huidige staaf: 40% kleur over wit (zelfde formule als .bar.now .bar-fill) */
+  background-color: #ffffff;
+  background-image: linear-gradient(
+    hsla(var(--hue, 200), calc(55% + var(--ratio, 0.5) * 45%), calc(64% - var(--ratio, 0.5) * 34%), 0.4),
+    hsla(var(--hue, 200), calc(55% + var(--ratio, 0.5) * 45%), calc(64% - var(--ratio, 0.5) * 34%), 0.4)
+  );
   border-radius: 4px;
   padding: 0 5px;
   pointer-events: none;
