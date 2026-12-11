@@ -433,6 +433,7 @@ function renderChart() {
   const prevScroll = prevScroller ? prevScroller.scrollLeft : null;
 
   el.chart.innerHTML = "";
+  el.chart.appendChild(el.nowLabel); // label was kind van #chart: na legen weer terugplaatsen
   const keys = dayKeys();
   if (keys.length === 0) {
     laadBlokken.leap = null;
