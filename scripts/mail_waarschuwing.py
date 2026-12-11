@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""E-mailwaarschuwing: stuur een mail als een auto laadt buiten een slimme
-laadsessie om, in een uur dat duurder is dan (dagminimum + 10%), terwijl de
-thuisaccu onder 20% zit.
+"""E-mailwaarschuwing: stuur een mail als ALLE condities gelden:
+1. een auto laadt buiten een slimme laadsessie om;
+2. het huidige uur is duurder dan dagminimum + 10%;
+3. de thuisaccu kan de auto niet vullen tot het gewenste SOC: de benodigde
+   energie (doel - hudig SOC) x accucapaciteit van de auto is groter dan het
+   bruikbare accu-vermogen (45 kWh, ontladen tot maximaal 5% = 42,75 kWh).
 
 Draait elke 15 minuten via de workflow "Mail waarschuwing". De mail wordt
 edge-triggered verstuurd: één keer per episode (bij het true worden van de
@@ -23,13 +26,17 @@ from slim_charging import TZ, haal_prijzen
 
 STATE_FILE = "mail-state.json"
 SLIM_STATE_FILE = "slim-state.json"
-ACCU_FILE = "accu-status.json"
-STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}
+STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}  # accu-status niet nodig: conditie gebruikt capaciteit, niet huidige SOC
 CARS = ("leap", "tesla")
 
 PRIJS_GRENS_FACTOR = 1.10  # duurder dan dagminimum + 10%
-ACCU_GRENS = 20.0  # procent
-ACCU_MAX_OUDER_MIN = 60  # minuten; oudere accustatus -> geen mail
+ACCU_CAP_KWH = 45.0  # capaciteit thuisaccu
+ACCU_MIN_ONTLADEN_PCT = 5.0  # accu ontlaadt nooit verder dan 5%
+
+
+def accu_usable_kwh():
+    """Bruikbaar accu-vermogen: 45 kWh min 5% rest = 42,75 kWh."""
+    return ACCU_CAP_KWH * (100.0 - ACCU_MIN_ONTLADEN_PCT) / 100.0
 
 
 def load_json(path):
@@ -69,18 +76,16 @@ def dag_minimum(punten, nu):
     return min(prijzen) if prijzen else None
 
 
-def accu_soc(accustatus, nu):
-    if not accustatus or not isinstance(accustatus.get("soc"), (int, float)):
-        return None
-    gemeten = accustatus.get("gemetenOp") or accustatus.get("updatedAt")
-    if gemeten:
-        try:
-            moment = datetime.fromisoformat(gemeten.replace("Z", "+00:00"))
-            if (nu - moment).total_seconds() > ACCU_MAX_OUDER_MIN * 60:
-                return None  # status te oud om betrouwbaar te zijn
-        except ValueError:
-            return None
-    return float(accustatus["soc"])
+def accu_voldoende_voor(naam, status, state):
+    """True als de thuisaccu de auto NIET kan vullen tot doel-SOC (nodig > usable).
+    Bij ontbrekende gegevens (soc/doel/capaciteit) geen warning (false)."""
+    soc = status.get("soc")
+    doel = status.get("chargeLimit")
+    cap = (state.get("capKwh") or {}).get(naam)
+    if soc is None or doel is None or not cap:
+        return False
+    nodig = max(0.0, (float(doel) - float(soc)) / 100.0 * float(cap))
+    return nodig > accu_usable_kwh(), nodig
 
 
 def eur(waarde):
@@ -105,40 +110,43 @@ def check(nu=None):
         return False, ["Geen huidig uur of dagminimum gevonden in prijzen"]
     grens = minimum * PRIJS_GRENS_FACTOR
 
-    accu = accu_soc(load_json(ACCU_FILE), nu)
+    usable = accu_usable_kwh()
     regels = []
-    ladende_autos = []
     for naam in CARS:
         status = load_json(STATUS_FILES[naam]) or {}
-        if laadt_buiten_slim(naam, status, state, uur_start_ms):
-            label = status.get("vehicle") or naam
-            soc = status.get("soc")
-            soc_txt = f", SOC {soc:g}%" if isinstance(soc, (int, float)) else ""
-            ladende_autos.append(f"{label}{soc_txt}")
-            regels.append(f"{label} laadt buiten een slim blok{soc_txt}")
+        if not laadt_buiten_slim(naam, status, state, uur_start_ms):
+            continue
+        onvoldoende, nodig = accu_voldoende_voor(naam, status, state)
+        if not onvoldoende:
+            continue
+        label = status.get("vehicle") or naam
+        soc = status.get("soc")
+        doel = status.get("chargeLimit")
+        regels.append(
+            f"{label} (SOC {float(soc):g}%, doel {float(doel):g}%) laadt buiten een slim blok; "
+            f"tot doel laden kost ca. {nodig:.1f} kWh, meer dan het bruikbare "
+            f"accu-vermogen van {usable:.1f} kWh ({ACCU_CAP_KWH:g} kWh tot {ACCU_MIN_ONTLADEN_PCT:g}%)"
+        )
 
-    if not ladende_autos:
-        return False, ["Geen auto laadt buiten een slim blok"]
+    if not regels:
+        return False, ["Geen auto laadt buiten een slim blok met onvoldoende accu-capaciteit"]
     if not (huidig > grens):
         return False, [
-            f"Ladende auto(s) {', '.join(ladende_autos)}, maar huidig uur {eur(huidig)}/kWh "
-            f"is niet boven de grens {eur(grens)}/kWh (dagminimum {eur(minimum)}/kWh +10%)"
+            f"Huidig uur {eur(huidig)}/kWh is niet boven de grens {eur(grens)}/kWh "
+            f"(dagminimum {eur(minimum)}/kWh +10%)"
         ]
-    if accu is None or not (accu < ACCU_GRENS):
-        accu_txt = "onbekend/te oud" if accu is None else f"{accu:g}%"
-        return False, [f"Thuisaccu {accu_txt} is niet onder {ACCU_GRENS:g}%"]
 
     lokale_tijd = nu.astimezone(TZ).strftime("%H:%M")
     regels.insert(
         0,
-        f"{lokale_tijd}: {', '.join(ladende_autos)} laden buiten een slimme laadsessie in een uur van "
+        f"{lokale_tijd}: {len(regels)} auto('s) laden buiten een slimme laadsessie in een uur van "
         f"{eur(huidig)}/kWh (dagminimum {eur(minimum)}/kWh, grens {eur(grens)}/kWh) "
-        f"terwijl de thuisaccu op {accu:g}% zit.",
+        f"terwijl de thuisaccu de auto niet kan vullen tot doel-SOC.",
     )
     return True, regels
 
 
-def verstuur_mail(regels, onderwerp="Stroomprijzen: auto laadt in een duur uur met lage thuisaccu"):
+def verstuur_mail(regels, onderwerp="Stroomprijzen: auto laadt in een duur uur en de thuisaccu kan niet volladen"):
     host = os.environ.get("SMTP_HOST")
     poort = int(os.environ.get("SMTP_PORT") or 587)
     user = os.environ.get("SMTP_USER")

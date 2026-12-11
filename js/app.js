@@ -144,6 +144,7 @@ const el = {
   accuMeterFill: document.getElementById("accu-meter-fill"),
   accuSoc: document.getElementById("accu-soc"),
   accuPower: document.getElementById("accu-power"),
+  accuWaarschuwing: document.getElementById("accu-waarschuwing"),
   chart: document.getElementById("chart"),
   empty: document.getElementById("empty"),
   updated: document.getElementById("updated"),
@@ -698,6 +699,7 @@ function render() {
   const raw = state.days.get(state.selected) ?? [];
   el.empty.hidden = true;
   renderNowPrice();
+  werkAccuWaarschuwingBij();
   if (raw.length === 0) {
     renderEmpty(state.selected);
     return;
@@ -1095,6 +1097,7 @@ function renderLeapStatus(data) {
   el.leapSlim.parentElement.classList.toggle("oranje", leapWacht && !leapOffline);
   beheerLaadMonitor("leap", data);
   werkSessieBij("leap", data);
+  werkAccuWaarschuwingBij();
   if (leapWacht) {
     zetSlimMelding(el.leapSlimMsg, leapOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
@@ -1238,6 +1241,55 @@ async function haalPubliekePrijzen(today) {
   return mapPubliekePrijzen(await response.json());
 }
 
+// Waarschuwing onder de accu-tegel: zelfde condities als de waarschuwingsmail —
+// auto laadt buiten een slim blok + uurprijs > dagminimum + 10% + de thuisaccu
+// (45 kWh, ontladen tot 5% = 42,75 kWh bruikbaar) kan de auto niet vullen tot doel-SOC.
+const ACCU_CAP_KWH = 45;
+const ACCU_MIN_ONTLADEN_PCT = 5;
+
+function berekenAccuWaarschuwing() {
+  const nuMs = Date.now();
+  const uurStartMs = Math.floor(nuMs / HOUR_MS) * HOUR_MS;
+  const raw = state.days.get(localDateKey(nuMs, TZ)) ?? [];
+  if (raw.length === 0) return null;
+  const point = raw.find((p) => nuMs >= p.start && nuMs < p.start + HOUR_MS);
+  if (!point) return null;
+  const basis = (p) => p.price + state.ebt + state.opslag;
+  const huidig = basis(point);
+  const minimum = Math.min(...raw.map(basis));
+  if (!(huidig > minimum * 1.10)) return null;
+  const usable = ACCU_CAP_KWH * (100 - ACCU_MIN_ONTLADEN_PCT) / 100;
+  for (const naam of ["leap", "tesla"]) {
+    const data = naam === "leap" ? lastLeapData : lastTeslaData;
+    if (!data || data.charging !== true) continue;
+    const slimAan = slimCentraal.slim?.[naam] === true;
+    const inBlok = slimAan && (laadBlokken[naam]?.uren || []).includes(uurStartMs);
+    if (inBlok) continue;
+    const soc = data.soc;
+    let doel = data.chargeLimit;
+    if (doel === null || doel === undefined) doel = slimCentraal.laatsteLimiet?.[naam];
+    const cap = slimCentraal.capKwh?.[naam];
+    if (soc === null || soc === undefined || doel === null || doel === undefined || !cap) continue;
+    const nodig = Math.max(0, ((doel - soc) / 100) * cap);
+    if (nodig > usable) {
+      const label = data.vehicle || naam;
+      const kw = (x) => x.toFixed(1).replace(".", ",");
+      return `Waarschuwing: ${label} laadt nu buiten een slim blok in een uur van ${formatEur(huidig)}/kWh (grens ${formatEur(minimum * 1.10)}/kWh). Om tot ${Math.round(doel)}% te laden is ca. ${kw(nodig)} kWh nodig — meer dan het bruikbare accu-vermogen van ${kw(usable)} kWh (${ACCU_CAP_KWH} kWh tot ${ACCU_MIN_ONTLADEN_PCT}%).`;
+    }
+  }
+  return null;
+}
+
+function werkAccuWaarschuwingBij() {
+  const tekst = berekenAccuWaarschuwing();
+  if (tekst) {
+    el.accuWaarschuwing.textContent = tekst;
+    el.accuWaarschuwing.hidden = false;
+  } else {
+    el.accuWaarschuwing.hidden = true;
+  }
+}
+
 async function loadAccuStatus() {
   try {
     const data = await haalStatusBestand("accu-status.json");
@@ -1283,6 +1335,7 @@ async function loadAccuStatus() {
       : true;
     el.accuDot.classList.toggle("stale", teOud);
     el.accuStatus.hidden = false;
+    werkAccuWaarschuwingBij();
   } catch {
     el.accuStatus.hidden = true;
   }
@@ -1515,6 +1568,7 @@ function renderTeslaStatus(data) {
   el.teslaSlim.parentElement.classList.toggle("oranje", teslaWacht && !teslaOffline);
   beheerLaadMonitor("tesla", data);
   werkSessieBij("tesla", data);
+  werkAccuWaarschuwingBij();
   if (teslaWacht) {
     zetSlimMelding(el.teslaSlimMsg, teslaOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
@@ -2770,6 +2824,7 @@ setInterval(() => {
   el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, tienMin));
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, tienMin));
   el.accuDot.classList.toggle("stale", statusTeOud(lastAccuUpdatedAt, tienMin));
+  werkAccuWaarschuwingBij();
 }, 60 * 1000);
 syncSlimCentraal()
   .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]))
