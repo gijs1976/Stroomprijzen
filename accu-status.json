@@ -1,8 +1,8 @@
 {
   "bron": "balansenergie",
   "installatie": "e1OYzK7N",
-  "soc": 59.0,
-  "powerW": 3062.0,
-  "gemetenOp": "2026-12-11T05:56:23+00:00",
-  "updatedAt": "2026-12-11T05:56:27+00:00"
+  "soc": 56.0,
+  "powerW": 2401.0,
+  "gemetenOp": "2026-12-11T07:20:09+00:00",
+  "updatedAt": "2026-12-11T07:20:10+00:00"
 }
