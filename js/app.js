@@ -81,6 +81,7 @@ const slimCentraal = {
 const laadBlokken = { leap: null, tesla: null };
 const blokFlipTijd = { leap: 0, tesla: 0 };
 let chartHandtekening = "";
+let nowBar = null; // huidige-uur staaf (voor positie 'nu'-label)
 let lastLeapData = null;
 let lastTeslaData = null;
 const LEAP_SOC_KEY = "stroomprijzen.leap-soc.v1";
@@ -146,6 +147,7 @@ const el = {
   accuPower: document.getElementById("accu-power"),
   accuWaarschuwing: document.getElementById("accu-waarschuwing"),
   chart: document.getElementById("chart"),
+  nowLabel: document.getElementById("now-label"),
   empty: document.getElementById("empty"),
   updated: document.getElementById("updated"),
 };
@@ -507,6 +509,7 @@ function renderChart() {
 
   const bars = document.createElement("div");
   bars.className = "bars";
+  nowBar = null;
   for (let n = 1; n <= divisions; n++) {
     const value = Number((n * step).toFixed(2));
     const line = document.createElement("div");
@@ -536,7 +539,10 @@ function renderChart() {
       const teslaIn = teslaBlokInfo.uren.includes(point.start);
       if (leapIn) bar.classList.add("blok-leap");
       if (teslaIn) bar.classList.add("blok-tesla");
-      if (isCurrentHour(point, key)) bar.classList.add("now");
+      if (isCurrentHour(point, key)) {
+        bar.classList.add("now");
+        nowBar = bar;
+      }
       bar.style.setProperty("--height", `${Math.min(100, Math.max(0, (adjusted / yMax) * 100))}%`);
       bar.style.setProperty("--hue", `${120 - ratio * 120}`);
       bar.style.setProperty("--ratio", ratio.toFixed(3));
@@ -581,6 +587,18 @@ function renderChart() {
   body.className = "chart-body";
   body.appendChild(scroller);
   el.chart.append(yAxis, body);
+
+  // 'nu'-label boven de grafiek, horizontaal meebewegend met de huidige staaf
+  if (nowBar) {
+    el.nowLabel.hidden = false;
+    const plaatsNu = () => {
+      el.nowLabel.style.left = `${body.offsetLeft + scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth + 5 - scroller.scrollLeft}px`;
+    };
+    scroller.addEventListener("scroll", plaatsNu, { passive: true });
+    plaatsNu();
+  } else {
+    el.nowLabel.hidden = true;
+  }
 
   const slotWidth = scroller.scrollWidth / totalSlots;
 

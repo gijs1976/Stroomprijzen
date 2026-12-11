@@ -367,9 +367,10 @@ h1 {
 }
 
 .chart {
+  position: relative; /* anker voor het 'nu'-label */
   display: flex;
   gap: 8px;
-  padding: 8px 12px 8px;
+  padding: 22px 12px 8px; /* extra ruimte bovenin voor het 'nu'-label */
 }
 
 .y-axis {
@@ -515,34 +516,30 @@ h1 {
   );
 }
 
-/* grijze stippellijn dwars door het midden van de huidige staaf */
+/* verticale grijze stippellijn door het midden van de huidige staaf */
 .bar.now .bar-fill::after {
   content: "";
   position: absolute;
-  left: -3px;
-  right: -3px;
-  top: 50%;
-  transform: translateY(-50%);
-  border-top: 3px dotted #8a93a5;
+  top: -3px;
+  bottom: -3px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 3px dotted #8a93a5;
   z-index: 1;
 }
 
-/* 'nu' als label rechts van de staaf, bovenin de grafiek; z-index 3 + eigen
-   achtergrond zodat het óók over een hoge buurstaaf leesbaar blijft */
-.bar.now::after {
-  content: "nu";
+/* 'nu'-label staat als los element in de kaart, bóven de grafiek (JS zet de
+   horizontale positie bij de huidige staaf) */
+.now-label {
   position: absolute;
-  top: 2px;
-  left: calc(100% + 5px);
+  top: 3px;
+  left: 0;
   z-index: 3;
   font-size: 0.72rem;
   font-weight: 700;
   color: #8a93a5; /* zelfde grijs als de stippellijn */
-  background: var(--surface);
-  border-radius: 4px;
-  padding: 0 4px;
-  white-space: nowrap;
   pointer-events: none;
+  white-space: nowrap;
 }
 
 .bar.selected .bar-fill {
