@@ -505,11 +505,9 @@ h1 {
   border-radius: 4px 4px 0 0;
 }
 
-/* huidig uur: staaf wit met dikke omkadering in de eigen kleur van de staaf */
+/* huidig uur: staaf houdt zijn vorm/breedte, alleen de vulling wordt wit */
 .bar.now .bar-fill {
   background: #ffffff;
-  outline: 3px solid hsl(var(--hue), 80%, 50%);
-  outline-offset: 1px;
 }
 
 .bar.selected .bar-fill {
