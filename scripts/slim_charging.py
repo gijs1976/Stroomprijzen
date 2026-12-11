@@ -183,7 +183,14 @@ def blok_voor_auto(naam, state, punten, nu, status):
     else:
         melding = ""
 
-    zoek = binnen if soc_leidend else reeks
+    # Zoek binnen het eindtijd-venster; alleen bij prioriteit 'duur' (laadtijd leidend)
+    # en als het daar niet past, over de hele reeks (doorladen voorbij de eindtijd).
+    if eind is None:
+        zoek = reeks
+    elif soc_leidend or window_uren >= duur:
+        zoek = binnen
+    else:
+        zoek = reeks
     uren = goedkope_uren(zoek, min(duur, len(zoek))) if duur > 0 and zoek else []
     return uren, melding, nodig
 
