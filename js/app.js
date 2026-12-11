@@ -80,6 +80,7 @@ const slimCentraal = {
 
 const laadBlokken = { leap: null, tesla: null };
 const blokFlipTijd = { leap: 0, tesla: 0 };
+const doelTijdPending = { leap: null, tesla: null }; //gewijzigde eindtijd, wacht op opslaan-knop
 let chartHandtekening = "";
 let nowBar = null; // huidige-uur staaf (voor positie 'nu'-label)
 let lastLeapData = null;
@@ -2140,8 +2141,8 @@ el.leapCharge.addEventListener("keydown", (event) => {
   }
 });
 
-el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan(el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_COMMAND_URL, LEAP_DOEL_KEY, "leap"));
-el.teslaDoelOpslaan.addEventListener("click", () => doelOpslaan(el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_COMMAND_URL, TESLA_DOEL_KEY, "tesla"));
+el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan(el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_COMMAND_URL, LEAP_DOEL_KEY, "leap", LEAP_TIJD_KEY));
+el.teslaDoelOpslaan.addEventListener("click", () => doelOpslaan(el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_COMMAND_URL, TESLA_DOEL_KEY, "tesla", TESLA_TIJD_KEY));
 el.leapDoelInput.addEventListener("input", () => {
   doelDesync.leap = null;
   el.leapDoelNu.textContent = "";
@@ -2218,7 +2219,7 @@ function werkDoelKnopBij(naam, inputEl, knopEl, key) {
     }
   }
   const invoer = Number(inputEl.value);
-  const sync = inputEl.value !== "" && referentie !== null && referentie !== undefined && Number.isFinite(invoer) && invoer === Number(referentie);
+  const sync = inputEl.value !== "" && referentie !== null && referentie !== undefined && Number.isFinite(invoer) && invoer === Number(referentie) && !doelTijdPending[naam];
   if (!doelSaveSvg.has(knopEl)) {
     doelSaveSvg.set(knopEl, knopEl.innerHTML);
   }
@@ -2269,13 +2270,25 @@ function leesDoelInvoer(nuEl, inputEl) {
   return Math.round(waarde);
 }
 
-async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam) {
+async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam, tijdKey) {
   const waarde = leesDoelInvoer(nuEl, inputEl);
   if (waarde === null) return;
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
     return;
+  }
+  // Gewijzigde eindtijd nu pas echt opslaan (samen met de opslaan-knop)
+  if (doelTijdPending[naam]) {
+    const nieuw = doelTijdPending[naam];
+    slimCentraal.eindtijd[naam] = nieuw;
+    try {
+      localStorage.setItem(tijdKey, nieuw);
+    } catch {}
+    doelTijdPending[naam] = null;
+    schrijfSlimCentraal();
+    blokFlipTijd[naam] = Date.now();
+    render();
   }
   knopEl.disabled = true;
   try {
@@ -2786,27 +2799,26 @@ function updateBlokMelding() {
   }
 }
 
-function bindDoelTijd(input, naam, key) {
+// Tijdveld: NIET meteen opslaan bij invoeren, maar als 'pending' markeren
+// (save-icoon wordt zichtbaar); pas echt opslaan bij de opslaan-knop.
+function bindDoelTijd(input, naam, key, knopEl, doelInputEl, doelKey) {
   let waarde = "";
   try {
     waarde = localStorage.getItem(key) || "";
   } catch {}
   slimCentraal.eindtijd[naam] = waarde;
   input.value = waarde;
-  input.addEventListener("change", () => {
+  const markeer = () => {
     const nieuw = /^([01]\d|2[0-3]):[0-5]\d$/.test(input.value) ? input.value : "";
-    slimCentraal.eindtijd[naam] = nieuw;
-    input.value = nieuw;
-    try {
-      localStorage.setItem(key, nieuw);
-    } catch {}
-    schrijfSlimCentraal();
-    render();
-  });
+    doelTijdPending[naam] = nieuw !== slimCentraal.eindtijd[naam] ? nieuw : null;
+    werkDoelKnopBij(naam, doelInputEl, knopEl, doelKey);
+  };
+  input.addEventListener("input", markeer);
+  input.addEventListener("change", markeer);
 }
 
-bindDoelTijd(el.leapDoelTijd, "leap", LEAP_TIJD_KEY);
-bindDoelTijd(el.teslaDoelTijd, "tesla", TESLA_TIJD_KEY);
+bindDoelTijd(el.leapDoelTijd, "leap", LEAP_TIJD_KEY, el.leapDoelOpslaan, el.leapDoelInput, LEAP_DOEL_KEY);
+bindDoelTijd(el.teslaDoelTijd, "tesla", TESLA_TIJD_KEY, el.teslaDoelOpslaan, el.teslaDoelInput, TESLA_DOEL_KEY);
 
 function bindDoelPijlen(wrapper, input) {
   const stap = (delta) => {
