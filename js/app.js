@@ -1374,7 +1374,7 @@ function werkAccuPrognoseBij() {
     el.accuMarkerDoel.hidden = false;
     el.accuMarkerDoel.style.left = `${Math.min(96, Math.max(4, projPct))}%`;
     // kleur = kleur van de auto die laadt (C10 lichtblauw, Max donkerblauw)
-    el.accuMarkerDoel.style.background = laadNaam === "leap" ? "#4fc3f7" : "#0b3d91";
+    el.accuMarkerDoel.style.borderLeftColor = laadNaam === "leap" ? "#4fc3f7" : "#0b3d91";
   } else {
     el.accuMarkerDoel.hidden = true;
   }
