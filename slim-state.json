@@ -9,7 +9,7 @@
   },
   "prioriteit": {
     "leap": "soc",
-    "tesla": "duur"
+    "tesla": "soc"
   },
   "powerKw": {
     "leap": 3.2,
@@ -37,7 +37,7 @@
   },
   "appLaden": {
     "leap": false,
-    "tesla": false
+    "tesla": true
   },
   "teLangzaam": {
     "leap": "",
@@ -52,12 +52,11 @@
     },
     "tesla": {
       "uren": [
-        1797037200000,
-        1797040800000
+        1797030000000
       ],
-      "melding": "",
+      "melding": "±2 uur nodig; vóór 01:00 past maar 1 uur",
       "nodig": 2
     }
   },
-  "updatedAt": "2026-12-11T23:32:14+00:00"
+  "updatedAt": "2026-12-11T23:32:45+00:00"
 }
