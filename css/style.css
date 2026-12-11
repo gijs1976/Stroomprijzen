@@ -519,14 +519,16 @@ h1 {
 .bar.now .bar-fill::after {
   content: "";
   position: absolute;
-  left: -2px;
-  right: -2px;
+  left: -3px;
+  right: -3px;
   top: 50%;
   transform: translateY(-50%);
-  border-top: 2px dotted #9aa3b2;
+  border-top: 3px dotted #8a93a5;
+  z-index: 1;
 }
 
-/* 'nu' rechts van de staaf, bovenin de grafiek; z-index 3 zodat hoge staven het niet verbergen */
+/* 'nu' als label rechts van de staaf, bovenin de grafiek; z-index 3 + eigen
+   achtergrond zodat het óók over een hoge buurstaaf leesbaar blijft */
 .bar.now::after {
   content: "nu";
   position: absolute;
@@ -535,7 +537,10 @@ h1 {
   z-index: 3;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #9aa3b2; /* zelfde grijs als de stippellijn */
+  color: #8a93a5; /* zelfde grijs als de stippellijn */
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 0 4px;
   white-space: nowrap;
   pointer-events: none;
 }
