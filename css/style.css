@@ -274,7 +274,7 @@ h1 {
   transition: width 0.3s;
 }
 
-/* prognose-marker: tot welk niveau de accu zakt als de C10 tot doel laadt (C10-kleur) */
+/* prognose-marker: tot welk niveau de accu zakt als de ladende auto tot doel laadt (donkerblauw) */
 .accu-marker-doel {
   position: absolute;
   top: 50%;
