@@ -9,7 +9,7 @@
   },
   "prioriteit": {
     "leap": "soc",
-    "tesla": "duur"
+    "tesla": "soc"
   },
   "powerKw": {
     "leap": 3.2,
@@ -58,5 +58,5 @@
       "nodig": 2
     }
   },
-  "updatedAt": "2026-12-11T23:42:41+00:00"
+  "updatedAt": "2026-12-11T23:43:24+00:00"
 }
