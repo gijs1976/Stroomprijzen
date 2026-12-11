@@ -324,20 +324,22 @@ h1 {
   margin-bottom: 10px;
 }
 
+/* in de flow boven de grafiek (niet meer over de staven heen): 52px margin
+   = y-as (44px) + gap (8px), zodat de tekst gecentreerd staat boven de staven */
 .grafiek-info {
-  position: absolute;
-  top: 3px;
-  left: calc(50% + 26px);
-  transform: translateX(-50%);
-  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 16px;
+  margin: 2px 0 6px 52px;
   font-size: 13px;
   color: var(--text-dim);
   white-space: nowrap;
   pointer-events: none;
+}
+
+.grafiek-info[hidden] {
+  display: none;
 }
 
 .grafiek-info .waarschuwing {
