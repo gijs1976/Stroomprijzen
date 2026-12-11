@@ -1,6 +1,6 @@
 {
   "slim": {
-    "leap": true,
+    "leap": false,
     "tesla": true
   },
   "eindtijd": {
@@ -32,7 +32,7 @@
     "tesla": "2026-12-08T06:37:37+00:00"
   },
   "limietHerstel": {
-    "leap": null,
+    "leap": 90,
     "tesla": null
   },
   "appLaden": {
@@ -46,14 +46,9 @@
   "minSoc": 20,
   "laadblokken": {
     "leap": {
-      "uren": [
-        1797040800000,
-        1797044400000,
-        1797048000000,
-        1797051600000
-      ],
+      "uren": [],
       "melding": "",
-      "nodig": 4
+      "nodig": null
     },
     "tesla": {
       "uren": [
@@ -63,5 +58,5 @@
       "nodig": 1
     }
   },
-  "updatedAt": "2026-12-11T20:52:53+00:00"
+  "updatedAt": "2026-12-11T20:54:18+00:00"
 }
