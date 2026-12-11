@@ -972,7 +972,7 @@ function herlaadPlaats(naam) {
 }
 
 async function haalPlaatsNaam(lat, lon) {
-  // 1e keus: BigDataCloud (gratis, client-side). Fallback: Nominatim (OSM).
+  // 1e keus: BigDataCloud (gratis, client-side). Fallbacks: Nominatim (OSM), Photon.
   try {
     const resp = await fetch(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=nl`
@@ -992,6 +992,14 @@ async function haalPlaatsNaam(lat, lon) {
       const j = await resp.json();
       const a = j.address || {};
       return a.city || a.town || a.village || a.municipality || null;
+    }
+  } catch {}
+  try {
+    const resp = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=nl`);
+    if (resp.ok) {
+      const j = await resp.json();
+      const props = (j.features && j.features[0] && j.features[0].properties) || {};
+      return props.city || props.town || props.village || props.municipality || props.county || null;
     }
   } catch {}
   return null;
