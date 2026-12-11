@@ -524,7 +524,7 @@ h1 {
   bottom: -3px;
   left: 50%;
   transform: translateX(-50%);
-  border-left: 2px dashed #8a93a5;
+  border-left: 2px dashed #ffffff;
   z-index: 1;
 }
 
@@ -537,7 +537,10 @@ h1 {
   z-index: 3;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #8a93a5; /* zelfde grijs als de stippellijn */
+  color: #ffffff; /* witte letters */
+  background: #8a93a5; /* grijs boxje */
+  border-radius: 4px;
+  padding: 0 5px;
   pointer-events: none;
   white-space: nowrap;
 }
