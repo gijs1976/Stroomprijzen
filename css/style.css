@@ -505,12 +505,13 @@ h1 {
   border-radius: 4px 4px 0 0;
 }
 
-/* huidig uur: staaf houdt vorm/breedte, vulling = eigen kleur een paar tinten lichter */
+/* huidig uur: staaf houdt vorm/breedte; vulling = eigen kleur met 20% dekking
+   over wit (witte waas over de originele kleur) */
 .bar.now .bar-fill {
-  background: hsl(
-    var(--hue),
-    calc(55% + var(--ratio, 0.5) * 45%),
-    min(92%, calc(64% - var(--ratio, 0.5) * 34% + 18%))
+  background-color: #ffffff;
+  background-image: linear-gradient(
+    hsla(var(--hue), calc(55% + var(--ratio, 0.5) * 45%), calc(64% - var(--ratio, 0.5) * 34%), 0.2),
+    hsla(var(--hue), calc(55% + var(--ratio, 0.5) * 45%), calc(64% - var(--ratio, 0.5) * 34%), 0.2)
   );
 }
 
