@@ -515,6 +515,31 @@ h1 {
   );
 }
 
+/* grijze stippellijn dwars door het midden van de huidige staaf */
+.bar.now .bar-fill::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 2px dotted #9aa3b2;
+}
+
+/* 'nu' rechts van de staaf, bovenin de grafiek; z-index 3 zodat hoge staven het niet verbergen */
+.bar.now::after {
+  content: "nu";
+  position: absolute;
+  top: 2px;
+  left: calc(100% + 5px);
+  z-index: 3;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #9aa3b2; /* zelfde grijs als de stippellijn */
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .bar.selected .bar-fill {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
