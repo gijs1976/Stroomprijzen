@@ -937,10 +937,20 @@ function restLaadtijdTekst(data) {
 // Bij laden staat additionally vermogen + pijl + resterende tijd in de balk.
 // Meter: de hele balk is altijd de rood->groen gradient (achtergrond van de
 // meter); het raampje markeert de huidige stand.
-function zetMeter(meter, fill, pct) {
+function zetMeter(meter, fill, pct, doelPct = null) {
   fill.style.width = "0%";
   const marker = meter.querySelector(".accu-marker");
   if (marker) marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+  // laaddoel als indicator-streepje (zelfde stijl als in de thuisaccu-balk)
+  const doelMarker = meter.querySelector(".accu-marker-doel");
+  if (doelMarker) {
+    if (doelPct !== null && doelPct !== undefined) {
+      doelMarker.hidden = false;
+      doelMarker.style.left = `${Math.min(96, Math.max(4, Number(doelPct)))}%`;
+    } else {
+      doelMarker.hidden = true;
+    }
+  }
 }
 
 function werkCarMeterBij(meter, fill, power, socEl, data, socLaag) {
@@ -955,7 +965,7 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag) {
   meter.hidden = false;
   socEl.hidden = false;
   const pct = Math.max(0, Math.min(100, Number(soc)));
-  zetMeter(meter, fill, pct);
+  zetMeter(meter, fill, pct, data.chargeLimit);
   socEl.textContent = `${Math.round(pct)}%`;
   socEl.classList.toggle("soc-laag", socLaag);
   const stukken = [];

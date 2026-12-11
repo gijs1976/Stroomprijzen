@@ -291,6 +291,15 @@ h1 {
   display: none;
 }
 
+/* laaddoel-streepje in de auto-balken: eigen autokleur (zelfde stijl als in de thuisaccu-balk) */
+#leap-meter .accu-marker-doel {
+  background: #4fc3f7; /* C10 lichtblauw */
+}
+
+#tesla-meter .accu-marker-doel {
+  background: #0b3d91; /* Max donkerblauw */
+}
+
 /* huidige status: klein driehoekje met de punt naar boven, precies tegen de balk aan */
 .accu-marker {
   position: absolute;
