@@ -153,7 +153,7 @@ def check(nu=None):
         regels.append(
             f"{label} (SOC {float(soc):g}%, doel {float(doel):g}%) laadt buiten een slim blok; "
             f"tot doel laden kost ca. {nodig:.1f} kWh, meer dan het huidige bruikbare "
-            f"accu-vermogen van {usable:.1f} kWh ({ACCU_CAP_KWH:g} kWh nominaal x {100 - ACCU_VERLIES_PCT:g}% x (SOC {accu_pct:g}% - {ACCU_MIN_ONTLADEN_PCT:g}%))"
+            f"accu-vermogen van {usable:.1f} kWh"
         )
 
     if not regels:

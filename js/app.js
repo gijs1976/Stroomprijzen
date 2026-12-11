@@ -1277,7 +1277,7 @@ function berekenAccuWaarschuwing() {
     if (nodig > usable) {
       const label = data.vehicle || naam;
       const kw = (x) => x.toFixed(1).replace(".", ",");
-      return `Waarschuwing: ${label} laadt nu buiten een slim blok in een uur van ${formatEur(huidig)}/kWh (grens ${formatEur(minimum * 1.10)}/kWh). Om tot ${Math.round(doel)}% te laden is ca. ${kw(nodig)} kWh nodig — meer dan het huidige bruikbare accu-vermogen van ${kw(usable)} kWh (${ACCU_CAP_KWH} kWh nominaal × ${100 - ACCU_VERLIES_PCT}% × (SOC ${Math.round(lastAccuSoc)}% − ${ACCU_MIN_ONTLADEN_PCT}%)).`;
+      return `Waarschuwing: ${label} laadt nu buiten een slim blok in een uur van ${formatEur(huidig)}/kWh (grens ${formatEur(minimum * 1.10)}/kWh). Om tot ${Math.round(doel)}% te laden is ca. ${kw(nodig)} kWh nodig — meer dan het huidige bruikbare accu-vermogen van ${kw(usable)} kWh.`;
     }
   }
   return null;
