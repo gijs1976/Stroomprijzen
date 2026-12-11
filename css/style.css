@@ -282,7 +282,7 @@ h1 {
   width: 4px;
   height: 26px;
   border-radius: 2px;
-  background: #4fc3f7; /* C10-kleur */
+  background: #0b3d91; /* donkerblauw, zelfde als Max-tegel en Max-blokjes */
   pointer-events: none;
 }
 
@@ -387,7 +387,7 @@ h1 {
 }
 
 .swatch.tesla {
-  background: #b39ddb;
+  background: #0b3d91;
 }
 
 .chart {
@@ -836,6 +836,16 @@ h1 {
   border-color: #4fc3f7;
 }
 
+/* Max-tegel: donkerblauw (zelfde kleur als de Max-slim-blokjes in de grafiek) */
+#tesla-status {
+  border-color: #0b3d91;
+}
+
+/* thuisaccu-tegel: paars van Max */
+#accu-status {
+  border-color: #b39ddb;
+}
+
 .leap-text {
   white-space: nowrap;
   overflow: hidden;
@@ -1155,7 +1165,7 @@ h1 {
 }
 
 .bar.blok-tesla .bar-fill {
-  box-shadow: inset 0 -8px 0 #b39ddb;
+  box-shadow: inset 0 -8px 0 #0b3d91; /* donkerblauw, zelfde als de Max-tegel */
 }
 
 .doel-pct {
