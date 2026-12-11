@@ -1328,32 +1328,39 @@ function werkAccuWaarschuwingBij() {
   }
 }
 
-// Prognpose-marker op de accu-balk: tot welk niveau zakt de accu als de C10 tot
-// doel-SOC laadt, rekening houdend met het vermogen dat de accu nu levert
-// (powerW x resterende laadtijd). Debug-waarde staat in de tegel (tijdelijk).
+// Prognpose-marker op de accu-balk: tot welk niveau zakt de accu als de ladende
+// auto (C10, of Tesla als die laadt) tot doel-SOC is. Eenvoudig: resterende
+// laadtijd x huidig ontlaadvermogen van de accu — het laadvermogen van de auto
+// zit daar al in. Debug-waarde staat in de tegel (tijdelijk).
 function werkAccuPrognoseBij() {
-  const leap = lastLeapData;
+  const pW = typeof lastAccuPowerW === "number" ? Math.max(0, lastAccuPowerW) : 0;
+  let uren = null;
+  for (const naam of ["leap", "tesla"]) {
+    const data = naam === "leap" ? lastLeapData : lastTeslaData;
+    if (!data || data.charging !== true) continue;
+    let u = null;
+    if (naam === "leap" && data.restLaadtijdMin !== null && data.restLaadtijdMin !== undefined) u = data.restLaadtijdMin / 60;
+    if (naam === "tesla" && data.restLaadtijdUur !== null && data.restLaadtijdUur !== undefined) u = data.restLaadtijdUur;
+    if (u === null) {
+      // schatting: nog nodig kWh / laadvermogen
+      const doel = data.chargeLimit ?? slimCentraal.laatsteLimiet?.[naam];
+      const cap = slimCentraal.capKwh?.[naam];
+      const power = slimCentraal.powerKw?.[naam];
+      if (data.soc !== null && data.soc !== undefined && doel !== null && doel !== undefined && cap && power) {
+        u = Math.max(0, ((doel - data.soc) / 100) * cap) / power;
+      }
+    }
+    if (u !== null) uren = Math.max(uren ?? 0, u); // bij twee auto's: langste laadtijd
+  }
   let projPct = null;
   let debugTekst = null;
-  if (leap && leap.charging === true
-    && lastAccuSoc !== null && lastAccuSoc !== undefined) {
-    const doel = leap.chargeLimit ?? slimCentraal.laatsteLimiet?.leap;
-    const cap = slimCentraal.capKwh?.leap;
-    if (leap.soc !== null && leap.soc !== undefined && doel !== null && doel !== undefined && cap) {
-      const nodigKwh = Math.max(0, ((doel - leap.soc) / 100) * cap);
-      const powerKwLeap = slimCentraal.powerKw?.leap;
-      let uren = null;
-      if (leap.restLaadtijdMin !== null && leap.restLaadtijdMin !== undefined) uren = leap.restLaadtijdMin / 60;
-      else if (powerKwLeap) uren = nodigKwh / powerKwLeap;
-      const pW = typeof lastAccuPowerW === "number" ? Math.max(0, lastAccuPowerW) : 0;
-      const eAnders = uren ? (pW / 1000) * uren : 0;
-      const eTot = nodigKwh + eAnders;
-      // kWh per 1% accu-SOC (zelfde formule als de waarschuwing: 48,2 x 90% x (SOC-5)/100)
-      const perPct = (ACCU_CAP_KWH * (100 - ACCU_VERLIES_PCT) / 100) / 100;
-      projPct = Math.max(ACCU_MIN_ONTLADEN_PCT, Math.min(100, lastAccuSoc - eTot / perPct));
-      const kw = (x) => x.toFixed(1).replace(".", ",");
-      debugTekst = `debug: −${kw(eTot)} kWh (C10 ${kw(nodigKwh)} + accu-verbruik ${kw(eAnders)}) → accu ${Math.round(projPct)}%`;
-    }
+  if (uren !== null && lastAccuSoc !== null && lastAccuSoc !== undefined && pW > 0) {
+    const eTot = (pW / 1000) * uren;
+    // kWh per 1% accu-SOC (zelfde formule als de waarschuwing: 48,2 x 90% x (SOC-5)/100)
+    const perPct = (ACCU_CAP_KWH * (100 - ACCU_VERLIES_PCT) / 100) / 100;
+    projPct = Math.max(ACCU_MIN_ONTLADEN_PCT, Math.min(100, lastAccuSoc - eTot / perPct));
+    const kw = (x) => x.toFixed(1).replace(".", ",");
+    debugTekst = `debug: −${kw(eTot)} kWh (${kw(pW / 1000)} kW × ${uren.toFixed(1).replace(".", ",")} u) → accu ${Math.round(projPct)}%`;
   }
   if (projPct !== null) {
     el.accuMarkerDoel.hidden = false;
