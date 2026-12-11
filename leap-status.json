@@ -4,8 +4,8 @@
   "rangeKm": 72,
   "charging": true,
   "plugged": true,
-  "powerKw": 3.075,
-  "restLaadtijdMin": 220,
+  "powerKw": 3.088,
+  "restLaadtijdMin": 225,
   "chargeLimit": 90,
   "socSetting": 90,
   "driving": false,
@@ -14,5 +14,5 @@
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "updatedAt": "2026-12-11T20:54:16+00:00"
+  "updatedAt": "2026-12-11T20:56:17+00:00"
 }
