@@ -319,19 +319,24 @@ h1 {
   font-weight: 700;
 }
 
+/* de grafiek-kaart (info-tekst + staven) is één kaart; staat ~een kwart van een
+   tegelhoogte lager dan de datum-nav erboven */
 .chart-wrap {
   position: relative;
+  margin-top: 24px;
   margin-bottom: 10px;
+  background: var(--surface);
+  border-radius: var(--radius);
 }
 
-/* in de flow boven de grafiek (niet meer over de staven heen): 52px margin
-   = y-as (44px) + gap (8px), zodat de tekst gecentreerd staat boven de staven */
+/* slim-laden info als header met zelfde achtergrond, direct op de kaart aangesloten */
 .grafiek-info {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 16px;
-  margin: 2px 0 6px 52px;
+  margin: 0;
+  padding: 8px 12px 0 52px; /* 52px = y-as (44px) + gap (8px): gecentreerd boven de staven */
   font-size: 13px;
   color: var(--text-dim);
   white-space: nowrap;
@@ -366,9 +371,7 @@ h1 {
 .chart {
   display: flex;
   gap: 8px;
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 16px 12px 8px;
+  padding: 8px 12px 8px;
 }
 
 .y-axis {
