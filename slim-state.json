@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 50,
-    "tesla": 28
+    "tesla": 29
   },
   "laatsteLimiet": {
     "leap": 90,
@@ -55,12 +55,13 @@
         1797109200000,
         1797112800000,
         1797116400000,
-        1797120000000
+        1797120000000,
+        1797123600000,
+        1797127200000
       ],
-      "melding": "6 uur nodig; op eindtijd 02:00 opgeladen tot 71%",
+      "melding": "±6 uur nodig; laden gaat door tot voorbij eindtijd 02:00",
       "nodig": 6
     }
   },
-  "updatedAt": "2026-12-12T21:39:37+00:00",
-  "settingsTs": 1797111569199
+  "updatedAt": "2026-12-12T21:40:00+00:00"
 }
