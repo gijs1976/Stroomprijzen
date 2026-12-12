@@ -1205,8 +1205,11 @@ function renderLeapStatus(data) {
   werkAccuWaarschuwingBij();
   werkAccuPrognoseBij();
   if (leapWacht) {
+    const volgendeWekLeap = leapOffline ? volgendBlokStart("leap") : null;
     zetSlimMelding(el.leapSlimMsg, leapOffline
-      ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
+      ? (volgendeWekLeap !== null
+          ? `Slaapstand — auto wordt gewekt om ${formatClock(volgendeWekLeap)} uur om te laden`
+          : "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is")
       : thuis === false
         ? "Auto is niet thuis — slim laden start thuis"
         : thuis === null
