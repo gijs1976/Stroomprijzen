@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 50,
-    "tesla": 24
+    "tesla": 25
   },
   "laatsteLimiet": {
     "leap": 90,
@@ -52,18 +52,16 @@
     },
     "tesla": {
       "uren": [
+        1797109200000,
+        1797112800000,
+        1797116400000,
         1797120000000,
         1797123600000,
-        1797127200000,
-        1797130800000,
-        1797134400000,
-        1797138000000,
-        1797141600000
+        1797127200000
       ],
-      "melding": "±7 uur nodig; laadt door voorbij de eindtijd 02:00",
-      "nodig": 7
+      "melding": "±6 uur nodig; laadt door voorbij de eindtijd 03:00",
+      "nodig": 6
     }
   },
-  "updatedAt": "2026-12-12T21:12:32+00:00",
-  "settingsTs": 1797109925023
+  "updatedAt": "2026-12-12T21:12:55+00:00"
 }
