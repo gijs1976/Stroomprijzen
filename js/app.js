@@ -88,6 +88,16 @@ let lastTeslaData = null;
 const LEAP_SOC_KEY = "stroomprijzen.leap-soc.v1";
 const TESLA_SOC_KEY = "stroomprijzen.tesla-soc.v1";
 
+// tri-state read voor laatst bekende thuis-status (null = nooit bekend)
+function leesThuisKey(key) {
+  try {
+    const v = localStorage.getItem(key);
+    if (v === "1") return true;
+    if (v === "0") return false;
+  } catch {}
+  return null;
+}
+
 const el = {
   prevDay: document.getElementById("prev-day"),
   nextDay: document.getElementById("next-day"),
@@ -1140,7 +1150,8 @@ function renderLeapStatus(data) {
       localStorage.setItem(LEAP_SOC_KEY, String(data.soc));
     } catch {}
   }
-  const thuis = data.thuis === true ? true : data.thuis === false ? false : leesThuis(LEAP_THUIS_KEY);
+  // bij null/onbekend: laatst bekende thuis-status als fallback
+  const thuis = data.thuis === true ? true : data.thuis === false ? false : leesThuisKey(LEAP_THUIS_KEY);
   schrijfThuis(LEAP_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Leapmotor"];
   el.leapToken.hidden = true;
@@ -1182,10 +1193,10 @@ function renderLeapStatus(data) {
   el.leapDot.classList.toggle("dot-red", leapOffline);
   el.leapDot.classList.toggle("dot-orange", !leapOffline && thuis !== true);
   const leapMinActief = !leapOffline && el.leapSlim.checked
-    && data.thuis === true && data.plugged === true
+    && thuis === true && data.plugged === true
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
   const leapWacht = el.leapSlim.checked
-    && (leapOffline || data.thuis !== true || data.plugged !== true);
+    && (leapOffline || thuis !== true || data.plugged !== true);
   el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && (data.charging !== true || leapMinActief) && !leapWacht);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   el.leapSlim.parentElement.classList.toggle("oranje", leapWacht && !leapOffline);
@@ -1196,14 +1207,14 @@ function renderLeapStatus(data) {
   if (leapWacht) {
     zetSlimMelding(el.leapSlimMsg, leapOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
-      : data.thuis === false
+      : thuis === false
         ? "Auto is niet thuis — slim laden start thuis"
-        : data.thuis === null || data.thuis === undefined
+        : thuis === null
           ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
           : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
   } else if (leapMinActief) {
     zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
-  } else if (data.charging === true && el.leapSlim.checked && data.thuis === true && data.plugged === true) {
+  } else if (data.charging === true && el.leapSlim.checked && thuis === true && data.plugged === true) {
     const inBlok = (laadBlokken.leap?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
     if (inBlok) {
       const klaar = slimKlaarOm("leap", data);
@@ -1216,7 +1227,7 @@ function renderLeapStatus(data) {
         ? `Slim laden is bezig — laden wordt nu gestopt, hervat rond ${formatClock(volgendeLeap)} uur`
         : "Slim laden is bezig — laden wordt nu gestopt; wachten op goedkope stroom", "slim-msg lichtgroen");
     }
-  } else if (el.leapSlim.checked && data.thuis === true && data.plugged === true) {
+  } else if (el.leapSlim.checked && thuis === true && data.plugged === true) {
     const voltooid = data.charging !== true
       && data.soc !== null && data.soc !== undefined
       && data.chargeLimit !== null && data.chargeLimit !== undefined
@@ -1251,7 +1262,7 @@ function renderLeapStatus(data) {
   el.leapCharge.classList.toggle("klaar", klaar);
   leapKlaar = klaar;
   const slimBeheert = !klaar && el.leapSlim.checked
-    && data.thuis === true && data.plugged === true;
+    && thuis === true && data.plugged === true;
   el.leapCharge.classList.toggle("locked", slimBeheert);
   const vakTitel = klaar
     ? "Laden klaar volgens de auto \u00b7 tik voor statusverversing"
@@ -1642,7 +1653,8 @@ function renderTeslaStatus(data) {
       localStorage.setItem(TESLA_SOC_KEY, String(data.soc));
     } catch {}
   }
-  const thuis = data.thuis === true ? true : data.thuis === false ? false : leesThuis(TESLA_THUIS_KEY);
+  // bij null/onbekend: laatst bekende thuis-status als fallback
+  const thuis = data.thuis === true ? true : data.thuis === false ? false : leesThuisKey(TESLA_THUIS_KEY);
   schrijfThuis(TESLA_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Tesla"];
   let teslaSocIndex = -1;
@@ -1704,10 +1716,10 @@ function renderTeslaStatus(data) {
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
   el.teslaDot.classList.toggle("dot-orange", !teslaOffline && thuis !== true);
   const teslaMinActief = !teslaOffline && el.teslaSlim.checked
-    && data.thuis === true && data.plugged === true
+    && thuis === true && data.plugged === true
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc;
   const teslaWacht = el.teslaSlim.checked
-    && (teslaOffline || data.thuis !== true || data.plugged !== true);
+    && (teslaOffline || thuis !== true || data.plugged !== true);
   el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && (data.charging !== true || teslaMinActief) && !teslaWacht);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
   el.teslaSlim.parentElement.classList.toggle("oranje", teslaWacht && !teslaOffline);
@@ -1717,14 +1729,14 @@ function renderTeslaStatus(data) {
   if (teslaWacht) {
     zetSlimMelding(el.teslaSlimMsg, teslaOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
-      : data.thuis === false
+      : thuis === false
         ? "Auto is niet thuis — slim laden start thuis"
-        : data.thuis === null || data.thuis === undefined
+        : thuis === null
           ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
-          : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
+          : "Auto is niet angeschlossen — slim laden start bij aansluiten", "slim-msg");
   } else if (teslaMinActief) {
     zetSlimMelding(el.teslaSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
-  } else if (data.charging === true && el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
+  } else if (data.charging === true && el.teslaSlim.checked && thuis === true && data.plugged === true) {
     const inBlok = (laadBlokken.tesla?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
     if (inBlok) {
       const klaar = slimKlaarOm("tesla", data);
@@ -1737,7 +1749,7 @@ function renderTeslaStatus(data) {
         ? `Slim laden is bezig — laden wordt nu gestopt, hervat rond ${formatClock(volgendeTesla)} uur`
         : "Slim laden is bezig — laden wordt nu gestopt; wachten op goedkope stroom", "slim-msg lichtgroen");
     }
-  } else if (el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
+  } else if (el.teslaSlim.checked && thuis === true && data.plugged === true) {
     const voltooid = data.charging !== true
       && data.soc !== null && data.soc !== undefined
       && data.chargeLimit !== null && data.chargeLimit !== undefined
@@ -1777,7 +1789,7 @@ function renderTeslaStatus(data) {
   el.teslaCharge.classList.toggle("klaar", klaar);
   teslaKlaar = klaar;
   const slimBeheert = !klaar && el.teslaSlim.checked
-    && data.thuis === true && data.plugged === true;
+    && thuis === true && data.plugged === true;
   el.teslaCharge.classList.toggle("locked", slimBeheert);
   const vakTitel = klaar
     ? "Laden klaar volgens de auto · tik voor statusverversing"
