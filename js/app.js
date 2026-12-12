@@ -341,7 +341,7 @@ function aaneengeslotenBlok(reeks, aantal, eindMs = null) {
 
 function blokVoorAuto(naam) {
   if (!slimCentraal.slim?.[naam]) {
-    return { uren: [], duur: 0, nodigUur: benodigdeUur(naam), conflict: false, eindTijd: slimCentraal.eindtijd?.[naam] || "", serverMelding: "" };
+    return { uren: [], duur: 0, nodigUur: benodigdeUur(naam), conflict: false, eindTijd: slimCentraal.eindtijd?.[naam] || "", serverMelding: "", vanServer: false };
   }
   const eindTijd = slimCentraal.eindtijd?.[naam] || "";
   const server = slimCentraal.laadblokken?.[naam];
@@ -358,6 +358,7 @@ function blokVoorAuto(naam) {
       conflict: Boolean(server.melding),
       eindTijd,
       serverMelding: server.melding || "",
+      vanServer: true,
     };
   }
   const nu = Date.now();
@@ -395,7 +396,7 @@ function blokVoorAuto(naam) {
   const uren = doorladen
     ? aaneengeslotenBlok(reeks, Math.min(duur, reeks.length), eindMs) // blok eindigt zo dicht mogelijk op de eindtijd
     : (duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : []);
-  return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "", verwachtSoc };
+  return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "", verwachtSoc, vanServer: false };
 }
 
 function renderDateNav() {
@@ -2583,7 +2584,9 @@ function slimKlaarOm(naam, data) {
 
 function volgendBlokStart(naam) {
   const info = laadBlokken[naam];
-  if (!info || !Array.isArray(info.uren) || info.uren.length === 0) return null;
+  // geen concreet startuur uit lokale schatting (kan afwijken van server) tonen
+  if (!info || info.vanServer !== true) return null;
+  if (!Array.isArray(info.uren) || info.uren.length === 0) return null;
   const nu = Date.now();
   let volgende = null;
   for (const start of info.uren) {
