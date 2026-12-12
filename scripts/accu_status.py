@@ -107,7 +107,10 @@ def haal_soc(opener, installatie):
         f"{BE_BASE}/customer/current-history/api/?{params}",
         headers={"Accept": "application/json"},
     ) as r:
-        data = json.loads(r.read().decode())
+        raw = r.read().decode()
+    data = json.loads(raw)
+    if os.environ.get("ACCU_DEBUG") == "1":
+        print(f"RAW current-history ({len(raw)} bytes): {raw[:4000]}")
     punten = [
         p
         for p in _vind_punten(data)

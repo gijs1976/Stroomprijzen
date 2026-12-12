@@ -27,6 +27,7 @@ jobs:
         env:
           BALANS_EMAIL: ${{ secrets.BALANS_EMAIL }}
           BALANS_PASSWORD: ${{ secrets.BALANS_PASSWORD }}
+          ACCU_DEBUG: "1"
         run: python scripts/accu_status.py
 
       - name: Publiceer status
