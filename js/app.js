@@ -1195,9 +1195,11 @@ function renderLeapStatus(data) {
   if (leapWacht) {
     zetSlimMelding(el.leapSlimMsg, leapOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
-      : data.thuis !== true
+      : data.thuis === false
         ? "Auto is niet thuis — slim laden start thuis"
-        : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
+        : data.thuis === null || data.thuis === undefined
+          ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
+          : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
   } else if (leapMinActief) {
     zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.leapSlim.checked && data.thuis === true && data.plugged === true) {
@@ -1714,9 +1716,11 @@ function renderTeslaStatus(data) {
   if (teslaWacht) {
     zetSlimMelding(el.teslaSlimMsg, teslaOffline
       ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
-      : data.thuis !== true
+      : data.thuis === false
         ? "Auto is niet thuis — slim laden start thuis"
-        : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
+        : data.thuis === null || data.thuis === undefined
+          ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
+          : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
   } else if (teslaMinActief) {
     zetSlimMelding(el.teslaSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.teslaSlim.checked && data.thuis === true && data.plugged === true) {
