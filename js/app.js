@@ -1211,7 +1211,7 @@ function renderLeapStatus(data) {
         ? "Auto is niet thuis — slim laden start thuis"
         : thuis === null
           ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
-          : "Auto is niet aangesloten — slim laden start bij aansluiten", "slim-msg");
+          : "Auto is niet aangesloten", "slim-msg");
   } else if (leapMinActief) {
     zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.leapSlim.checked && thuis === true && data.plugged === true) {

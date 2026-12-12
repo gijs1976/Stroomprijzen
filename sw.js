@@ -1,11 +1,11 @@
-const CACHE = "stroomprijzen-v92";
+const CACHE = "stroomprijzen-v93";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json?v=4",
   "./favicon.svg?v=2",
   "./css/style.css?v=246",
-  "./js/app.js?v=252",
+  "./js/app.js?v=253",
   "./js/prices.js?v=28",
 ];
 
