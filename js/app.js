@@ -1727,8 +1727,11 @@ function renderTeslaStatus(data) {
   werkSessieBij("tesla", data);
   werkAccuWaarschuwingBij();
   if (teslaWacht) {
+    const volgendeWekTesla = teslaOffline ? volgendBlokStart("tesla") : null;
     zetSlimMelding(el.teslaSlimMsg, teslaOffline
-      ? "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is"
+      ? (volgendeWekTesla !== null
+          ? `Slaapstand — auto wordt gewekt om ${formatClock(volgendeWekTesla)} uur om te laden`
+          : "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is")
       : thuis === false
         ? "Auto is niet thuis — slim laden start thuis"
         : thuis === null
