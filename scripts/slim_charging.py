@@ -212,7 +212,21 @@ def blok_voor_auto(naam, state, punten, nu, status):
 
     if conflict:
         if soc_leidend:
-            melding = f"±{nodig} uur nodig; vóór eindtijd {eindtijd} past maar {duur} uur"
+            # Y% = verwachte SOC op de eindtijd; reëel vermogen tijdens laden, anders ingestelde powerKw
+            power = None
+            if status and status.get("charging") and (status.get("powerKw") or 0) > 0:
+                power = status["powerKw"]
+            if not power:
+                power = (state.get("powerKw") or {}).get(naam) or 0
+            soc_now = (status or {}).get("soc")
+            if soc_now is None:
+                soc_now = (state.get("laatsteSoc") or {}).get(naam)
+            cap = (state.get("capKwh") or {}).get(naam) or 0
+            if nodig is not None and soc_now is not None and cap and power > 0:
+                y = max(0, min(100, round(soc_now + (duur * power / cap) * 100)))
+                melding = f"{nodig} uur nodig; op eindtijd {eindtijd} opgeladen tot {y}%"
+            else:
+                melding = f"±{nodig} uur nodig; vóór eindtijd {eindtijd} past maar {duur} uur"
         else:
             melding = f"±{nodig} uur nodig; laden gaat door tot voorbij eindtijd {eindtijd}"
     else:

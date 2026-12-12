@@ -374,6 +374,17 @@ function blokVoorAuto(naam) {
     conflict = true;
     if (socLeidend) duur = windowUur;
   }
+  // Y% = verwachte SOC op de eindtijd (reëel vermogen tijdens laden, anders ingestelde powerKw)
+  let verwachtSoc = null;
+  if (conflict && socLeidend && nodig !== null) {
+    const data = naam === "leap" ? lastLeapData : lastTeslaData;
+    const power = (data && data.charging && data.powerKw > 0) ? data.powerKw : (slimCentraal.powerKw?.[naam] || 0);
+    const socNow = (data && data.soc !== null && data.soc !== undefined) ? data.soc : (slimCentraal.laatsteSoc?.[naam] ?? null);
+    const cap = slimCentraal.capKwh?.[naam];
+    if (socNow !== null && cap && power > 0) {
+      verwachtSoc = Math.max(0, Math.min(100, Math.round(socNow + (duur * power / cap) * 100)));
+    }
+  }
   // zelfde regel als server-side: binnen het eindtijd-venster kiezen; alleen bij
   // prioriteit 'duur' en als het niet past, over de hele reeks (doorladen)
   let zoekreeks;
@@ -384,7 +395,7 @@ function blokVoorAuto(naam) {
   const uren = doorladen
     ? aaneengeslotenBlok(reeks, Math.min(duur, reeks.length), eindMs) // blok eindigt zo dicht mogelijk op de eindtijd
     : (duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : []);
-  return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "" };
+  return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "", verwachtSoc };
 }
 
 function renderDateNav() {
@@ -2812,7 +2823,9 @@ function updateBlokMelding() {
       // zelfde tekst als server-side (slim_charging.py)
       rij.textContent = gekozen === "duur"
         ? `±${info.nodigUur} uur nodig; laden gaat door tot voorbij eindtijd ${info.eindTijd}`
-        : `±${info.nodigUur} uur nodig; vóór eindtijd ${info.eindTijd} past maar ${info.duur} uur.`;
+        : (info.verwachtSoc !== null && info.verwachtSoc !== undefined)
+          ? `±${info.nodigUur} uur nodig; op eindtijd ${info.eindTijd} opgeladen tot ${info.verwachtSoc}%`
+          : `±${info.nodigUur} uur nodig; vóór eindtijd ${info.eindTijd} past maar ${info.duur} uur.`;
     } else {
       rij.textContent = `geen SOC bekend; vóór eindtijd ${info.eindTijd} past maar ${info.duur} uur.`;
     }
