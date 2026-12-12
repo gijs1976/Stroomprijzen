@@ -2809,11 +2809,12 @@ function updateBlokMelding() {
     if (info.serverMelding) {
       rij.textContent = info.serverMelding;
     } else if (info.nodigUur !== null) {
+      // zelfde tekst als server-side (slim_charging.py)
       rij.textContent = gekozen === "duur"
-        ? `±${info.nodigUur} uur nodig voor het doel-SOC; laadt door voorbij de eindtijd ${info.eindTijd}.`
-        : `LET OP: ±${info.nodigUur} uur nodig; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
+        ? `±${info.nodigUur} uur nodig; laden gaat door tot voorbij eindtijd ${info.eindTijd}`
+        : `±${info.nodigUur} uur nodig; vóór eindtijd ${info.eindTijd} past maar ${info.duur} uur.`;
     } else {
-      rij.textContent = `geen SOC bekend; vóór ${info.eindTijd} past maar ${info.duur} uur.`;
+      rij.textContent = `geen SOC bekend; vóór eindtijd ${info.eindTijd} past maar ${info.duur} uur.`;
     }
     for (const [keuze, tekst] of [["soc", "Eindtijd voorgang"], ["duur", "Laadtijd voorgang"]]) {
       const knop = document.createElement("button");

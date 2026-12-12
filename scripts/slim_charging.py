@@ -212,9 +212,9 @@ def blok_voor_auto(naam, state, punten, nu, status):
 
     if conflict:
         if soc_leidend:
-            melding = f"±{nodig} uur nodig; vóór {eindtijd} past maar {duur} uur"
+            melding = f"±{nodig} uur nodig; vóór eindtijd {eindtijd} past maar {duur} uur"
         else:
-            melding = f"±{nodig} uur nodig; laadt door voorbij de eindtijd {eindtijd}"
+            melding = f"±{nodig} uur nodig; laden gaat door tot voorbij eindtijd {eindtijd}"
     else:
         melding = ""
 
