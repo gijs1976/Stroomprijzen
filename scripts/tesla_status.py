@@ -179,6 +179,19 @@ def main():
                     f"granular_access={loc_response.get('granular_access')}"
                 )
 
+    # geen locatie deze run (bv. slaapstand): val terug op laatst bekende thuis/locatie
+    if status_json.get("thuis") is None:
+        try:
+            with open(STATUS_FILE, encoding="utf-8") as handle:
+                vorige = json.load(handle)
+            if vorige.get("thuis") is not None:
+                status_json["thuis"] = vorige["thuis"]
+                status_json["lat"] = vorige.get("lat", status_json.get("lat"))
+                status_json["lon"] = vorige.get("lon", status_json.get("lon"))
+                print(f"Thuis overgenomen uit vorige status: {status_json['thuis']}")
+        except (OSError, ValueError):
+            pass
+
     with open(STATUS_FILE, "w") as handle:
         json.dump(status_json, handle, indent=2)
     print(f"Status weggeschreven naar {STATUS_FILE}: soc={status_json['soc']} charging={status_json['charging']}")

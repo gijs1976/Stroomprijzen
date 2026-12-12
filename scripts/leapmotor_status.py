@@ -153,6 +153,18 @@ def verzamel_status(client, vehicle=None):
 
 
 def schrijf_status(payload, bestand=STATUS_FILE):
+    # geen locatie deze run: val terug op laatst bekende thuis/locatie
+    if payload.get("thuis") is None:
+        try:
+            with open(bestand, encoding="utf-8") as handle:
+                vorige = json.load(handle)
+            if vorige.get("thuis") is not None:
+                payload["thuis"] = vorige["thuis"]
+                payload["lat"] = vorige.get("lat", payload.get("lat"))
+                payload["lon"] = vorige.get("lon", payload.get("lon"))
+                print(f"Thuis overgenomen uit vorige status: {payload['thuis']}")
+        except (OSError, ValueError):
+            pass
     with open(bestand, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2)
     print(f"Status opgeslagen: SOC {payload['soc']}%")
