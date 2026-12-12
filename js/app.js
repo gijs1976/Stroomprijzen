@@ -2837,6 +2837,9 @@ function updateBlokMelding() {
       knop.addEventListener("click", () => {
         slimCentraal.prioriteit[naam] = keuze;
         schrijfSlimCentraal();
+        // server-blokken ongeldig maken zodat de grafiek meteen lokaal
+        // met de nieuwe voorrang rekent (zelfde als bij doel/tijd-wijziging)
+        blokFlipTijd[naam] = Date.now();
         render();
       });
       rij.appendChild(knop);
