@@ -2596,9 +2596,8 @@ function slimKlaarOm(naam, data) {
 
 function volgendBlokStart(naam) {
   const info = laadBlokken[naam];
-  // geen concreet startuur uit lokale schatting (kan afwijken van server) tonen
-  if (!info || info.vanServer !== true) return null;
-  if (!Array.isArray(info.uren) || info.uren.length === 0) return null;
+  // startuur uit de blokjes die NU in de grafiek staan (server of lokale schatting)
+  if (!info || !Array.isArray(info.uren) || info.uren.length === 0) return null;
   const nu = Date.now();
   let volgende = null;
   for (const start of info.uren) {
