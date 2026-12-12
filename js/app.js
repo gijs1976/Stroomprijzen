@@ -310,43 +310,31 @@ function goedkopeUren(reeks, aantal) {
     .sort((a, b) => a - b);
 }
 
-// goedkoopste AANEENGESLOTEN blok van `aantal` opeenvolgende uren; start binnen
-// binnenStarts (eindtijd-venster) als opgegeven — laadtijd-voorgang
-function aaneengeslotenBlok(reeks, aantal, binnenStarts = null) {
+// AANEENGESLOTEN blok van `aantal` uur waarvan het EINDE zo dicht mogelijk bij
+// eindMs (gewenste eindtijd) ligt; bij gelijke afwijking: goedkoopst
+function aaneengeslotenBlok(reeks, aantal, eindMs = null) {
   if (aantal <= 0 || reeks.length === 0) return [];
-  if (aantal >= reeks.length) return goedkopeUren(reeks, reeks.length);
   const gesorteerd = reeks.slice().sort((a, b) => a.start - b.start);
   const startSet = new Set(gesorteerd.map((p) => p.start));
-  let kandidaten = gesorteerd;
-  if (binnenStarts && binnenStarts.size > 0) {
-    const inWindow = gesorteerd.filter((p) => binnenStarts.has(p.start));
-    if (inWindow.length > 0) kandidaten = inWindow;
-  }
+  const prijs = new Map(gesorteerd.map((p) => [p.start, p.price]));
+  const n = Math.min(aantal, reeks.length);
   let beste = null;
-  let besteKosten = null;
-  for (const p of kandidaten) {
+  let besteSleutel = null;
+  for (const p of gesorteerd) {
     const blok = [];
     let s = p.start;
-    for (let k = 0; k < aantal; k++) {
+    for (let k = 0; k < n; k++) {
       if (startSet.has(s)) blok.push(s);
       s += HOUR_MS;
     }
-    if (blok.length < Math.min(aantal, reeks.length)) continue;
-    const kosten = blok.reduce((sum, st) => sum + (reeks.find((q) => q.start === st)?.price ?? 0), 0);
-    if (besteKosten === null || kosten < besteKosten) {
-      besteKosten = kosten;
+    if (blok.length < n) continue;
+    const kosten = blok.reduce((sum, st) => sum + (prijs.get(st) ?? 0), 0);
+    const einde = blok[blok.length - 1] + HOUR_MS;
+    const afwijking = eindMs !== null ? Math.abs(einde - eindMs) : 0;
+    if (besteSleutel === null || afwijking < besteSleutel[0] || (afwijking === besteSleutel[0] && kosten < besteSleutel[1])) {
+      besteSleutel = [afwijking, kosten];
       beste = blok;
     }
-  }
-  if (!beste && kandidaten.length > 0) {
-    const p = kandidaten.reduce((a, b) => (a.price <= b.price ? a : b));
-    const blok = [];
-    let s = p.start;
-    for (let k = 0; k < Math.min(aantal, reeks.length); k++) {
-      if (startSet.has(s)) blok.push(s);
-      s += HOUR_MS;
-    }
-    beste = blok;
   }
   return beste ? beste.sort((a, b) => a - b) : [];
 }
@@ -394,7 +382,7 @@ function blokVoorAuto(naam) {
   else zoekreeks = reeks;
   const doorladen = eindMs && !socLeidend && windowUur < duur;
   const uren = doorladen
-    ? aaneengeslotenBlok(reeks, Math.min(duur, reeks.length), new Set(binnen.map((p) => p.start))) // start in venster, blok aaneen
+    ? aaneengeslotenBlok(reeks, Math.min(duur, reeks.length), eindMs) // blok eindigt zo dicht mogelijk op de eindtijd
     : (duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : []);
   return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "" };
 }

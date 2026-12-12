@@ -158,48 +158,38 @@ def goedkope_uren(reeks, aantal):
     return sorted(p["start"] for p in gekozen)
 
 
-def aaneengesloten_blok(reeks, duur, binnen_starts=None):
-    """Goedkoopste AANEENGESLOTEN blok van `duur` opeenvolgende uren.
-    Laadtijd-voorgang: het blok START binnen het eindtijd-venster (binnen_starts),
-    de overige uren plakken erachter — ook als die na de eindtijd liggen of duurder zijn."""
+def aaneengesloten_blok(reeks, duur, eind=None):
+    """AANEENGESLOTEN blok van `duur` opeenvolgende uren waarvan het EINDE zo dicht
+    mogelijk bij `eind` (gewenste eindtijd) ligt; bij gelijke afwijking: goedkoopst.
+    Laadtijd-voorgang: het blok mag doorlopen voorbij de eindtijd, maar eindigt
+    het liefst precies op de eindtijd."""
     if duur <= 0 or not reeks:
         return []
-    if duur >= len(reeks):
-        return [p["start"] for p in sorted(reeks, key=lambda p: p["price"])]
     gesorteerd = sorted(reeks, key=lambda p: p["start"])
     prijs = {p["start"]: p["price"] for p in reeks}
     start_set = {p["start"] for p in gesorteerd}
     hour = timedelta(hours=1)
-    kandidaten = gesorteerd
-    if binnen_starts:
-        in_window = [p for p in gesorteerd if p["start"] in binnen_starts]
-        if in_window:
-            kandidaten = in_window
+    n = min(duur, len(reeks))
     beste = None
-    beste_kosten = None
-    for p in kandidaten:
+    beste_sleutel = None
+    for p in gesorteerd:
         blok = []
         s = p["start"]
-        for k in range(duur):
+        for k in range(n):
             if s in start_set:
                 blok.append(s)
             s = s + hour
-        if len(blok) < min(duur, len(reeks)):
+        if len(blok) < n:
             continue
         kosten = sum(prijs[x] for x in blok)
-        if beste_kosten is None or kosten < beste_kosten:
-            beste_kosten = kosten
+        if eind is not None:
+            einde = blok[-1] + hour
+            sleutel = (abs((einde - eind).total_seconds()), kosten)
+        else:
+            sleutel = (0, kosten)
+        if beste_sleutel is None or sleutel < beste_sleutel:
+            beste_sleutel = sleutel
             beste = blok
-    if beste is None and kandidaten:
-        # geen volledig blok past: start op goedkoopste uur in het venster, pak wat er is
-        p = min(kandidaten, key=lambda q: q["price"])
-        s = p["start"]
-        blok = []
-        for k in range(min(duur, len(reeks))):
-            if s in start_set:
-                blok.append(s)
-            s = s + hour
-        beste = blok
     return sorted(beste) if beste else []
 
 
@@ -237,8 +227,8 @@ def blok_voor_auto(naam, state, punten, nu, status):
     else:
         zoek = reeks
     if eind is not None and not soc_leidend and window_uren < duur:
-        # laadtijd-voorgang: blok start BINNEN het eindtijd-venster en blijft aaneengesloten
-        uren = aaneengesloten_blok(reeks, min(duur, len(reeks)), binnen_starts={p["start"] for p in binnen})
+        # laadtijd-voorgang: aaneengesloten blok dat zo dicht mogelijk OP de eindtijd eindigt
+        uren = aaneengesloten_blok(reeks, min(duur, len(reeks)), eind=eind)
     else:
         uren = goedkope_uren(zoek, min(duur, len(zoek))) if duur > 0 and zoek else []
     return uren, melding, nodig
