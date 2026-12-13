@@ -61,13 +61,10 @@
       "nodig": 5
     },
     "tesla": {
-      "uren": [
-        1797213600000
-      ],
+      "uren": [],
       "melding": "",
-      "nodig": 1
+      "nodig": null
     }
   },
-  "updatedAt": "2026-12-13T15:34:48+00:00",
-  "settingsTs": 1797176081628
+  "updatedAt": "2026-12-13T15:35:05+00:00"
 }
