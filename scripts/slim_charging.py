@@ -33,6 +33,7 @@ DEFAULTS = {
     "laatsteSoc": {"leap": None, "tesla": None},
     "laatsteLimiet": {"leap": None, "tesla": None},
     "laatsteSlimStop": {"leap": None, "tesla": None},
+    "laatsteSlimStopSoc": {"leap": None, "tesla": None},
     "limietHerstel": {"leap": None, "tesla": None},
     "appLaden": {"leap": False, "tesla": False},
     "teLangzaam": {"leap": "", "tesla": ""},
@@ -371,7 +372,7 @@ def ververs_status(naam):
 def main():
     state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
     opgeslagen = load_json(STATE_FILE) or {}
-    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "limietHerstel", "appLaden", "teLangzaam", "laadblokken"):
+    for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "laatsteSlimStopSoc", "limietHerstel", "appLaden", "teLangzaam", "laadblokken"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
     if isinstance(opgeslagen.get("minSoc"), (int, float)) and not isinstance(opgeslagen.get("minSoc"), bool):
@@ -434,6 +435,10 @@ def main():
             if klaar or status.get("plugged") is not True:
                 if state.setdefault("appLaden", {}).get(naam):
                     state["appLaden"][naam] = False
+                    # slim-laden cyclus eindigde (doel bereikt / losgekoppeld): eind-SOC + tijd bewaren
+                    state.setdefault("laatsteSlimStop", {})[naam] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                    if status.get("soc") is not None:
+                        state.setdefault("laatsteSlimStopSoc", {})[naam] = status["soc"]
         waarschuwing = te_langzaam_melding(naam, status, state, nu)
         state.setdefault("teLangzaam", {})[naam] = waarschuwing
         if waarschuwing:
@@ -446,6 +451,8 @@ def main():
                 acties_gedaan = True
                 if actie == "charging-stop":
                     state.setdefault("laatsteSlimStop", {})[naam] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                    if status.get("soc") is not None:
+                        state.setdefault("laatsteSlimStopSoc", {})[naam] = status["soc"]
                     if state.setdefault("appLaden", {}).get(naam):
                         state["appLaden"][naam] = False
                 elif actie == "charging-start":

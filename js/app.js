@@ -71,6 +71,7 @@ const slimCentraal = {
   laatsteSoc: { leap: null, tesla: null },
   laatsteLimiet: { leap: null, tesla: null },
   laatsteSlimStop: { leap: null, tesla: null },
+  laatsteSlimStopSoc: { leap: null, tesla: null },
   appLaden: { leap: false, tesla: false },
   teLangzaam: { leap: "", tesla: "" },
   minSoc: 20,
@@ -934,6 +935,9 @@ async function controleerSlimStop(naam, tag, opnieuw) {
     if (data && data.laatsteSlimStop && typeof data.laatsteSlimStop === "object") {
       slimCentraal.laatsteSlimStop = { ...slimCentraal.laatsteSlimStop, ...data.laatsteSlimStop };
     }
+    if (data && data.laatsteSlimStopSoc && typeof data.laatsteSlimStopSoc === "object") {
+      slimCentraal.laatsteSlimStopSoc = { ...slimCentraal.laatsteSlimStopSoc, ...data.laatsteSlimStopSoc };
+    }
   } catch {}
   opnieuw();
 }
@@ -1205,8 +1209,9 @@ function renderLeapStatus(data) {
   werkAccuWaarschuwingBij();
   werkAccuPrognoseBij();
   if (leapWacht) {
+    const stopTekstLeap = slimStopTekst("leap");
     const volgendeWekLeap = leapOffline ? volgendBlokStart("leap") : null;
-    zetSlimMelding(el.leapSlimMsg, leapOffline
+    zetSlimMelding(el.leapSlimMsg, stopTekstLeap || (leapOffline
       ? (volgendeWekLeap !== null
           ? `Slaapstand — auto wordt gewekt om ${formatClock(volgendeWekLeap)} uur om te laden`
           : "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is")
@@ -1214,7 +1219,7 @@ function renderLeapStatus(data) {
         ? "Auto is niet thuis — slim laden start thuis"
         : thuis === null
           ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
-          : "Auto is niet aangesloten", "slim-msg");
+          : "Auto is niet aangesloten"), "slim-msg");
   } else if (leapMinActief) {
     zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.leapSlim.checked && thuis === true && data.plugged === true) {
@@ -1730,8 +1735,9 @@ function renderTeslaStatus(data) {
   werkSessieBij("tesla", data);
   werkAccuWaarschuwingBij();
   if (teslaWacht) {
+    const stopTekstTesla = slimStopTekst("tesla");
     const volgendeWekTesla = teslaOffline ? volgendBlokStart("tesla") : null;
-    zetSlimMelding(el.teslaSlimMsg, teslaOffline
+    zetSlimMelding(el.teslaSlimMsg, stopTekstTesla || (teslaOffline
       ? (volgendeWekTesla !== null
           ? `Slaapstand — auto wordt gewekt om ${formatClock(volgendeWekTesla)} uur om te laden`
           : "Offline of slaapstand — slim laden start zodra de auto thuis en aangesloten is")
@@ -1739,7 +1745,7 @@ function renderTeslaStatus(data) {
         ? "Auto is niet thuis — slim laden start thuis"
         : thuis === null
           ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
-          : "Auto is niet aangesloten", "slim-msg");
+          : "Auto is niet aangesloten"), "slim-msg");
   } else if (teslaMinActief) {
     zetSlimMelding(el.teslaSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.teslaSlim.checked && thuis === true && data.plugged === true) {
@@ -2598,6 +2604,16 @@ function slimKlaarOm(naam, data) {
   const restKwh = ((limiet - soc) / 100) * (slimCentraal.capKwh?.[naam] ?? 0);
   if (!(restKwh > 0) || !(vermogen > 0)) return null;
   return formatClock(Date.now() + (restKwh / vermogen) * 3600000);
+}
+
+// tekstje voor na een beeindigde slim-laden cyclus (laatste 24 uur)
+function slimStopTekst(naam) {
+  const stop = slimCentraal.laatsteSlimStop?.[naam];
+  const soc = slimCentraal.laatsteSlimStopSoc?.[naam];
+  if (!stop || soc === null || soc === undefined) return null;
+  const ms = Date.parse(stop);
+  if (!Number.isFinite(ms) || Date.now() - ms > 24 * 3600 * 1000) return null;
+  return `Slim laden eindigde om ${formatClock(ms)} uur — SOC ${Math.round(soc)}%`;
 }
 
 function volgendBlokStart(naam) {
