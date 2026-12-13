@@ -5,7 +5,7 @@
   },
   "eindtijd": {
     "leap": "07:00",
-    "tesla": "10:00"
+    "tesla": "07:00"
   },
   "prioriteit": {
     "leap": "soc",
@@ -62,5 +62,6 @@
       "nodig": 1
     }
   },
-  "updatedAt": "2026-12-13T20:32:30+00:00"
+  "updatedAt": "2026-12-13T20:33:03+00:00",
+  "settingsTs": 1797193969701
 }
