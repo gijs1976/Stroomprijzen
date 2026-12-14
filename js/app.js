@@ -3064,13 +3064,22 @@ function minLadenBijOpen(naam) {
   }
 }
 
-// Bij starten/refresh: alleen de JSON-bestanden lezen, geen workflow starten.
+// Bij starten/refresh: JSON lezen én de status-workflows starten (auto's,
+// thuisaccu, SolarEdge) zodat de data vers is.
+function verversAlleStatussen() {
+  if (!readLeapPat()) return;
+  forceLeapPoll();
+  forceTeslaPoll();
+  forceAccuPoll();
+  forceSolaredgePoll();
+}
 load();
 loadAccuStatus();
 loadSolaredgeStatus();
-// Terwijl de app open is: elke 2 minuten de JSONs checken op updates (de cron
-// publiceert elke 15 min; tussendoor is dit de enige manier om het te zien).
+// Terwijl de app open is: elke 2 minuten alle statussen verversen (workflow-run
+// starten; de watch-lus leest daarna de JSON) én de JSONs direct lezen.
 setInterval(() => {
+  verversAlleStatussen();
   loadLeapStatus();
   loadTeslaStatus();
   loadAccuStatus();
@@ -3080,7 +3089,8 @@ setInterval(() => {
 // stale-icoontjes worden gezet in de render-functies (elke 2-minuten read hierboven);
 // de accuwaarschuwing/prognose landen in loadAccuStatus() en de auto-renders.
 syncSlimCentraal()
-  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus()]));
+  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus()]))
+  .then(verversAlleStatussen);
 
 let installPrompt = null;
 
