@@ -1292,7 +1292,7 @@ function renderLeapStatus(data) {
   if (state.days.size > 0) render();
 }
 
-async function forceLeapPoll(dispatch = true) {
+async function forceLeapPoll(dispatch = true, blink = true) {
   if (leapPolling && !leapWatchTimer) {
     // watch-lus was vastgelopen (fout in render); herstellen zodat de klik werkt
     leapPolling = false;
@@ -1306,7 +1306,7 @@ async function forceLeapPoll(dispatch = true) {
     return;
   }
   leapPolling = true;
-  el.leapDot.classList.add("polling");
+  if (blink) el.leapDot.classList.add("polling");
   const before = lastLeapUpdatedAt;
   try {
     if (dispatch) {
@@ -1338,7 +1338,7 @@ async function forceLeapPoll(dispatch = true) {
     leapPolling = false;
     return;
   }
-  watchLeapStatus(before);
+  watchLeapStatus(before, undefined, blink);
 }
 
 function renderUpdated() {
@@ -1513,10 +1513,10 @@ async function loadAccuStatus() {
   }
 }
 
-function watchAccuStatus(before) {
+function watchAccuStatus(before, blink = true) {
   if (accuWatchTimer) clearInterval(accuWatchTimer);
   accuPolling = true;
-  el.accuDot.classList.add("polling");
+  if (blink) el.accuDot.classList.add("polling");
   const deadline = Date.now() + 240000;
   accuWatchTimer = setInterval(async () => {
     try {
@@ -1539,7 +1539,7 @@ function watchAccuStatus(before) {
   }, 10000);
 }
 
-async function forceAccuPoll() {
+async function forceAccuPoll(blink = true) {
   if (accuPolling && !accuWatchTimer) {
     accuPolling = false;
     el.accuDot.classList.remove("polling");
@@ -1560,7 +1560,7 @@ async function forceAccuPoll() {
   } catch {
     return;
   }
-  watchAccuStatus(before);
+  watchAccuStatus(before, blink);
 }
 
 el.accuDot.addEventListener("click", forceAccuPoll);
@@ -1616,10 +1616,10 @@ async function loadSolaredgeStatus() {
   }
 }
 
-function watchSolaredgeStatus(before) {
+function watchSolaredgeStatus(before, blink = true) {
   if (solaredgeWatchTimer) clearInterval(solaredgeWatchTimer);
   solaredgePolling = true;
-  el.solaredgeDot.classList.add("polling");
+  if (blink) el.solaredgeDot.classList.add("polling");
   const deadline = Date.now() + 240000;
   solaredgeWatchTimer = setInterval(async () => {
     try {
@@ -1642,7 +1642,7 @@ function watchSolaredgeStatus(before) {
   }, 10000);
 }
 
-async function forceSolaredgePoll() {
+async function forceSolaredgePoll(blink = true) {
   if (solaredgePolling && !solaredgeWatchTimer) {
     solaredgePolling = false;
     el.solaredgeDot.classList.remove("polling");
@@ -1663,7 +1663,7 @@ async function forceSolaredgePoll() {
   } catch {
     return;
   }
-  watchSolaredgeStatus(before);
+  watchSolaredgeStatus(before, blink);
 }
 
 el.solaredgeDot.addEventListener("click", forceSolaredgePoll);
@@ -1941,10 +1941,10 @@ async function loadTeslaStatus() {
 let teslaWatchTimer = null;
 let teslaWatchStop = null;
 
-function watchTeslaStatus(before, verwachting) {
+function watchTeslaStatus(before, verwachting, blink = true) {
   if (teslaWatchTimer) clearInterval(teslaWatchTimer);
   teslaPolling = true;
-  el.teslaDot.classList.add("polling");
+  if (blink) el.teslaDot.classList.add("polling");
   const startMetPendel = !!doelVerwacht.tesla;
   const deadline = Date.now() + (verwachting ? 240000 : 180000);
   const optimistischTot = Date.now() + 180000;
@@ -1998,7 +1998,7 @@ function watchTeslaStatus(before, verwachting) {
   }, 10000); // gelijk aan de C10-lus; lezen is gratis, alleen de dispatch-cadentie verschilt
 }
 
-async function forceTeslaPoll(dispatch = true) {
+async function forceTeslaPoll(dispatch = true, blink = true) {
   if (teslaPolling && !teslaWatchTimer) {
     // watch-lus was vastgelopen (fout in render); herstellen zodat de klik werkt
     teslaPolling = false;
@@ -2011,7 +2011,7 @@ async function forceTeslaPoll(dispatch = true) {
     return;
   }
   teslaPolling = true;
-  el.teslaDot.classList.add("polling");
+  if (blink) el.teslaDot.classList.add("polling");
   const before = lastTeslaUpdatedAt;
   try {
     if (dispatch) {
@@ -2029,7 +2029,7 @@ async function forceTeslaPoll(dispatch = true) {
     el.teslaDot.classList.remove("polling");
     return;
   }
-  watchTeslaStatus(before);
+  watchTeslaStatus(before, undefined, blink);
 }
 
 async function teslaCommand(actie) {
@@ -2074,10 +2074,10 @@ async function teslaCommand(actie) {
 
 let leapWatchTimer = null;
 
-function watchLeapStatus(before, verwachting) {
+function watchLeapStatus(before, verwachting, blink = true) {
   if (leapWatchTimer) clearInterval(leapWatchTimer);
   leapPolling = true;
-  el.leapDot.classList.add("polling");
+  if (blink) el.leapDot.classList.add("polling");
   const startMetPendel = !!doelVerwacht.leap;
   const deadline = Date.now() + (verwachting === "stopped" ? 60000 : 240000);
   const optimistischTot = Date.now() + 180000;
@@ -3068,11 +3068,12 @@ function minLadenBijOpen(naam) {
 // thuisaccu, SolarEdge) zodat de data vers is.
 // SolarEdge zit expres NIET in deze automatische verversing (alleen handmatig
 // via het bolletje) om SolarEdge API-credits te sparen.
+// Routine-refreshes (start + 2-min lus) knipperen niet: blink=false.
 function verversAlleStatussen() {
   if (!readLeapPat()) return;
-  forceLeapPoll();
-  forceTeslaPoll();
-  forceAccuPoll();
+  forceLeapPoll(true, false);
+  forceTeslaPoll(true, false);
+  forceAccuPoll(false);
 }
 load();
 loadAccuStatus();
