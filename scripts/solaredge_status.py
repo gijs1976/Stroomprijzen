@@ -70,11 +70,13 @@ def parse_overview(data):
         return None
 
     power = _eerste(("currentPower", "power"), ("currentPower",), ("power",), ("siteCurrentPower",))
+    # V2 overview (live shape): {"siteId": ..., "production": {"total": <Wh>, "unit": "WH", ...},
+    # "consumption": {...}} - default venster is vandaag. V1-achtige velden als fallback.
     vandaag = _eerste(
-        ("lastDayData", "energy"), ("lastDayData", "production"),
+        ("production", "total"), ("lastDayData", "energy"), ("lastDayData", "production"),
         ("todayEnergy",), ("today", "energy"), ("production", "today"),
     )
-    lifetime = _eerste(("lifeTimeData", "energy"), ("lifetimeEnergy",), ("production", "total"), ("lifetime", "energy"))
+    lifetime = _eerste(("lifeTimeData", "energy"), ("lifetimeEnergy",), ("lifetime", "energy"))
     return {
         "powerW": _num(power),
         "energyTodayWh": _num(vandaag),
@@ -88,15 +90,21 @@ def haal_overview(token, site_id):
 
 
 def haal_power(token, site_id):
-    """V2 overview bevat lang niet altijd currentPower; /power is de fallback."""
+    """V2 overview bevat geen currentPower; GET /sites/{id}/power geeft een
+    reeks met latest_value (unit W) - dat is het huidige vermogen."""
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     status, data = json_request(f"{API_BASE}/sites/{site_id}/power", headers=headers)
     if status != 200 or not isinstance(data, dict):
+        print(f"/power ophalen: status {status}; raw: {json.dumps(data)[:300]}")
         return None
-    for pad in (("power", "power"), ("power",), ("siteCurrentPower",), ("power", "value")):
+    for pad in (
+        ("power", "latest_value"), ("power", "latestValue"), ("latest_value",), ("latestValue",),
+        ("power", "value"), ("power", "power"), ("power",), ("siteCurrentPower",),
+    ):
         waarde = _get(data, *pad)
         if waarde is not None:
             return _num(waarde)
+    print(f"/power: geen waarde gevonden; keys: {sorted(data.keys())}; raw: {json.dumps(data)[:300]}")
     return None
 
 
