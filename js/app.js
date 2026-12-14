@@ -12,9 +12,8 @@ import {
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
-// Tik op een statusbolletje: als het JSON jonger is dan dit, geen workflow-run
-// starten maar meteen uit het (door de cron elke 15 min ververst) JSON lezen.
-const STATUS_VERVERS_MS = 5 * 60 * 1000;
+// Stale-drempel van de bolletjes: synchroon met de slim-laden cron (elke 15 min)
+const STATUS_STALE_MS = 15 * 60 * 1000;
 const CHART_HEIGHT = 180; // moet gelijk zijn aan .bars/.y-axis hoogte in css (nu ~kwart lager)
 const VISIBLE_HOURS = 24;
 const EBT_KEY = "stroomprijzen.energiebelasting.v3";
@@ -41,8 +40,6 @@ const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
 const MIN_SOC_KEY = "stroomprijzen.min-soc.v1";
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
-const SLIM_LADEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-charging.yml/dispatches";
-const SLIM_KICK_KEY = "stroomprijzen.slim-kick.v1";
 const REPO_CONTENTS_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/contents";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
@@ -1190,7 +1187,7 @@ function renderLeapStatus(data) {
     parts.push(time);
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
-  el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, 10 * 60 * 1000));
+  el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, STATUS_STALE_MS));
   tegelTekst(el.leapText, parts,
     leapSocIndex !== -1 && data.soc < slimCentraal.minSoc ? leapSocIndex : -1);
   werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapPower, el.leapSoc, data,
@@ -1294,11 +1291,6 @@ async function forceLeapPoll(dispatch = true) {
     el.leapDot.classList.remove("polling");
   }
   if (leapPolling) return;
-  if (dispatch && !statusTeOud(lastLeapUpdatedAt, STATUS_VERVERS_MS)) {
-    // status nog vers: geen run nodig, meteen uit JSON tonen
-    await loadLeapStatus();
-    return;
-  }
   const token = readLeapPat();
   if (!token) {
     el.leapToken.hidden = false;
@@ -1502,7 +1494,7 @@ async function loadAccuStatus() {
       el.accuPower.hidden = true;
     }
     const teOud = data.updatedAt
-      ? Date.now() - new Date(data.updatedAt).getTime() >= 10 * 60 * 1000
+      ? Date.now() - new Date(data.updatedAt).getTime() >= STATUS_STALE_MS
       : true;
     el.accuDot.classList.toggle("stale", teOud);
     el.accuStatus.hidden = false;
@@ -1545,11 +1537,6 @@ async function forceAccuPoll() {
     el.accuDot.classList.remove("polling");
   }
   if (accuPolling) return;
-  if (!statusTeOud(lastAccuUpdatedAt, STATUS_VERVERS_MS)) {
-    // status nog vers: geen run nodig, meteen uit JSON tonen
-    await loadAccuStatus();
-    return;
-  }
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -1727,7 +1714,7 @@ function renderTeslaStatus(data) {
     parts.push(time);
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;
-  el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, 10 * 60 * 1000));
+  el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, STATUS_STALE_MS));
   tegelTekst(el.teslaText, parts,
     teslaSocIndex !== -1 && data.soc < slimCentraal.minSoc ? teslaSocIndex : -1);
   werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaPower, el.teslaSoc, data,
@@ -1907,11 +1894,6 @@ async function forceTeslaPoll(dispatch = true) {
     el.teslaDot.classList.remove("polling");
   }
   if (teslaPolling) return;
-  if (dispatch && !statusTeOud(lastTeslaUpdatedAt, STATUS_VERVERS_MS)) {
-    // status nog vers: geen run nodig, meteen uit JSON tonen
-    await loadTeslaStatus();
-    return;
-  }
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -2949,68 +2931,6 @@ function statusTeOud(updatedAt, maxAge) {
   return Date.now() - new Date(updatedAt).getTime() >= maxAge;
 }
 
-// Slim-laden workflow starten (acties van de app naar de auto's pushen).
-// Standaard max 1x per 10 min (SLIM_KICK_KEY), force=true bij drukken op een
-// bolletje. Alleen als slim laden ergens aan staat.
-let slimKickBezig = false;
-async function kickSlimLaden(force = false) {
-  if (slimKickBezig) return;
-  if (!(slimCentraal.slim.leap || slimCentraal.slim.tesla)) return;
-  if (!force) {
-    try {
-      const vorige = Number(localStorage.getItem(SLIM_KICK_KEY)) || 0;
-      if (Date.now() - vorige < 10 * 60 * 1000) return;
-    } catch {
-      return;
-    }
-  }
-  slimKickBezig = true;
-  try {
-    localStorage.setItem(SLIM_KICK_KEY, String(Date.now()));
-  } catch {}
-  try {
-    const response = await dispatchWorkflow(SLIM_LADEN_URL);
-    if (response && !response.ok) {
-      console.warn(`Slim laden starten mislukt: ${response.status}`);
-      return;
-    }
-    // Vervolg met de gewone watch-lussen: lezen elke 10 s en stoppen zodra
-    // de slim-run nieuwe status heeft gezet. Alleen voor auto's met de slim-
-    // toggle aan: de slim-run ververst de ander niet, dus die leeslus zou
-    // alleen maar knipperen tot de 4-minutedeadline.
-    if (slimCentraal.slim.leap) watchLeapStatus(lastLeapUpdatedAt);
-    if (slimCentraal.slim.tesla) watchTeslaStatus(lastTeslaUpdatedAt);
-  } catch {}
-  finally {
-    slimKickBezig = false;
-  }
-}
-
-// Bij opstarten: als de laatste status-update óf de laatste slim-laden start
-// meer dan 10 min oud is, doe dan wat drukken op de bolletjes ook doet.
-function autoActieBijOpen() {
-  if (!readLeapPat()) return;
-  const tienMin = 10 * 60 * 1000;
-  const leapOud = statusTeOud(lastLeapUpdatedAt, tienMin);
-  const teslaOud = statusTeOud(lastTeslaUpdatedAt, tienMin);
-  const accuOud = statusTeOud(lastAccuUpdatedAt, tienMin);
-  let slimOud = true;
-  try {
-    slimOud = Date.now() - (Number(localStorage.getItem(SLIM_KICK_KEY)) || 0) >= tienMin;
-  } catch {}
-  if (!leapOud && !teslaOud && !slimOud && !accuOud) return;
-  // Per auto alleen verversen als díe eigen status oud is. Beide auto's mogen
-  // tegelijk gepolld worden: leapmotor-status en stroomprijzen zitten in aparte
-  // concurrency-groepen, dus ze annuleren elkaar niet. Wel 3s spreiden om
-  // API-pieken te vermijden.
-  if (teslaOud) forceTeslaPoll();
-  if (leapOud) setTimeout(forceLeapPoll, 3000);
-  if (!leapOud && !teslaOud && slimOud) {
-    kickSlimLaden();
-  }
-  if (accuOud) setTimeout(forceAccuPoll, 1000);
-}
-
 const minLadenGedaan = { leap: false, tesla: false };
 
 function minLadenBijOpen(naam) {
@@ -3033,23 +2953,27 @@ function minLadenBijOpen(naam) {
   }
 }
 
-// Beide statusbestanden eerst lezen, daarna pas beslissen: de beslissing
-// hangt af van de leeftijd van béidé statussen.
+// Bij starten/refresh: alleen de JSON-bestanden lezen, geen workflow starten.
 load();
 loadAccuStatus();
-setInterval(loadAccuStatus, 5 * 60 * 1000);
-// stale-icoon elk minuut herbeoordelen (status kan ouder dan 10 min worden terwijl de app open is)
+// Terwijl de app open is: elke 2 minuten de JSONs checken op updates (de cron
+// publiceert elke 15 min; tussendoor is dit de enige manier om het te zien).
 setInterval(() => {
-  const tienMin = 10 * 60 * 1000;
-  el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, tienMin));
-  el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, tienMin));
-  el.accuDot.classList.toggle("stale", statusTeOud(lastAccuUpdatedAt, tienMin));
+  loadLeapStatus();
+  loadTeslaStatus();
+  loadAccuStatus();
+  syncSlimCentraal();
+}, 2 * 60 * 1000);
+// stale-icoon elke minuut herbeoordelen (status kan ouder dan 15 min worden terwijl de app open is)
+setInterval(() => {
+  el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, STATUS_STALE_MS));
+  el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, STATUS_STALE_MS));
+  el.accuDot.classList.toggle("stale", statusTeOud(lastAccuUpdatedAt, STATUS_STALE_MS));
   werkAccuWaarschuwingBij();
   werkAccuPrognoseBij();
 }, 60 * 1000);
 syncSlimCentraal()
-  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]))
-  .then(autoActieBijOpen);
+  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]));
 
 let installPrompt = null;
 
