@@ -3077,15 +3077,8 @@ setInterval(() => {
   loadSolaredgeStatus();
   syncSlimCentraal();
 }, 2 * 60 * 1000);
-// stale-icoon elke minuut herbeoordelen (status kan ouder dan 15 min worden terwijl de app open is)
-setInterval(() => {
-  el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, STATUS_STALE_MS));
-  el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, STATUS_STALE_MS));
-  el.accuDot.classList.toggle("stale", statusTeOud(lastAccuUpdatedAt, STATUS_STALE_MS));
-  el.solaredgeDot.classList.toggle("stale", statusTeOud(lastSolaredgeUpdatedAt, STATUS_STALE_MS));
-  werkAccuWaarschuwingBij();
-  werkAccuPrognoseBij();
-}, 60 * 1000);
+// stale-icoontjes worden gezet in de render-functies (elke 2-minuten read hierboven);
+// de accuwaarschuwing/prognose landen in loadAccuStatus() en de auto-renders.
 syncSlimCentraal()
   .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus()]));
 
