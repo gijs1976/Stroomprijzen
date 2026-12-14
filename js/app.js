@@ -3080,12 +3080,13 @@ loadAccuStatus();
 loadSolaredgeStatus();
 // Terwijl de app open is: elke 2 minuten alle statussen verversen (workflow-run
 // starten; de watch-lus leest daarna de JSON) én de JSONs direct lezen.
+// SolarEdge expres niet in deze lus: die tegel ververst alleen bij starten
+// (init hieronder) of na een handmatige tik op het bolletje.
 setInterval(() => {
   verversAlleStatussen();
   loadLeapStatus();
   loadTeslaStatus();
   loadAccuStatus();
-  loadSolaredgeStatus();
   syncSlimCentraal();
 }, 2 * 60 * 1000);
 // stale-icoontjes worden gezet in de render-functies (elke 2-minuten read hierboven);
