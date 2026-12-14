@@ -1,8 +1,8 @@
 name: SolarEdge status
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  # Alleen handmatig (workflow_dispatch, bv. via het SolarEdge-bolletje in de
+  # app): expres géén cron om SolarEdge API-credits (free tier) te sparen.
   workflow_dispatch:
 
 concurrency:

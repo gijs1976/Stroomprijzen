@@ -177,10 +177,11 @@ Setup:
    geroteerde refresh-tokens worden automatisch teruggezet in het secret,
    net als bij Tesla. Een refresh-token verloopt na 14 dagen ongebruik).
 
-De workflow "SolarEdge status" (`solaredge-status.yml`) draait elke 15 minuten (en handmatig via het
-bolletje in de app) en publiceert `solaredge-status.json`; de app leest dat
-bestand als tegel. Bij 401 ververst `scripts/solaredge_status.py` het access
-token 1x en probeert opnieuw.
+De workflow "SolarEdge status" (`solaredge-status.yml`) start je **alleen handmatig**
+(workflow_dispatch, bv. via het SolarEdge-bolletje in de app) — expres geen cron,
+om de free-tier API-credits (2.000/maand) te sparen. De workflow publiceert
+`solaredge-status.json`; de app leest dat bestand als tegel. Bij 401 ververst
+`scripts/solaredge_status.py` het access token 1x en probeert opnieuw.
 
 ## Bron
 

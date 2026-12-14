@@ -3066,12 +3066,13 @@ function minLadenBijOpen(naam) {
 
 // Bij starten/refresh: JSON lezen én de status-workflows starten (auto's,
 // thuisaccu, SolarEdge) zodat de data vers is.
+// SolarEdge zit expres NIET in deze automatische verversing (alleen handmatig
+// via het bolletje) om SolarEdge API-credits te sparen.
 function verversAlleStatussen() {
   if (!readLeapPat()) return;
   forceLeapPoll();
   forceTeslaPoll();
   forceAccuPoll();
-  forceSolaredgePoll();
 }
 load();
 loadAccuStatus();
