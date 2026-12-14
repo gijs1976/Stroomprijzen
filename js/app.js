@@ -23,6 +23,7 @@ const OPSLAG_AAN_KEY = "stroomprijzen.opslag-aan.v1";
 const LEAP_PAT_KEY = "stroomprijzen.github-pat.v1";
 const LEAP_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor.yml/dispatches";
 const ACCU_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/accu-status.yml/dispatches";
+const SOLAREDGE_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/solaredge-status.yml/dispatches";
 const TESLA_STATUS_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-status.yml/dispatches";
 const TESLA_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-command.yml/dispatches";
 const LEAP_SLIM_KEY = "stroomprijzen.leap-slim.v1";
@@ -159,6 +160,9 @@ const el = {
   accuPower: document.getElementById("accu-power"),
   accuWaarschuwing: document.getElementById("accu-waarschuwing"),
   accuMarkerDoel: document.getElementById("accu-marker-doel"),
+  solaredgeStatus: document.getElementById("solaredge-status"),
+  solaredgeDot: document.getElementById("solaredge-dot"),
+  solaredgeText: document.getElementById("solaredge-text"),
   chart: document.getElementById("chart"),
   nowLabel: document.getElementById("now-label"),
   empty: document.getElementById("empty"),
@@ -799,6 +803,10 @@ let lastAccuSoc = null;
 let lastAccuPowerW = null;
 let accuPolling = false;
 let accuWatchTimer = null;
+let lastSolaredgeData = null;
+let lastSolaredgeUpdatedAt = null;
+let solaredgePolling = false;
+let solaredgeWatchTimer = null;
 let leapPolling = false;
 let leapWatchStop = null;
 let lastTeslaUpdatedAt = null;
@@ -1560,6 +1568,109 @@ el.accuDot.addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     forceAccuPoll();
+  }
+});
+
+// --- SolarEdge omvormer (API V2, Site Access OAuth2) ---
+function formatKwh(wh) {
+  if (wh === null || wh === undefined || !Number.isFinite(wh)) return null;
+  const kwh = wh / 1000;
+  if (kwh >= 1000) return `${(kwh / 1000).toFixed(2).replace(".", ",")} MWh`;
+  return `${kwh.toFixed(1).replace(".", ",")} kWh`;
+}
+
+function renderSolaredgeStatus(data) {
+  lastSolaredgeData = data;
+  const parts = ["SolarEdge"];
+  if (typeof data.powerW === "number") {
+    parts.push(`${(Math.round(data.powerW * 10) / 10).toFixed(1).replace(".", ",")} kW`);
+  }
+  const vandaag = formatKwh(data.energyTodayWh);
+  if (vandaag) parts.push(`${vandaag} vandaag`);
+  const lifetime = formatKwh(data.lifetimeWh);
+  if (lifetime) parts.push(lifetime);
+  if (data.updatedAt) {
+    parts.push(new Intl.DateTimeFormat("nl-NL", {
+      timeZone: TZ,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(data.updatedAt)));
+  }
+  lastSolaredgeUpdatedAt = data.updatedAt ?? null;
+  el.solaredgeDot.classList.toggle("stale", statusTeOud(lastSolaredgeUpdatedAt, STATUS_STALE_MS));
+  el.solaredgeText.textContent = parts.join(" \u00b7 ");
+  el.solaredgeStatus.hidden = false;
+}
+
+async function loadSolaredgeStatus() {
+  try {
+    const data = await haalStatusBestand("solaredge-status.json");
+    if (!data) {
+      el.solaredgeStatus.hidden = true;
+      return;
+    }
+    renderSolaredgeStatus(data);
+  } catch {
+    el.solaredgeStatus.hidden = true;
+  }
+}
+
+function watchSolaredgeStatus(before) {
+  if (solaredgeWatchTimer) clearInterval(solaredgeWatchTimer);
+  solaredgePolling = true;
+  el.solaredgeDot.classList.add("polling");
+  const deadline = Date.now() + 240000;
+  solaredgeWatchTimer = setInterval(async () => {
+    try {
+      const data = await haalStatusBestand("solaredge-status.json");
+      if (data && data.updatedAt && data.updatedAt !== before) {
+        clearInterval(solaredgeWatchTimer);
+        solaredgeWatchTimer = null;
+        solaredgePolling = false;
+        el.solaredgeDot.classList.remove("polling");
+        loadSolaredgeStatus();
+        return;
+      }
+    } catch {}
+    if (Date.now() > deadline) {
+      clearInterval(solaredgeWatchTimer);
+      solaredgeWatchTimer = null;
+      solaredgePolling = false;
+      el.solaredgeDot.classList.remove("polling");
+    }
+  }, 10000);
+}
+
+async function forceSolaredgePoll() {
+  if (solaredgePolling && !solaredgeWatchTimer) {
+    solaredgePolling = false;
+    el.solaredgeDot.classList.remove("polling");
+  }
+  if (solaredgePolling) return;
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  const before = lastSolaredgeUpdatedAt;
+  try {
+    const response = await dispatchWorkflow(SOLAREDGE_DISPATCH_URL);
+    if (response && !response.ok) {
+      console.warn(`SolarEdge-status starten mislukt: ${response.status}`);
+      return;
+    }
+  } catch {
+    return;
+  }
+  watchSolaredgeStatus(before);
+}
+
+el.solaredgeDot.addEventListener("click", forceSolaredgePoll);
+el.solaredgeDot.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    forceSolaredgePoll();
   }
 });
 
@@ -2956,12 +3067,14 @@ function minLadenBijOpen(naam) {
 // Bij starten/refresh: alleen de JSON-bestanden lezen, geen workflow starten.
 load();
 loadAccuStatus();
+loadSolaredgeStatus();
 // Terwijl de app open is: elke 2 minuten de JSONs checken op updates (de cron
 // publiceert elke 15 min; tussendoor is dit de enige manier om het te zien).
 setInterval(() => {
   loadLeapStatus();
   loadTeslaStatus();
   loadAccuStatus();
+  loadSolaredgeStatus();
   syncSlimCentraal();
 }, 2 * 60 * 1000);
 // stale-icoon elke minuut herbeoordelen (status kan ouder dan 15 min worden terwijl de app open is)
@@ -2969,11 +3082,12 @@ setInterval(() => {
   el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, STATUS_STALE_MS));
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, STATUS_STALE_MS));
   el.accuDot.classList.toggle("stale", statusTeOud(lastAccuUpdatedAt, STATUS_STALE_MS));
+  el.solaredgeDot.classList.toggle("stale", statusTeOud(lastSolaredgeUpdatedAt, STATUS_STALE_MS));
   werkAccuWaarschuwingBij();
   werkAccuPrognoseBij();
 }, 60 * 1000);
 syncSlimCentraal()
-  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus()]));
+  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus()]));
 
 let installPrompt = null;
 

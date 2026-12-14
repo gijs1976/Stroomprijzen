@@ -152,9 +152,37 @@ Node-testrunner:
 node --test
 ```
 
+## SolarEdge-koppeling
+
+De tegel "SolarEdge" toont huidig vermogen, energie van vandaag en lifetime
+van de omvormer via de **Monitoring API V2** (V1 is sinds 2026-11-03
+gepensioneerd). Authenticatie: **Site Access (OAuth2)**.
+
+Setup:
+
+1. Maak een developer-account op [developer.solaredge.com](https://developer.solaredge.com/)
+   (Free tier: 2.000 credits/maand, 10 calls/min) en registreer een
+   Site Access-app met redirect URI `http://localhost:8080/oauth/callback`
+   en scopes `SITE_DATA DEVICE_DATA`. Noteer Client ID en Client Secret.
+2. Eenmalige consent: lokaal `scripts/solaredge_oauth.py` draaien met
+   `SOLAREDGE_CLIENT_ID` en `SOLAREDGE_CLIENT_SECRET` in de omgeving; de
+   geprinte authorize-URL openen, inloggen en de callback-URL plakken.
+   Het geprinte refresh-token zet je in stap 3 als secret.
+3. Secrets in `Settings > Secrets and variables > Actions`:
+   `SOLAREDGE_CLIENT_ID`, `SOLAREDGE_CLIENT_SECRET`, `SOLAREDGE_REFRESH_TOKEN`,
+   `SOLAREDGE_SITE_ID` en `SOLAREDGE_GH_PAT` (classic PAT met repo-scope;
+   geroteerde refresh-tokens worden automatisch teruggezet in het secret,
+   net als bij Tesla. Een refresh-token verloopt na 14 dagen ongebruik).
+
+De workflow "SolarEdge status" draait elke 15 minuten (en handmatig via het
+bolletje in de app) en publiceert `solaredge-status.json`; de app leest dat
+bestand als tegel. Bij 401 ververst `scripts/solaredge_status.py` het access
+token 1x en probeert opnieuw.
+
 ## Bron
 
-Prijzen komen van de EnergyZero API. Met `inclBtw=true` geeft de API de
+Prijzen komen van de EnergyZero API. SolarEdge-data komt van de Monitoring
+API V2 (zie "SolarEdge-koppeling" hierboven). Met `inclBtw=true` geeft de API de
 marktprijs × 1,21 terug: alleen btw, **zonder** energiebelasting (geverifieerd
 door de ratio per uur te controleren). De app telt daarom zelf de
 energiebelasting (standaard €0,13413/kWh incl. btw, aanpasbaar) en eventuele
