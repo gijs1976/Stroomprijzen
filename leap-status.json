@@ -8,11 +8,11 @@
   "restLaadtijdMin": null,
   "chargeLimit": 90,
   "socSetting": 90,
-  "driving": true,
-  "parked": false,
+  "driving": false,
+  "parked": true,
   "speedKmh": 0.0,
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "updatedAt": "2026-12-14T20:57:48+00:00"
+  "updatedAt": "2026-12-14T20:58:10+00:00"
 }
