@@ -12,6 +12,9 @@ import {
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
+// Tik op een statusbolletje: als het JSON jonger is dan dit, geen workflow-run
+// starten maar meteen uit het (door de cron elke 15 min ververst) JSON lezen.
+const STATUS_VERVERS_MS = 5 * 60 * 1000;
 const CHART_HEIGHT = 180; // moet gelijk zijn aan .bars/.y-axis hoogte in css (nu ~kwart lager)
 const VISIBLE_HOURS = 24;
 const EBT_KEY = "stroomprijzen.energiebelasting.v3";
@@ -1291,6 +1294,11 @@ async function forceLeapPoll(dispatch = true) {
     el.leapDot.classList.remove("polling");
   }
   if (leapPolling) return;
+  if (dispatch && !statusTeOud(lastLeapUpdatedAt, STATUS_VERVERS_MS)) {
+    // status nog vers: geen run nodig, meteen uit JSON tonen
+    await loadLeapStatus();
+    return;
+  }
   const token = readLeapPat();
   if (!token) {
     el.leapToken.hidden = false;
@@ -1537,6 +1545,11 @@ async function forceAccuPoll() {
     el.accuDot.classList.remove("polling");
   }
   if (accuPolling) return;
+  if (!statusTeOud(lastAccuUpdatedAt, STATUS_VERVERS_MS)) {
+    // status nog vers: geen run nodig, meteen uit JSON tonen
+    await loadAccuStatus();
+    return;
+  }
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -1894,6 +1907,11 @@ async function forceTeslaPoll(dispatch = true) {
     el.teslaDot.classList.remove("polling");
   }
   if (teslaPolling) return;
+  if (dispatch && !statusTeOud(lastTeslaUpdatedAt, STATUS_VERVERS_MS)) {
+    // status nog vers: geen run nodig, meteen uit JSON tonen
+    await loadTeslaStatus();
+    return;
+  }
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
