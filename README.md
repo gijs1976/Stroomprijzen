@@ -47,13 +47,15 @@ Tesla Fleet API. Eenmalige setup:
    geroteerde refresh-tokens automatisch teruggezet worden in het secret). Voor de Leapmotor-commando's is daarnaast `LEAPMOTOR_PIN` nodig
    (het voertuig-PIN uit de Leapmotor-app; required voor remote-commando's).
 
-De status-workflows ("Tesla status", "Leapmotor status") draaien alleen op
-handmatige trigger (workflow_dispatch): vanuit de app (bolletje, of automatisch
-bij openen als de status ouder dan 10 minuten is) of handmatig in Actions.
-Tijdens actief slim laden ververst de workflow "Slim laden" (elke 15 minuten)
-de status van de actieve auto's automatisch mee. "Tesla commando" verstuurt
-`charging-start`,
-`charging-stop` of `set-charging-limit` via de REST Fleet API (de Model S is
+De status-workflows "Tesla status" (`tesla-status.yml`) en "Leapmotor status"
+(`leapmotor-status.yml`) draaien alleen op handmatige trigger
+(workflow_dispatch): vanuit de app (bolletje) of handmatig in Actions. Bij
+openen van de app worden alleen de JSON-statusbestanden gelezen (geen run).
+Tijdens actief slim laden publiceert de workflow "Slim laden"
+(`slim-charging.yml`, elke 15 minuten) de status van de actieve auto's
+automatisch mee. "Tesla commando" (`tesla-command.yml`) en "Leapmotor commando"
+(`leapmotor-command.yml`) versturen `charging-start`,
+`charging-stop` of `set-charging-limit`; bij Tesla via de REST Fleet API (de Model S is
 een legacy-voertuig en ondersteunt het ondertekende commandoprotocol niet).
 Zet bij het developer-app op developer.tesla.com de allowed origin
 `https://gijs1976.github.io` en de redirect URI
@@ -62,7 +64,7 @@ Zet bij het developer-app op developer.tesla.com de allowed origin
 ## Slim laden
 
 Elke auto-tegel heeft een **slim laden**-toggle. Uit (standaard): de auto laadt
-meteen bij het aansluiten. Aan: de workflow "Slim laden" (elke 15 minuten, en direct bij het
+meteen bij het aansluiten. Aan: de workflow "Slim laden" (`slim-charging.yml`, elke 15 minuten, en direct bij het
 aanzetten van de toggle) zorgt dat er alleen in de **goedkoopste uren** geladen wordt tot het
 ingestelde doel-SOC. De kleuren: toggle donkergrijs = uit, lichtgrijs = aan
 maar laadt nog niet, groen = aan en aan het laden; het laadvakje wordt alleen
@@ -95,7 +97,7 @@ teruggeschreven (`powerGemeten`) als kalibratie.
 
 ## E-mailwaarschuwing
 
-De workflow "Mail waarschuwing" (elke 15 minuten) stuurt een e-mail als **alle**
+De workflow "Mail waarschuwing" (`mail-waarschuwing.yml`, elke 15 minuten) stuurt een e-mail als **alle**
 onderstaande条件 gelden:
 
 - een auto (C10 of Max) is aan het laden **buiten een slimme laadsessie** om;
@@ -107,7 +109,8 @@ onderstaande条件 gelden:
   daarvoor niet ouder dan 60 minuten zijn.
 
 Dezelfde condities tonen live een rode waarschuwing in de app, onder de
-thuisaccu-tegel.
+thuisaccu-tegel (status via de workflow "Accu status", `accu-status.yml`,
+elke 15 minuten naar `accu-status.json`).
 
 De mail wordt edge-triggered verstuurd: één keer per episode, pas opnieuw nadat de
 situatie eerst is opgeheven (state in `mail-state.json`). De afzender en
@@ -174,7 +177,7 @@ Setup:
    geroteerde refresh-tokens worden automatisch teruggezet in het secret,
    net als bij Tesla. Een refresh-token verloopt na 14 dagen ongebruik).
 
-De workflow "SolarEdge status" draait elke 15 minuten (en handmatig via het
+De workflow "SolarEdge status" (`solaredge-status.yml`) draait elke 15 minuten (en handmatig via het
 bolletje in de app) en publiceert `solaredge-status.json`; de app leest dat
 bestand als tegel. Bij 401 ververst `scripts/solaredge_status.py` het access
 token 1x en probeert opnieuw.
