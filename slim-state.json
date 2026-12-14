@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 42,
-    "tesla": 17
+    "tesla": 22
   },
   "laatsteLimiet": {
     "leap": 90,
@@ -29,11 +29,11 @@
   },
   "laatsteSlimStop": {
     "leap": "2026-12-10T14:01:06+00:00",
-    "tesla": "2026-12-12T22:17:55+00:00"
+    "tesla": "2026-12-14T18:43:39+00:00"
   },
   "laatsteSlimStopSoc": {
     "leap": null,
-    "tesla": null
+    "tesla": 22
   },
   "limietHerstel": {
     "leap": 90,
@@ -62,12 +62,11 @@
         1797296400000,
         1797300000000,
         1797303600000,
-        1797307200000,
-        1797310800000
+        1797307200000
       ],
       "melding": "",
-      "nodig": 8
+      "nodig": 7
     }
   },
-  "updatedAt": "2026-12-14T18:11:58+00:00"
+  "updatedAt": "2026-12-14T18:43:40+00:00"
 }
