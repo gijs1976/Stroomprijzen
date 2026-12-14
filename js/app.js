@@ -1019,8 +1019,10 @@ function zetMeter(meter, fill, pct, doelPct = null) {
     if (doelPct !== null && doelPct !== undefined) {
       doelMarker.hidden = false;
       doelMarker.style.left = `${Math.min(96, Math.max(4, Number(doelPct)))}%`;
+      doelMarker.textContent = `${Math.round(Number(doelPct))}`;
     } else {
       doelMarker.hidden = true;
+      doelMarker.textContent = "";
     }
   }
 }

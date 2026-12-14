@@ -290,13 +290,30 @@ h1 {
   display: none;
 }
 
-/* laaddoel-streepje in de auto-balken: eigen autokleur (zelfde stijl als in de thuisaccu-balk) */
+/* laaddoel in de auto-balken: bolletje iets groter dan de balk (18px), met het
+   doel-SOC erin (tekst via JS). Eigen autokleur. */
+#leap-meter .accu-marker-doel,
+#tesla-meter .accu-marker-doel {
+  width: 22px;
+  height: 22px;
+  border-left: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+}
+
 #leap-meter .accu-marker-doel {
-  border-left-color: #4fc3f7; /* C10 lichtblauw */
+  background: #4fc3f7; /* C10 lichtblauw */
+  color: #06263a;
 }
 
 #tesla-meter .accu-marker-doel {
-  border-left-color: #0b3d91; /* Max donkerblauw */
+  background: #0b3d91; /* Max donkerblauw */
 }
 
 /* huidige status: klein driehoekje met de punt naar boven, precies tegen de balk aan */
