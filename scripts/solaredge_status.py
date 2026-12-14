@@ -43,29 +43,38 @@ def _get(pad, *sleutels):
     return pad
 
 
-def parse_overview(data):
-    """Best-effort parse van de V2 overview; V2-wijzigt veldnamen, dus probeer
-    de bekende varianten (V1-achtig en V2)."""
-    root = data.get("overview") if isinstance(data, dict) and "overview" in data else data
-    power = _get(root, "currentPower", "power")
-    if power is None:
-        power = _get(root, "currentPower")
-    if power is None:
-        power = _get(root, "power")
-    vandaag = _get(root, "lastDayData", "energy")
-    if vandaag is None:
-        vandaag = _get(root, "lastDayData", "production")
-    if vandaag is None:
-        vandaag = _get(root, "todayEnergy")
-    lifetime = _get(root, "lifeTimeData", "energy")
-    if lifetime is None:
-        lifetime = _get(root, "lifetimeEnergy")
+def _num(waarde):
+    # V2 verpakt waarden soms als {"value": ..., "unit": "WH"}; dat parsen we ook.
+    if isinstance(waarde, dict):
+        waarde = waarde.get("value")
+    if isinstance(waarde, (int, float)) and not isinstance(waarde, bool):
+        return float(waarde)
+    return None
 
-    def _num(waarde):
-        if isinstance(waarde, (int, float)) and not isinstance(waarde, bool):
-            return float(waarde)
+
+def parse_overview(data):
+    """Best-effort parse van de V2 overview. V2 kan de velden op root-niveau
+    óf onder "overview" zetten; probeer beide."""
+    roots = []
+    if isinstance(data, dict):
+        roots.append(data)
+        if isinstance(data.get("overview"), dict):
+            roots.append(data["overview"])
+
+    def _eerste(*paden):
+        for root in roots:
+            for pad in paden:
+                waarde = _get(root, *pad)
+                if waarde is not None:
+                    return waarde
         return None
 
+    power = _eerste(("currentPower", "power"), ("currentPower",), ("power",), ("siteCurrentPower",))
+    vandaag = _eerste(
+        ("lastDayData", "energy"), ("lastDayData", "production"),
+        ("todayEnergy",), ("today", "energy"), ("production", "today"),
+    )
+    lifetime = _eerste(("lifeTimeData", "energy"), ("lifetimeEnergy",), ("production", "total"), ("lifetime", "energy"))
     return {
         "powerW": _num(power),
         "energyTodayWh": _num(vandaag),
@@ -76,6 +85,19 @@ def parse_overview(data):
 def haal_overview(token, site_id):
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     return json_request(f"{API_BASE}/sites/{site_id}/overview", headers=headers)
+
+
+def haal_power(token, site_id):
+    """V2 overview bevat lang niet altijd currentPower; /power is de fallback."""
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    status, data = json_request(f"{API_BASE}/sites/{site_id}/power", headers=headers)
+    if status != 200 or not isinstance(data, dict):
+        return None
+    for pad in (("power", "power"), ("power",), ("siteCurrentPower",), ("power", "value")):
+        waarde = _get(data, *pad)
+        if waarde is not None:
+            return _num(waarde)
+    return None
 
 
 def main():
@@ -102,8 +124,15 @@ def main():
     if status != 200:
         print(f"Overview ophalen mislukt: status {status}: {json.dumps(data)[:300]}")
         return 1
+    if isinstance(data, dict):
+        print(f"Overview response keys: {sorted(data.keys())}; raw (eerste 600 tekens): {json.dumps(data)[:600]}")
 
     waarden = parse_overview(data if isinstance(data, dict) else {})
+    if waarden["powerW"] is None:
+        pw = haal_power(token, site_id)
+        if pw is not None:
+            waarden["powerW"] = pw
+            print(f"Huidig vermogen via /power fallback: {pw} W")
     payload = {
         "bron": "solaredge",
         "site": site_id,
