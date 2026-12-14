@@ -81,6 +81,11 @@ jobs:
             exit 0
           fi
           cp slim-state.json /tmp/
+          # Statusbestanden meekopiëren naar /tmp: na reset --hard hieronder
+          # worden ze anders stilzwijgend teruggezet naar de origin-versie en
+          # publiceert de slim-run de ververste autostatus nooit.
+          cp leap-status.json /tmp/ 2>/dev/null || true
+          cp tesla-status.json /tmp/ 2>/dev/null || true
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
