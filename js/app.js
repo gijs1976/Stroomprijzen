@@ -807,6 +807,17 @@ let lastSolaredgeData = null;
 let lastSolaredgeUpdatedAt = null;
 let solaredgePolling = false;
 let solaredgeWatchTimer = null;
+// per bron: door welke actie de lopende statusupdate gestart is
+const pollReden = { leap: null, tesla: null, accu: null, solaredge: null };
+function toonBezigMelding(naam) {
+  const reden = pollReden[naam] || "onbekende actie";
+  let elm = null;
+  if (naam === "leap") elm = el.leapText;
+  else if (naam === "tesla") elm = el.teslaText;
+  else if (naam === "accu") elm = el.accuStatus.querySelector(".card-label");
+  else if (naam === "solaredge") elm = el.solaredgeText;
+  if (elm) elm.textContent = `Statusupdate al bezig \u2014 gestart door: ${reden}`;
+}
 let leapPolling = false;
 let leapWatchStop = null;
 let lastTeslaUpdatedAt = null;
@@ -1294,13 +1305,13 @@ function renderLeapStatus(data) {
   if (state.days.size > 0) render();
 }
 
-async function forceLeapPoll(dispatch = true, blink = true) {
+async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op bolletje") {
   if (leapPolling && !leapWatchTimer) {
     // watch-lus was vastgelopen (fout in render); herstellen zodat de klik werkt
     leapPolling = false;
     el.leapDot.classList.remove("polling");
   }
-  if (leapPolling) return;
+  if (leapPolling) { toonBezigMelding("leap"); return; }
   const token = readLeapPat();
   if (!token) {
     el.leapToken.hidden = false;
@@ -1340,6 +1351,7 @@ async function forceLeapPoll(dispatch = true, blink = true) {
     leapPolling = false;
     return;
   }
+  pollReden.leap = reden;
   watchLeapStatus(before, undefined, blink);
 }
 
@@ -1541,12 +1553,12 @@ function watchAccuStatus(before, blink = true) {
   }, 10000);
 }
 
-async function forceAccuPoll(blink = true) {
+async function forceAccuPoll(blink = true, reden = "tik op bolletje") {
   if (accuPolling && !accuWatchTimer) {
     accuPolling = false;
     el.accuDot.classList.remove("polling");
   }
-  if (accuPolling) return;
+  if (accuPolling) { toonBezigMelding("accu"); return; }
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -1562,6 +1574,7 @@ async function forceAccuPoll(blink = true) {
   } catch {
     return;
   }
+  pollReden.accu = reden;
   watchAccuStatus(before, blink);
 }
 
@@ -1644,12 +1657,12 @@ function watchSolaredgeStatus(before, blink = true) {
   }, 10000);
 }
 
-async function forceSolaredgePoll(blink = true) {
+async function forceSolaredgePoll(blink = true, reden = "tik op bolletje") {
   if (solaredgePolling && !solaredgeWatchTimer) {
     solaredgePolling = false;
     el.solaredgeDot.classList.remove("polling");
   }
-  if (solaredgePolling) return;
+  if (solaredgePolling) { toonBezigMelding("solaredge"); return; }
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -1665,6 +1678,7 @@ async function forceSolaredgePoll(blink = true) {
   } catch {
     return;
   }
+  pollReden.solaredge = reden;
   watchSolaredgeStatus(before, blink);
 }
 
@@ -2000,13 +2014,13 @@ function watchTeslaStatus(before, verwachting, blink = true) {
   }, 10000); // gelijk aan de C10-lus; lezen is gratis, alleen de dispatch-cadentie verschilt
 }
 
-async function forceTeslaPoll(dispatch = true, blink = true) {
+async function forceTeslaPoll(dispatch = true, blink = true, reden = "tik op bolletje") {
   if (teslaPolling && !teslaWatchTimer) {
     // watch-lus was vastgelopen (fout in render); herstellen zodat de klik werkt
     teslaPolling = false;
     el.teslaDot.classList.remove("polling");
   }
-  if (teslaPolling) return;
+  if (teslaPolling) { toonBezigMelding("tesla"); return; }
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -2031,6 +2045,7 @@ async function forceTeslaPoll(dispatch = true, blink = true) {
     el.teslaDot.classList.remove("polling");
     return;
   }
+  pollReden.tesla = reden;
   watchTeslaStatus(before, undefined, blink);
 }
 
@@ -2045,6 +2060,7 @@ async function teslaCommand(actie) {
   try {
     const response = await dispatchWorkflow(TESLA_COMMAND_URL, { actie });
     if (response && response.ok) {
+      pollReden.tesla = "laadcommando";
       if (actie === "wake") {
         el.teslaText.textContent = "Wordt gewekt\u2026";
         watchTeslaStatus(lastTeslaUpdatedAt);
@@ -2145,6 +2161,7 @@ async function leapCommand(actie) {
   try {
     const response = await dispatchWorkflow(LEAP_COMMAND_URL, { actie });
     if (response && response.ok) {
+      pollReden.leap = "laadcommando";
       if (actie === "charging-start") {
         leapCharging = true;
         leapStopGezien = false;
@@ -2485,8 +2502,8 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam, tijdKey) {
       doelDesync[naam] = null;
       doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS };
       werkDoelKnopBij(naam, inputEl, knopEl, key);
-      if (naam === "leap") forceLeapPoll(false);
-      else forceTeslaPoll(false);
+      if (naam === "leap") forceLeapPoll(false, true, "doel-wijziging");
+      else forceTeslaPoll(false, true, "doel-wijziging");
       // Nieuw doel = andere laadblokken: server-blokken ongeldig maken zodat
       // de grafiek meteen lokaal met het nieuwe doel rekent (blokVoorAuto-
       // fallback). Zodra de slim-keten de nieuwe blokken heeft (cron of sync)
@@ -3073,9 +3090,9 @@ function minLadenBijOpen(naam) {
 // Routine-refreshes (start + 2-min lus) knipperen niet: blink=false.
 function verversAlleStatussen() {
   if (!readLeapPat()) return;
-  forceLeapPoll(true, false);
-  forceTeslaPoll(true, false);
-  forceAccuPoll(false);
+  forceLeapPoll(true, false, "automatische verversing (2-min lus)");
+  forceTeslaPoll(true, false, "automatische verversing (2-min lus)");
+  forceAccuPoll(false, "automatische verversing (2-min lus)");
 }
 load();
 loadAccuStatus();
