@@ -4,7 +4,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: tesla-status
+  # Zelfde groep als slim-charging en tesla-command: zo draaien de
+  # Tesla-tokenstappen nooit tegelijk (refresh-token rotatie-race -> 401).
+  group: stroomprijzen
   cancel-in-progress: false
 
 permissions:
