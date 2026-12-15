@@ -944,13 +944,32 @@ h1 {
 }
 
 /* C10-tegel: omkadering exact in het blauw van de C10-slim-blokjes in de grafiek */
-#leap-status {
-  border-color: #4fc3f7;
+/* Auto-tegels: neutrale omlijsting + blokje links in de eigen autokleur */
+#leap-status,
+#tesla-status {
+  border-color: var(--line);
+  position: relative;
+}
+
+#leap-status::before,
+#tesla-status::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 60%;
+  border-radius: 0 3px 3px 0;
+}
+
+#leap-status::before {
+  background: #4fc3f7; /* C10 lichtblauw */
 }
 
 /* Max-tegel: donkerblauw (zelfde kleur als de Max-slim-blokjes in de grafiek) */
-#tesla-status {
-  border-color: #0b3d91;
+#tesla-status::before {
+  background: #0b3d91;
 }
 
 /* thuisaccu-tegel: paars van Max */
