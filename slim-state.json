@@ -29,11 +29,11 @@
   },
   "laatsteSlimStop": {
     "leap": "2026-12-10T14:01:06+00:00",
-    "tesla": "2026-12-14T21:13:29+00:00"
+    "tesla": "2026-12-15T05:30:58+00:00"
   },
   "laatsteSlimStopSoc": {
     "leap": null,
-    "tesla": 22
+    "tesla": 83
   },
   "limietHerstel": {
     "leap": 90,
@@ -41,7 +41,7 @@
   },
   "appLaden": {
     "leap": false,
-    "tesla": true
+    "tesla": false
   },
   "teLangzaam": {
     "leap": "",
@@ -62,5 +62,5 @@
       "nodig": 1
     }
   },
-  "updatedAt": "2026-12-15T05:30:18+00:00"
+  "updatedAt": "2026-12-15T05:30:59+00:00"
 }
