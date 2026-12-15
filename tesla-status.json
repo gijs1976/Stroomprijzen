@@ -15,9 +15,9 @@
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "cable": "IEC",
+  "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "updatedAt": "2026-12-15T22:55:28+00:00"
+  "updatedAt": "2026-12-15T23:00:43+00:00"
 }
