@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 26,
-    "tesla": 68
+    "tesla": 83
   },
   "laatsteLimiet": {
     "leap": 90,
@@ -50,23 +50,17 @@
   "minSoc": 20,
   "laadblokken": {
     "leap": {
-      "uren": [
-        1797303600000,
-        1797307200000,
-        1797310800000
-      ],
-      "melding": "6 uur nodig; op eindtijd 07:00 opgeladen tot 60%",
-      "nodig": 6
+      "uren": [],
+      "melding": "",
+      "nodig": null
     },
     "tesla": {
       "uren": [
-        1797303600000,
-        1797307200000
+        1797372000000
       ],
-      "melding": "3 uur nodig; op eindtijd 06:00 opgeladen tot 90%",
-      "nodig": 3
+      "melding": "",
+      "nodig": 1
     }
   },
-  "updatedAt": "2026-12-15T05:24:19+00:00",
-  "settingsTs": 1797312251913
+  "updatedAt": "2026-12-15T05:25:01+00:00"
 }
