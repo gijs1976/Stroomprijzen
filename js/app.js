@@ -1271,7 +1271,12 @@ function renderLeapStatus(data) {
     const inBlok = (laadBlokken.leap?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
     if (inBlok) {
       const klaar = slimKlaarOm("leap", data);
-      zetSlimMelding(el.leapSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
+      const blokInfoL = laadBlokken.leap;
+      const conflictL = blokInfoL && (blokInfoL.conflict || blokInfoL.serverMelding);
+      // bij conflict negeert 'klaar om' de eindtijd -> toon dan de stop-tijd
+      zetSlimMelding(el.leapSlimMsg, conflictL
+        ? `Slim laden is bezig — stopt om ${blokInfoL.eindTijd || "?"} uur (${blokInfoL.nodigUur ?? "?"} uur nodig)`
+        : klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
     } else {
       // Laadt buiten de slimme uren (bv. handmatig gestart en dan slim aan):
       // de slim-keten stopt het laden nu; hervat in het volgende blok.
@@ -1909,7 +1914,12 @@ function renderTeslaStatus(data) {
     const inBlok = (laadBlokken.tesla?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
     if (inBlok) {
       const klaar = slimKlaarOm("tesla", data);
-      zetSlimMelding(el.teslaSlimMsg, klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
+      const blokInfoT = laadBlokken.tesla;
+      const conflictT = blokInfoT && (blokInfoT.conflict || blokInfoT.serverMelding);
+      // bij conflict negeert 'klaar om' de eindtijd -> toon dan de stop-tijd
+      zetSlimMelding(el.teslaSlimMsg, conflictT
+        ? `Slim laden is bezig — stopt om ${blokInfoT.eindTijd || "?"} uur (${blokInfoT.nodigUur ?? "?"} uur nodig)`
+        : klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
     } else {
       // Laadt buiten de slimme uren (bv. handmatig gestart en dan slim aan):
       // de slim-keten stopt het laden nu; hervat in het volgende blok.
