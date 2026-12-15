@@ -9,7 +9,7 @@
   },
   "prioriteit": {
     "leap": "soc",
-    "tesla": "soc"
+    "tesla": "duur"
   },
   "powerKw": {
     "leap": 3.2,
@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 26,
-    "tesla": 26
+    "tesla": 25
   },
   "laatsteLimiet": {
     "leap": 90,
@@ -62,9 +62,10 @@
         1797386400000,
         1797390000000
       ],
-      "melding": "7 uur nodig; op eindtijd 05:00 opgeladen tot 80%",
+      "melding": "7 uur nodig; op eindtijd 05:00 opgeladen tot 79%",
       "nodig": 7
     }
   },
-  "updatedAt": "2026-12-15T23:16:53+00:00"
+  "updatedAt": "2026-12-15T23:16:54+00:00",
+  "settingsTs": 1797376607995
 }
