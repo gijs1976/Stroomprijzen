@@ -1483,11 +1483,13 @@ function werkAccuPrognoseBij() {
   let projPct = null;
   if (uren !== null && lastAccuSoc !== null && lastAccuSoc !== undefined && pW > 0) {
     const eTot = (pW / 1000) * uren;
-    // kWh per 1% accu-SOC (zelfde formule als de waarschuwing: 48,2 x 90% x (SOC-5)/100)
+    // kWh per 1% accu-SOC (zelfde formule als de waarschuwing: 48,2 x 90% / 100)
     const perPct = (ACCU_CAP_KWH * (100 - ACCU_VERLIES_PCT) / 100) / 100;
-    projPct = Math.max(ACCU_MIN_ONTLADEN_PCT, Math.min(100, lastAccuSoc - eTot / perPct));
+    // Ruwe projectie ZONDER ondergrens: kan negatief worden -> streepje staat
+    // links van de balk en is dus niet zichtbaar.
+    projPct = lastAccuSoc - eTot / perPct;
   }
-  if (projPct !== null) {
+  if (projPct !== null && projPct >= 0) {
     el.accuMarkerDoel.hidden = false;
     el.accuMarkerDoel.style.left = `${Math.min(96, Math.max(4, projPct))}%`;
     // kleur = kleur van de auto die laadt (C10 lichtblauw, Max donkerblauw)
