@@ -146,6 +146,10 @@ def benodigde_uren(naam, status, state):
         doel = (state.get("laatsteLimiet") or {}).get(naam)
     cap = (state.get("capKwh") or {}).get(naam)
     power = (state.get("powerKw") or {}).get(naam)
+    # Zelfde effectieve power als in de conflict-projectie (blok_voor_auto):
+    # reëel vermogen tijdens laden, anders ingestelde powerKw.
+    if status and status.get("charging") and (status.get("powerKw") or 0) > 0:
+        power = status["powerKw"]
     if soc is None or doel is None or not cap or not power or power <= 0:
         return None
     nodig = ((doel - soc) / 100.0) * cap / power

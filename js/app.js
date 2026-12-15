@@ -264,7 +264,11 @@ function benodigdeUur(naam) {
     }
   }
   const cap = slimCentraal.capKwh?.[naam];
-  const power = slimCentraal.powerKw?.[naam];
+  // Zelfde effectieve power als in de conflict-projectie (blokVoorAuto):
+  // reëel vermogen tijdens laden, anders ingestelde powerKw. Anders krijg je
+  // tegenstrijdige meldingen (nodig X uur obv nominaal, maar Y% obv reëel).
+  let power = slimCentraal.powerKw?.[naam];
+  if (data && data.charging === true && Number(data.powerKw) > 0) power = Number(data.powerKw);
   let doel = data ? data.chargeLimit : null;
   if (doel === null || doel === undefined) {
     doel = slimCentraal.laatsteLimiet?.[naam];
