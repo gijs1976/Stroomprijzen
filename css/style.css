@@ -308,18 +308,27 @@ h1 {
 
 .car-meter .accu-meter-fill.laden {
   background: hsl(120 75% 45%); /* groen, pulserend während laden bezig */
-  animation: car-meter-puls 1.2s ease-in-out infinite;
+  animation: meter-flow-right 2.5s linear infinite; /* laden: schuift naar rechts, jump terug */
+  transition: none;
 }
 
-/* thuisaccu: ontladen = pulserend blauw (default car-meter fill is al blauw, hier de puls) */
+/* thuisaccu: ontladen = blauw, schuift langzaam naar links, jump terug */
 #accu-meter .accu-meter-fill.ontladen {
   background: #4fc3f7;
-  animation: car-meter-puls 1.2s ease-in-out infinite;
+  animation: meter-flow-left 2.5s linear infinite;
+  transition: none;
 }
 
-@keyframes car-meter-puls {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.5); }
+/* vulling groeit tot 100% (laden) of krimpt tot 0% (ontladen) vanaf de echte
+   SOC (--soc); dan instant terug. transition:none houdt de jump hard */
+@keyframes meter-flow-right {
+  from { width: var(--soc, 0%); }
+  to { width: 100%; }
+}
+
+@keyframes meter-flow-left {
+  from { width: var(--soc, 0%); }
+  to { width: 0%; }
 }
 
 .car-meter .accu-marker {

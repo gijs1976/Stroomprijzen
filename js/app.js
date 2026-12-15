@@ -1021,7 +1021,9 @@ function restLaadtijdTekst(data) {
 // Meter: de hele balk is altijd de rood->groen gradient (achtergrond van de
 // meter); het raampje markeert de huidige stand.
 function zetMeter(meter, fill, pct, doelPct = null) {
-  fill.style.width = `${Math.max(0, Math.min(100, Number(pct)))}%`;
+  const pctKlem = `${Math.max(0, Math.min(100, Number(pct)))}%`;
+  fill.style.width = pctKlem;
+  fill.style.setProperty("--soc", pctKlem); // startpunt voor de flow-animatie
   const marker = meter.querySelector(".accu-marker");
   if (marker) marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
   // laaddoel als indicator-streepje (zelfde stijl als in de thuisaccu-balk)
@@ -1046,6 +1048,7 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
   socEl.hidden = false;
   const pct = soc === null || soc === undefined ? 0 : Math.max(0, Math.min(100, Number(soc)));
   fill.style.width = `${pct}%`;
+  fill.style.setProperty("--soc", `${pct}%`);
   // kleur: laden = pulserend groen, aangesloten = groen, anders blauw
   fill.classList.toggle("laden", data.charging === true);
   fill.classList.toggle("aangesloten", data.charging !== true && data.plugged === true);
