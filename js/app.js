@@ -2541,6 +2541,8 @@ async function doelZet(naam, waarde) {
   const data0 = naam === "leap" ? lastLeapData : lastTeslaData;
   if (data0 && data0.chargeLimit !== null && data0.chargeLimit !== undefined
       && Number(data0.chargeLimit) === Number(waarde)) {
+    // save-icoon direct verversen (render() doet dat niet) zodat het niet blijft staan
+    werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
     render();
     return;
   }
