@@ -338,6 +338,7 @@ h1 {
   cursor: grab;
   touch-action: none;
   user-select: none;
+  pointer-events: auto; /* base-klasse zet none; zonder dit vangt het bolletje geen events */
   z-index: 1;
 }
 
