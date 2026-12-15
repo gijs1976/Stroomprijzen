@@ -788,6 +788,15 @@ h1 {
   color: var(--text-dim);
 }
 
+/* slim-toggle helemaal rechts in de auto-tegels (na het laad-vakje) */
+.leap-status .charge-indicator {
+  order: 3;
+}
+
+.leap-status .slim-toggle {
+  order: 4;
+}
+
 .car-meter {
   grid-column: 1 / 4;
   grid-row: 2;
