@@ -266,12 +266,46 @@ h1 {
 }
 
 .accu-meter-fill {
+  position: relative;
+  overflow: hidden; /* golf-_)overlay blijft binnen de gekleurde vulling */
   height: 100%;
   width: 0%;
   margin-left: auto; /* bedekt het niet-gevulde deel rechts met de track-kleur */
   border-radius: 0 999px 999px 0;
   background: var(--surface-raised);
   transition: width 0.3s;
+}
+
+/* golf over de gekleurde vulling: loopt naar rechts bij laden, naar links bij
+   ontladen; alleen zichtbaar als de balk in die modus staat */
+.accu-meter-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.30) 0 6px, transparent 6px 14px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.car-meter .accu-meter-fill.laden::after,
+#accu-meter .accu-meter-fill.laden::after {
+  opacity: 1;
+  animation: accu-wave-right 1.6s linear infinite;
+}
+
+#accu-meter .accu-meter-fill.ontladen::after {
+  opacity: 1;
+  animation: accu-wave-left 1.6s linear infinite;
+}
+
+@keyframes accu-wave-right {
+  from { background-position-x: 0; }
+  to { background-position-x: 14px; }
+}
+
+@keyframes accu-wave-left {
+  from { background-position-x: 14px; }
+  to { background-position-x: 0; }
 }
 
 /* prognose-marker: tot welk niveau de accu zakt als de ladende auto tot doel laadt
@@ -308,27 +342,11 @@ h1 {
 
 .car-meter .accu-meter-fill.laden {
   background: hsl(120 75% 45%); /* groen, pulserend während laden bezig */
-  animation: meter-flow-right 2.5s linear infinite; /* laden: schuift naar rechts, jump terug */
-  transition: none;
 }
 
-/* thuisaccu: ontladen = blauw, schuift langzaam naar links, jump terug */
+/* thuisaccu: ontladen = blauw (golf loopt via ::after naar links) */
 #accu-meter .accu-meter-fill.ontladen {
   background: #4fc3f7;
-  animation: meter-flow-left 2.5s linear infinite;
-  transition: none;
-}
-
-/* vulling groeit tot 100% (laden) of krimpt tot 0% (ontladen) vanaf de echte
-   SOC (--soc); dan instant terug. transition:none houdt de jump hard */
-@keyframes meter-flow-right {
-  from { width: var(--soc, 0%); }
-  to { width: 100%; }
-}
-
-@keyframes meter-flow-left {
-  from { width: var(--soc, 0%); }
-  to { width: 0%; }
 }
 
 .car-meter .accu-marker {
