@@ -2518,6 +2518,9 @@ async function doelZet(naam, waarde) {
       doelDesync[naam] = null;
       doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS };
       werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
+      // meteen re-render zodat het bolletje direct 'pending' (licht) wordt
+      if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
+      if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
       if (naam === "leap") forceLeapPoll(false, true, "doel-wijziging");
       else forceTeslaPoll(false, true, "doel-wijziging");
       // Nieuw doel = andere laadblokken: server-blokken ongeldig maken zodat
