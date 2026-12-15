@@ -2529,6 +2529,14 @@ async function doelZet(naam, waarde) {
     blokFlipTijd[naam] = Date.now();
     render();
   }
+  // Alleen de eindtijd gewijzigd (doel ongewijzigd)? Dan is set-charging-limit
+  // overbodig: geen pendel en geen knipperende watch starten.
+  const data0 = naam === "leap" ? lastLeapData : lastTeslaData;
+  if (data0 && data0.chargeLimit !== null && data0.chargeLimit !== undefined
+      && Number(data0.chargeLimit) === Number(waarde)) {
+    render();
+    return;
+  }
   cfg.knopEl().disabled = true;
   try {
     const response = await dispatchWorkflow(cfg.url, { actie: "set-charging-limit", percentage: String(waarde) });
@@ -2880,8 +2888,10 @@ function tickLaadMonitor(naam) {
   }
   if (document.hidden || Date.now() < m.volgende) return;
   m.volgende = Date.now() + LAAD_MONITOR_INTERVAL;
-  if (naam === "leap") forceLeapPoll();
-  else forceTeslaPoll();
+  // achtergrond-monitor tijdens laden: stil verversen (blink=false), anders
+  // knippert het bolletje de hele laadsessie lang
+  if (naam === "leap") forceLeapPoll(true, false, "laadmonitor (tijdens laden)");
+  else forceTeslaPoll(true, false, "laadmonitor (tijdens laden)");
 }
 
 function beheerLaadMonitor(naam, data) {
