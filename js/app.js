@@ -2554,6 +2554,9 @@ async function doelZet(naam, waarde) {
     // save-icoon direct verversen (render() doet dat niet) zodat het niet blijft staan
     werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
     render();
+    // car-tegel direct her-renderen zodat de slim-melding (stopt om …) meteen mee is
+    if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
+    if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
     return;
   }
   cfg.knopEl().disabled = true;
