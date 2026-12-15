@@ -1056,11 +1056,17 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
   socEl.classList.toggle("soc-laag", socLaag);
   const doelMarker = meter.querySelector(".accu-marker-doel");
   if (doelMarker) {
-    if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
+    // Tijdens de bevestigings-pendel de VERWACHTE waarde tonen (anders springt
+    // het bolletje terug zodra de eerste (nog oude) status binnenkomt).
+    const verwacht = doelVerwacht[naam];
+    const limiet = verwacht && Date.now() < verwacht.tot
+      ? verwacht.waarde
+      : (data.chargeLimit !== null && data.chargeLimit !== undefined ? data.chargeLimit : null);
+    if (limiet !== null) {
       doelMarker.hidden = false;
-      doelMarker.style.left = `${Math.min(96, Math.max(4, Number(data.chargeLimit)))}%`;
-      doelMarker.textContent = `${Math.round(Number(data.chargeLimit))}`;
-      doelMarker.classList.toggle("pending", !!doelVerwacht[naam]);
+      doelMarker.style.left = `${Math.min(96, Math.max(4, Number(limiet)))}%`;
+      doelMarker.textContent = `${Math.round(Number(limiet))}`;
+      doelMarker.classList.toggle("pending", !!verwacht && Date.now() < verwacht.tot);
     } else {
       doelMarker.hidden = true;
       doelMarker.textContent = "";
