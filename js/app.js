@@ -1271,12 +1271,11 @@ function renderLeapStatus(data) {
     const inBlok = (laadBlokken.leap?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
     if (inBlok) {
       const klaar = slimKlaarOm("leap", data);
-      const blokInfoL = laadBlokken.leap;
-      const conflictL = blokInfoL && (blokInfoL.conflict || blokInfoL.serverMelding);
-      // bij conflict negeert 'klaar om' de eindtijd -> toon dan de stop-tijd
-      zetSlimMelding(el.leapSlimMsg, conflictL
-        ? `Slim laden is bezig — stopt om ${blokInfoL.eindTijd || "?"} uur (${blokInfoL.nodigUur ?? "?"} uur nodig)`
-        : klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
+      const exp = verwachtSocBijEindtijd("leap", data);
+      const eindTijd = slimCentraal.eindtijd?.leap || "";
+      zetSlimMelding(el.leapSlimMsg, exp !== null
+        ? `Slim laden is bezig \u2014 stopt om ${eindTijd} uur (met ${exp}%)`
+        : klaar ? `Slim laden is bezig \u2014 klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
     } else {
       // Laadt buiten de slimme uren (bv. handmatig gestart en dan slim aan):
       // de slim-keten stopt het laden nu; hervat in het volgende blok.
@@ -1914,12 +1913,11 @@ function renderTeslaStatus(data) {
     const inBlok = (laadBlokken.tesla?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
     if (inBlok) {
       const klaar = slimKlaarOm("tesla", data);
-      const blokInfoT = laadBlokken.tesla;
-      const conflictT = blokInfoT && (blokInfoT.conflict || blokInfoT.serverMelding);
-      // bij conflict negeert 'klaar om' de eindtijd -> toon dan de stop-tijd
-      zetSlimMelding(el.teslaSlimMsg, conflictT
-        ? `Slim laden is bezig — stopt om ${blokInfoT.eindTijd || "?"} uur (${blokInfoT.nodigUur ?? "?"} uur nodig)`
-        : klaar ? `Slim laden is bezig — klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
+      const exp = verwachtSocBijEindtijd("tesla", data);
+      const eindTijd = slimCentraal.eindtijd?.tesla || "";
+      zetSlimMelding(el.teslaSlimMsg, exp !== null
+        ? `Slim laden is bezig \u2014 stopt om ${eindTijd} uur (met ${exp}%)`
+        : klaar ? `Slim laden is bezig \u2014 klaar om ${klaar} uur` : "Slim laden is bezig", "slim-msg groen");
     } else {
       // Laadt buiten de slimme uren (bv. handmatig gestart en dan slim aan):
       // de slim-keten stopt het laden nu; hervat in het volgende blok.
@@ -2844,6 +2842,26 @@ function slimKlaarOm(naam, data) {
   return formatClock(Date.now() + (restKwh / vermogen) * 3600000);
 }
 
+// Verwacht SOC op de eindtijd als de auto nu in een slim blok laadt en het doel
+// SOC vóór die eindtijd niet haalbaar is. null = geen conflict (of laadtijd voorrang).
+function verwachtSocBijEindtijd(naam, data) {
+  if (slimCentraal.prioriteit?.[naam] === "duur") return null;
+  const eindTijd = slimCentraal.eindtijd?.[naam] || "";
+  const nu = Date.now();
+  const eindMs = volgendeEindtijdMs(eindTijd, nu);
+  if (!eindMs) return null;
+  const nodig = benodigdeUur(naam);
+  if (nodig === null) return null;
+  const reeks = prijsReeks().filter((p) => p.start + HOUR_MS > nu);
+  const windowUur = reeks.filter((p) => p.start + HOUR_MS <= eindMs).length;
+  if (windowUur >= nodig) return null; // doel SOC is vóór de eindtijd haalbaar
+  const power = data && data.charging === true && Number(data.powerKw) > 0 ? Number(data.powerKw) : slimCentraal.powerKw?.[naam];
+  const socNow = data && data.soc !== null && data.soc !== undefined ? data.soc : (slimCentraal.laatsteSoc?.[naam] ?? null);
+  const cap = slimCentraal.capKwh?.[naam];
+  if (socNow === null || !cap || !(power > 0)) return null;
+  return Math.max(0, Math.min(100, Math.round(socNow + (windowUur * power / cap) * 100)));
+}
+
 // tekstje voor na een beeindigde slim-laden cyclus (laatste 24 uur)
 function slimStopTekst(naam) {
   const stop = slimCentraal.laatsteSlimStop?.[naam];
@@ -3088,45 +3106,12 @@ el.minSocOpslaan.addEventListener("click", minSocOpslaan);
 werkMinSocKnopBij();
 
 function updateBlokMelding() {
-  for (const [naam, container] of [["leap", el.leapBlokConflict], ["tesla", el.teslaBlokConflict]]) {
-    container.innerHTML = "";
-    const info = laadBlokken[naam];
-    if (!info || (!info.conflict && !info.serverMelding)) {
-      container.hidden = true;
-      continue;
-    }
-    const gekozen = slimCentraal.prioriteit?.[naam] === "duur" ? "duur" : "soc";
-    const rij = document.createElement("div");
-    if (info.serverMelding) {
-      rij.textContent = info.serverMelding;
-    } else if (info.nodigUur !== null) {
-      // zelfde tekst als server-side (slim_charging.py)
-      rij.textContent = gekozen === "duur"
-        ? `±${info.nodigUur} uur nodig; laden gaat door tot voorbij eindtijd ${info.eindTijd}`
-        : (info.verwachtSoc !== null && info.verwachtSoc !== undefined)
-          ? `±${info.nodigUur} uur nodig; op eindtijd ${info.eindTijd} opgeladen tot ${info.verwachtSoc}%`
-          : `±${info.nodigUur} uur nodig; vóór eindtijd ${info.eindTijd} past maar ${info.duur} uur.`;
-    } else {
-      rij.textContent = `geen SOC bekend; vóór eindtijd ${info.eindTijd} past maar ${info.duur} uur.`;
-    }
-    for (const [keuze, tekst] of [["soc", "Eindtijd voorgang"], ["duur", "Laadtijd voorgang"]]) {
-      const knop = document.createElement("button");
-      knop.type = "button";
-      knop.className = "blok-keuze" + (gekozen === keuze ? " actief" : "");
-      knop.textContent = tekst;
-      knop.addEventListener("click", () => {
-        slimCentraal.prioriteit[naam] = keuze;
-        schrijfSlimCentraal();
-        // server-blokken ongeldig maken zodat de grafiek meteen lokaal
-        // met de nieuwe voorrang rekent (zelfde als bij doel/tijd-wijziging)
-        blokFlipTijd[naam] = Date.now();
-        render();
-      });
-      rij.appendChild(knop);
-    }
-    container.appendChild(rij);
-    container.hidden = false;
-  }
+  // Conflict-keuze (eindtijd/laadtijd voorrang) is weg: de gebruiker kiest zelf
+  // een andere eindtijd. De groene slim-melding toont het verwachte SOC.
+  el.leapBlokConflict.hidden = true;
+  el.leapBlokConflict.innerHTML = "";
+  el.teslaBlokConflict.hidden = true;
+  el.teslaBlokConflict.innerHTML = "";
 }
 
 // Tijdveld: NIET meteen opslaan bij invoeren, maar als 'pending' markeren
