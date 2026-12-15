@@ -25,7 +25,7 @@
   },
   "laatsteLimiet": {
     "leap": 90,
-    "tesla": 76
+    "tesla": 88
   },
   "laatsteSlimStop": {
     "leap": "2026-12-10T14:01:06+00:00",
@@ -62,9 +62,9 @@
         1797386400000,
         1797390000000
       ],
-      "melding": "",
-      "nodig": 5
+      "melding": "6 uur nodig; op eindtijd 05:00 opgeladen tot 85%",
+      "nodig": 6
     }
   },
-  "updatedAt": "2026-12-15T23:48:11+00:00"
+  "updatedAt": "2026-12-15T23:49:09+00:00"
 }
