@@ -386,17 +386,16 @@ function blokVoorAuto(naam) {
   const binnen = eindMs ? reeks.filter((p) => p.start + HOUR_MS <= eindMs) : reeks;
   const windowUur = binnen.length;
   const nodig = benodigdeUur(naam);
-  const socLeidend = slimCentraal.prioriteit?.[naam] !== "duur";
 
   let duur = nodig !== null ? nodig : 0;
   let conflict = false;
   if (eindMs && windowUur < duur) {
     conflict = true;
-    if (socLeidend) duur = windowUur;
+    duur = windowUur; // altijd stoppen op de gekozen eindtijd
   }
   // Y% = verwachte SOC op de eindtijd (reëel vermogen tijdens laden, anders ingestelde powerKw)
   let verwachtSoc = null;
-  if (conflict && socLeidend && nodig !== null) {
+  if (conflict && nodig !== null) {
     const data = naam === "leap" ? lastLeapData : lastTeslaData;
     const power = (data && data.charging && data.powerKw > 0) ? data.powerKw : (slimCentraal.powerKw?.[naam] || 0);
     const socNow = (data && data.soc !== null && data.soc !== undefined) ? data.soc : (slimCentraal.laatsteSoc?.[naam] ?? null);
@@ -405,16 +404,8 @@ function blokVoorAuto(naam) {
       verwachtSoc = Math.max(0, Math.min(100, Math.round(socNow + (duur * power / cap) * 100)));
     }
   }
-  // zelfde regel als server-side: binnen het eindtijd-venster kiezen; alleen bij
-  // prioriteit 'duur' en als het niet past, over de hele reeks (doorladen)
-  let zoekreeks;
-  if (!eindMs) zoekreeks = reeks;
-  else if (socLeidend || windowUur >= duur) zoekreeks = binnen;
-  else zoekreeks = reeks;
-  const doorladen = eindMs && !socLeidend && windowUur < duur;
-  const uren = doorladen
-    ? aaneengeslotenBlok(reeks, Math.min(duur, reeks.length), eindMs) // blok eindigt zo dicht mogelijk op de eindtijd
-    : (duur > 0 ? goedkopeUren(zoekreeks, Math.min(duur, zoekreeks.length)) : []);
+  // Altijd binnen het eindtijd-venster: laden stopt op de gekozen eindtijd.
+  const uren = duur > 0 ? goedkopeUren(binnen, Math.min(duur, binnen.length)) : [];
   return { uren, duur: uren.length, nodigUur: nodig, conflict, eindTijd, serverMelding: "", verwachtSoc, vanServer: false };
 }
 
@@ -2845,7 +2836,6 @@ function slimKlaarOm(naam, data) {
 // Verwacht SOC op de eindtijd als de auto nu in een slim blok laadt en het doel
 // SOC vóór die eindtijd niet haalbaar is. null = geen conflict (of laadtijd voorrang).
 function verwachtSocBijEindtijd(naam, data) {
-  if (slimCentraal.prioriteit?.[naam] === "duur") return null;
   const eindTijd = slimCentraal.eindtijd?.[naam] || "";
   const nu = Date.now();
   const eindMs = volgendeEindtijdMs(eindTijd, nu);

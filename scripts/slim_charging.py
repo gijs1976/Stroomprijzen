@@ -199,7 +199,6 @@ def aaneengesloten_blok(reeks, duur, eind=None):
 
 
 def blok_voor_auto(naam, state, punten, nu, status):
-    soc_leidend = (state.get("prioriteit") or {}).get(naam) != "duur"
     nodig = benodigde_uren(naam, status, state)
 
     reeks = [p for p in punten if p["start"] + timedelta(hours=1) > nu]
@@ -212,44 +211,29 @@ def blok_voor_auto(naam, state, punten, nu, status):
     conflict = False
     if eind is not None and window_uren < duur:
         conflict = True
-        if soc_leidend:
-            duur = window_uren
+        duur = window_uren  # altijd stoppen op de gekozen eindtijd
 
-    if conflict:
-        if soc_leidend:
-            # Y% = verwachte SOC op de eindtijd; reëel vermogen tijdens laden, anders ingestelde powerKw
-            power = None
-            if status and status.get("charging") and (status.get("powerKw") or 0) > 0:
-                power = status["powerKw"]
-            if not power:
-                power = (state.get("powerKw") or {}).get(naam) or 0
-            soc_now = (status or {}).get("soc")
-            if soc_now is None:
-                soc_now = (state.get("laatsteSoc") or {}).get(naam)
-            cap = (state.get("capKwh") or {}).get(naam) or 0
-            if nodig is not None and soc_now is not None and cap and power > 0:
-                y = max(0, min(100, round(soc_now + (duur * power / cap) * 100)))
-                melding = f"{nodig} uur nodig; op eindtijd {eindtijd} opgeladen tot {y}%"
-            else:
-                melding = f"±{nodig} uur nodig; vóór eindtijd {eindtijd} past maar {duur} uur"
+    melding = ""
+    if conflict and nodig is not None:
+        # Y% = verwachte SOC op de eindtijd; reëel vermogen tijdens laden, anders ingestelde powerKw
+        power = None
+        if status and status.get("charging") and (status.get("powerKw") or 0) > 0:
+            power = status["powerKw"]
+        if not power:
+            power = (state.get("powerKw") or {}).get(naam) or 0
+        soc_now = (status or {}).get("soc")
+        if soc_now is None:
+            soc_now = (state.get("laatsteSoc") or {}).get(naam)
+        cap = (state.get("capKwh") or {}).get(naam) or 0
+        if soc_now is not None and cap and power > 0:
+            y = max(0, min(100, round(soc_now + (duur * power / cap) * 100)))
+            melding = f"{nodig} uur nodig; op eindtijd {eindtijd} opgeladen tot {y}%"
         else:
-            melding = f"±{nodig} uur nodig; laden gaat door tot voorbij eindtijd {eindtijd}"
-    else:
-        melding = ""
+            melding = f"±{nodig} uur nodig; vóór eindtijd {eindtijd} past maar {duur} uur"
 
-    # Zoek binnen het eindtijd-venster; alleen bij prioriteit 'duur' (laadtijd leidend)
-    # en als het daar niet past, doorladen voorbij de eindtijd.
-    if eind is None:
-        zoek = reeks
-    elif soc_leidend or window_uren >= duur:
-        zoek = binnen
-    else:
-        zoek = reeks
-    if eind is not None and not soc_leidend and window_uren < duur:
-        # laadtijd-voorgang: aaneengesloten blok dat zo dicht mogelijk OP de eindtijd eindigt
-        uren = aaneengesloten_blok(reeks, min(duur, len(reeks)), eind=eind)
-    else:
-        uren = goedkope_uren(zoek, min(duur, len(zoek))) if duur > 0 and zoek else []
+    # Altijd binnen het eindtijd-venster: laden stopt op de gekozen eindtijd.
+    zoek = binnen if eind is not None else reeks
+    uren = goedkope_uren(zoek, min(duur, len(zoek))) if duur > 0 and zoek else []
     return uren, melding, nodig
 
 
