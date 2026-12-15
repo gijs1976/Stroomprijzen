@@ -1038,21 +1038,32 @@ function zetMeter(meter, fill, pct, doelPct = null) {
   }
 }
 
-function werkCarMeterBij(meter, fill, power, socEl, data, socLaag) {
+function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
   if (!meter || !fill || !power || !socEl) return; // bv. oude index.html in cache
   const soc = data.soc;
-  if (data.plugged !== true || soc === null || soc === undefined) {
-    meter.hidden = true;
-    power.hidden = true;
-    socEl.hidden = true;
-    return;
-  }
+  // auto-balk is altijd zichtbaar; vanaf links gevuld tot SOC
   meter.hidden = false;
   socEl.hidden = false;
-  const pct = Math.max(0, Math.min(100, Number(soc)));
-  zetMeter(meter, fill, pct, data.chargeLimit);
+  const pct = soc === null || soc === undefined ? 0 : Math.max(0, Math.min(100, Number(soc)));
+  fill.style.width = `${pct}%`;
+  // kleur: laden = pulserend groen, aangesloten = groen, anders blauw
+  fill.classList.toggle("laden", data.charging === true);
+  fill.classList.toggle("aangesloten", data.charging !== true && data.plugged === true);
   socEl.textContent = `${Math.round(pct)}%`;
   socEl.classList.toggle("soc-laag", socLaag);
+  const doelMarker = meter.querySelector(".accu-marker-doel");
+  if (doelMarker) {
+    if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
+      doelMarker.hidden = false;
+      doelMarker.style.left = `${Math.min(96, Math.max(4, Number(data.chargeLimit)))}%`;
+      doelMarker.textContent = `${Math.round(Number(data.chargeLimit))}`;
+      doelMarker.classList.toggle("pending", !!doelVerwacht[naam]);
+    } else {
+      doelMarker.hidden = true;
+      doelMarker.textContent = "";
+      doelMarker.classList.remove("pending");
+    }
+  }
   const stukken = [];
   if (data.charging === true) {
     power.className = "accu-power laden";
@@ -1212,7 +1223,7 @@ function renderLeapStatus(data) {
   tegelTekst(el.leapText, parts,
     leapSocIndex !== -1 && data.soc < slimCentraal.minSoc ? leapSocIndex : -1);
   werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapPower, el.leapSoc, data,
-    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc);
+    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc, "leap");
   el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
@@ -1845,7 +1856,7 @@ function renderTeslaStatus(data) {
   tegelTekst(el.teslaText, parts,
     teslaSocIndex !== -1 && data.soc < slimCentraal.minSoc ? teslaSocIndex : -1);
   werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaPower, el.teslaSoc, data,
-    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc);
+    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc, "tesla");
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
@@ -2343,8 +2354,8 @@ el.leapCharge.addEventListener("keydown", (event) => {
   }
 });
 
-el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan(el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_COMMAND_URL, LEAP_DOEL_KEY, "leap", LEAP_TIJD_KEY));
-el.teslaDoelOpslaan.addEventListener("click", () => doelOpslaan(el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_COMMAND_URL, TESLA_DOEL_KEY, "tesla", TESLA_TIJD_KEY));
+el.leapDoelOpslaan.addEventListener("click", () => doelOpslaan("leap"));
+el.teslaDoelOpslaan.addEventListener("click", () => doelOpslaan("tesla"));
 el.leapDoelInput.addEventListener("input", () => {
   doelDesync.leap = null;
   el.leapDoelNu.textContent = "";
@@ -2472,36 +2483,41 @@ function leesDoelInvoer(nuEl, inputEl) {
   return Math.round(waarde);
 }
 
-async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam, tijdKey) {
-  const waarde = leesDoelInvoer(nuEl, inputEl);
-  if (waarde === null) return;
+const DOEL_CFG = {
+  leap: { nuEl: () => el.leapDoelNu, inputEl: () => el.leapDoelInput, knopEl: () => el.leapDoelOpslaan, url: LEAP_COMMAND_URL, key: LEAP_DOEL_KEY, tijdKey: LEAP_TIJD_KEY },
+  tesla: { nuEl: () => el.teslaDoelNu, inputEl: () => el.teslaDoelInput, knopEl: () => el.teslaDoelOpslaan, url: TESLA_COMMAND_URL, key: TESLA_DOEL_KEY, tijdKey: TESLA_TIJD_KEY },
+};
+
+// Doel-SOC zetten (via opslaan-knop of verslepen van het bolletje in de balk)
+async function doelZet(naam, waarde) {
+  const cfg = DOEL_CFG[naam];
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
     return;
   }
-  // Gewijzigde eindtijd nu pas echt opslaan (samen met de opslaan-knop)
+  // Gewijzigde eindtijd nu pas echt opslaan (samen met het doel)
   if (doelTijdPending[naam]) {
     const nieuw = doelTijdPending[naam];
     slimCentraal.eindtijd[naam] = nieuw;
     try {
-      localStorage.setItem(tijdKey, nieuw);
+      localStorage.setItem(cfg.tijdKey, nieuw);
     } catch {}
     doelTijdPending[naam] = null;
     schrijfSlimCentraal();
     blokFlipTijd[naam] = Date.now();
     render();
   }
-  knopEl.disabled = true;
+  cfg.knopEl().disabled = true;
   try {
-    const response = await dispatchWorkflow(url, { actie: "set-charging-limit", percentage: String(waarde) });
+    const response = await dispatchWorkflow(cfg.url, { actie: "set-charging-limit", percentage: String(waarde) });
     if (response && response.ok) {
-      setDoel(nuEl, inputEl, key, waarde);
+      setDoel(cfg.nuEl(), cfg.inputEl(), cfg.key, waarde);
       const data = naam === "leap" ? lastLeapData : lastTeslaData;
       if (data) data.chargeLimit = waarde;
       doelDesync[naam] = null;
       doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS };
-      werkDoelKnopBij(naam, inputEl, knopEl, key);
+      werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
       if (naam === "leap") forceLeapPoll(false, true, "doel-wijziging");
       else forceTeslaPoll(false, true, "doel-wijziging");
       // Nieuw doel = andere laadblokken: server-blokken ongeldig maken zodat
@@ -2519,16 +2535,54 @@ async function doelOpslaan(nuEl, inputEl, knopEl, url, key, naam, tijdKey) {
         loadTeslaStatus();
       }, DOEL_BEVESTIG_MS + 20000);
     } else {
-      nuEl.textContent = `versturen mislukt (${response ? response.status : "fout"})`;
-      nuEl.classList.add("fout");
+      cfg.nuEl().textContent = `versturen mislukt (${response ? response.status : "fout"})`;
+      cfg.nuEl().classList.add("fout");
     }
   } catch (error) {
-    nuEl.textContent = `versturen mislukt: ${error.message}`;
-    nuEl.classList.add("fout");
+    cfg.nuEl().textContent = `versturen mislukt: ${error.message}`;
+    cfg.nuEl().classList.add("fout");
   } finally {
-    knopEl.disabled = false;
+    cfg.knopEl().disabled = false;
   }
 }
+
+async function doelOpslaan(naam) {
+  const cfg = DOEL_CFG[naam];
+  const waarde = leesDoelInvoer(cfg.nuEl(), cfg.inputEl());
+  if (waarde === null) return;
+  await doelZet(naam, waarde);
+}
+
+// Doel-SOC verslepen in de auto-balk: bolletje volgen, bij loslaten doel zetten
+function bindDoelMarkerDrag(naam, meter) {
+  const marker = meter.querySelector(".accu-marker-doel");
+  if (!marker) return;
+  let dragging = false;
+  marker.addEventListener("pointerdown", (event) => {
+    if (marker.hidden) return;
+    dragging = true;
+    marker.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  marker.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const rect = meter.getBoundingClientRect();
+    const pct = Math.min(100, Math.max(50, Math.round(((event.clientX - rect.left) / rect.width) * 100)));
+    marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+    marker.textContent = `${pct}`;
+  });
+  marker.addEventListener("pointerup", async () => {
+    if (!dragging) return;
+    dragging = false;
+    const waarde = Math.round(Number(marker.textContent));
+    if (Number.isFinite(waarde) && waarde >= 50 && waarde <= 100) {
+      await doelZet(naam, waarde);
+    }
+  });
+  marker.addEventListener("pointercancel", () => { dragging = false; });
+}
+bindDoelMarkerDrag("leap", el.leapMeter);
+bindDoelMarkerDrag("tesla", el.teslaMeter);
 
 let syncKlaar = false;
 

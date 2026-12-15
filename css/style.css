@@ -290,21 +290,55 @@ h1 {
   display: none;
 }
 
-/* laaddoel in de auto-balken: bolletje iets groter dan de balk (18px), met het
-   doel-SOC erin (tekst via JS). Eigen autokleur. */
+/* --- auto-balken (car-meter): altijd zichtbaar, vanaf links gevuld tot SOC --- */
+.car-meter {
+  background: var(--surface-raised); /* neutrale track (geen gradient zoals de accu-balk) */
+}
+
+.car-meter .accu-meter-fill {
+  margin-left: 0;
+  border-radius: 999px 0 0 999px;
+  background: #4fc3f7; /* blauw: niet aangesloten */
+  transition: width 0.3s, background 0.3s;
+}
+
+.car-meter .accu-meter-fill.aangesloten {
+  background: hsl(120 75% 45%); /* groen: aangesloten */
+}
+
+.car-meter .accu-meter-fill.laden {
+  background: hsl(120 75% 45%); /* groen, pulserend während laden bezig */
+  animation: car-meter-puls 1.2s ease-in-out infinite;
+}
+
+@keyframes car-meter-puls {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.5); }
+}
+
+.car-meter .accu-marker {
+  display: none; /* soc-driehoekje weg in de auto-balken */
+}
+
+/* laaddoel in de auto-balken: bolletje (beetje kleiner dan de 18px balk), met
+   doel-SOC erin (tekst via JS); versleepbaar. Eigen autokleur. */
 #leap-meter .accu-marker-doel,
 #tesla-meter .accu-marker-doel {
-  width: 22px;
-  height: 22px;
+  width: 15px;
+  height: 15px;
   border-left: none;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 8px;
+  font-weight: 700;
   line-height: 1;
   color: #fff;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  z-index: 1;
 }
 
 #leap-meter .accu-marker-doel {
@@ -314,6 +348,12 @@ h1 {
 
 #tesla-meter .accu-marker-doel {
   background: #0b3d91; /* Max donkerblauw */
+}
+
+/* na verslepen: lichtgekleurd todat de auto de waarde bevestigt */
+#leap-meter .accu-marker-doel.pending,
+#tesla-meter .accu-marker-doel.pending {
+  filter: brightness(1.7) saturate(0.4);
 }
 
 /* huidige status: klein driehoekje met de punt naar boven, precies tegen de balk aan */
