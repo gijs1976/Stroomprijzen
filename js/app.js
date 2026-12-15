@@ -1059,14 +1059,14 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
     // Tijdens de bevestigings-pendel de VERWACHTE waarde tonen (anders springt
     // het bolletje terug zodra de eerste (nog oude) status binnenkomt).
     const verwacht = doelVerwacht[naam];
-    const limiet = verwacht && Date.now() < verwacht.tot
+    const limiet = verwacht
       ? verwacht.waarde
       : (data.chargeLimit !== null && data.chargeLimit !== undefined ? data.chargeLimit : null);
     if (limiet !== null) {
       doelMarker.hidden = false;
       doelMarker.style.left = `${Math.min(96, Math.max(4, Number(limiet)))}%`;
       doelMarker.textContent = `${Math.round(Number(limiet))}`;
-      doelMarker.classList.toggle("pending", !!verwacht && Date.now() < verwacht.tot);
+      doelMarker.classList.toggle("pending", !!verwacht);
     } else {
       doelMarker.hidden = true;
       doelMarker.textContent = "";
@@ -2406,7 +2406,7 @@ const DOEL_PENDEL_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="n
 const doelSaveSvg = new WeakMap();
 const doelVerwacht = { leap: null, tesla: null };
 const doelDesync = { leap: null, tesla: null };
-const DOEL_BEVESTIG_MS = 180000;
+const DOEL_BEVESTIG_MS = 600000; // harde cap: daarna echt als mislukt beschouwen
 
 function werkDoelKnopBij(naam, inputEl, knopEl, key) {
   const nuEl = naam === "leap" ? el.leapDoelNu : el.teslaDoelNu;
@@ -2466,6 +2466,15 @@ function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet) {
         if (leapWatchStop) leapWatchStop();
       } else if (teslaWatchStop) {
         teslaWatchStop();
+      }
+    } else {
+      // Alleen afwijzen als de status van NÁ het commando komt (wachtrij bij
+      // GitHub kan een oudere status later publiceren); anders pendel laten staan.
+      const statusData = naam === "leap" ? lastLeapData : lastTeslaData;
+      const statusMs = Date.parse((statusData && statusData.updatedAt) || "") || 0;
+      if (statusMs > (verwacht.gestart || 0)) {
+        doelVerwacht[naam] = null;
+        doelDesync[naam] = { verwacht: verwacht.waarde, echt: limiet };
       }
     }
   } else if (!doelDesync[naam]) {
@@ -2528,7 +2537,7 @@ async function doelZet(naam, waarde) {
       const data = naam === "leap" ? lastLeapData : lastTeslaData;
       if (data) data.chargeLimit = waarde;
       doelDesync[naam] = null;
-      doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS };
+      doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS, gestart: Date.now() };
       werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
       // meteen re-render zodat het bolletje direct 'pending' (licht) wordt
       if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
