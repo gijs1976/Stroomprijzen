@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 26,
-    "tesla": 23
+    "tesla": 24
   },
   "laatsteLimiet": {
     "leap": 90,
@@ -41,7 +41,7 @@
   },
   "appLaden": {
     "leap": false,
-    "tesla": false
+    "tesla": true
   },
   "teLangzaam": {
     "leap": "",
@@ -61,13 +61,11 @@
         1797382800000,
         1797386400000,
         1797390000000,
-        1797393600000,
-        1797397200000
+        1797393600000
       ],
-      "melding": "",
-      "nodig": 7
+      "melding": "8 uur nodig; op eindtijd 06:00 opgeladen tot 84%",
+      "nodig": 8
     }
   },
-  "updatedAt": "2026-12-15T23:00:38+00:00",
-  "settingsTs": 1797375630603
+  "updatedAt": "2026-12-15T23:01:24+00:00"
 }
