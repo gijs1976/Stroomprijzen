@@ -41,7 +41,7 @@
   },
   "appLaden": {
     "leap": false,
-    "tesla": true
+    "tesla": false
   },
   "teLangzaam": {
     "leap": "",
@@ -63,9 +63,9 @@
         1797390000000,
         1797393600000
       ],
-      "melding": "8 uur nodig; op eindtijd 06:00 opgeladen tot 84%",
-      "nodig": 8
+      "melding": "7 uur nodig; op eindtijd 06:00 opgeladen tot 89%",
+      "nodig": 7
     }
   },
-  "updatedAt": "2026-12-15T23:01:24+00:00"
+  "updatedAt": "2026-12-15T23:01:42+00:00"
 }
