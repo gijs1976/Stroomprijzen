@@ -311,6 +311,12 @@ h1 {
   animation: car-meter-puls 1.2s ease-in-out infinite;
 }
 
+/* thuisaccu: ontladen = pulserend blauw (default car-meter fill is al blauw, hier de puls) */
+#accu-meter .accu-meter-fill.ontladen {
+  background: #4fc3f7;
+  animation: car-meter-puls 1.2s ease-in-out infinite;
+}
+
 @keyframes car-meter-puls {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.5); }

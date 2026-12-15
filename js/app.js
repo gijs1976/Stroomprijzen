@@ -1021,7 +1021,7 @@ function restLaadtijdTekst(data) {
 // Meter: de hele balk is altijd de rood->groen gradient (achtergrond van de
 // meter); het raampje markeert de huidige stand.
 function zetMeter(meter, fill, pct, doelPct = null) {
-  fill.style.width = "0%";
+  fill.style.width = `${Math.max(0, Math.min(100, Number(pct)))}%`;
   const marker = meter.querySelector(".accu-marker");
   if (marker) marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
   // laaddoel als indicator-streepje (zelfde stijl als in de thuisaccu-balk)
@@ -1495,8 +1495,11 @@ async function loadAccuStatus() {
     const soc = Math.max(0, Math.min(100, Number(data.soc)));
     lastAccuSoc = soc;
     lastAccuPowerW = typeof data.powerW === "number" ? data.powerW : null;
-    // meter: rood 0% -> groen 100%, raampje op de huidige stand
+    // meter: vanaf links gevuld tot SOC; kleur/puls via powerW (zie hieronder)
     zetMeter(el.accuMeterFill.parentElement, el.accuMeterFill, soc);
+    const pw0 = typeof data.powerW === "number" ? data.powerW : null;
+    el.accuMeterFill.classList.toggle("laden", pw0 !== null && pw0 < -200);   // opladen: pulserend groen
+    el.accuMeterFill.classList.toggle("ontladen", pw0 !== null && pw0 > 200);  // ontladen: pulserend blauw
     let tijd = "";
     if (data.updatedAt) {
       tijd = ` (${new Intl.DateTimeFormat("nl-NL", {
