@@ -1888,6 +1888,7 @@ function renderTeslaStatus(data) {
   beheerLaadMonitor("tesla", data);
   werkSessieBij("tesla", data);
   werkAccuWaarschuwingBij();
+  werkAccuPrognoseBij(); // prognose-marker op de accu-balk ook bij tesla-updates
   if (teslaWacht) {
     const stopTekstTesla = slimStopTekst("tesla");
     const volgendeWekTesla = teslaOffline ? volgendBlokStart("tesla") : null;
