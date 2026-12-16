@@ -14,5 +14,7 @@
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "updatedAt": "2026-12-16T14:42:45+00:00"
+  "dataTimestamp": "2026-12-16T13:57:26",
+  "asleep": false,
+  "updatedAt": "2026-12-16T14:44:09+00:00"
 }
