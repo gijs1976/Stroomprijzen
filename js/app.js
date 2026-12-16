@@ -1319,7 +1319,8 @@ function renderLeapStatus(data) {
     werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
   }
   el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
-  const klaar = !leapCharging && data.plugged === true
+  // idem: bij pending doel-wijziging (doelVerwacht) sowieso niet klaar
+  const klaar = !leapCharging && data.plugged === true && !doelVerwacht.leap
     && data.soc !== null && data.soc !== undefined
     && data.chargeLimit !== null && data.chargeLimit !== undefined
     && data.soc >= data.chargeLimit;
@@ -1390,7 +1391,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v296";
+const APP_VERSION = "v297";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1940,11 +1941,16 @@ function renderTeslaStatus(data) {
     werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
   }
   el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
-  const klaar = !teslaCharging && data.plugged === true && (
-    data.laadstaat === "Complete"
-    || (data.soc !== null && data.soc !== undefined
-      && data.chargeLimit !== null && data.chargeLimit !== undefined
-      && data.soc >= data.chargeLimit)
+  // Als soc én doel bekend zijn, beslist ALLEEN soc >= chargeLimit: de auto
+  // rapporteert laadstaat "Complete" ook ná een nieuw hoger doel, tot hij
+  // zelf weer start — dat mag het vinkje niet blijven tonen. Bij een pending
+  // doel-wijziging (doelVerwacht) sowieso niet klaar.
+  const doelBekendTesla = data.soc !== null && data.soc !== undefined
+    && data.chargeLimit !== null && data.chargeLimit !== undefined;
+  const klaar = !teslaCharging && data.plugged === true && !doelVerwacht.tesla && (
+    doelBekendTesla
+      ? data.soc >= data.chargeLimit
+      : data.laadstaat === "Complete"
   );
   el.teslaCharge.classList.toggle("klaar", klaar);
   teslaKlaar = klaar;
