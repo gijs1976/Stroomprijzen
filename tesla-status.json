@@ -18,7 +18,7 @@
   "cable": "IEC",
   "geplandAan": false,
   "geplandStart": null,
-  "asleep": false,
-  "dataTimestamp": "2026-12-16T20:01:07+00:00",
-  "updatedAt": "2026-12-16T20:01:07+00:00"
+  "asleep": true,
+  "dataTimestamp": "2026-12-16T20:00:46+00:00",
+  "updatedAt": "2026-12-16T20:03:15+00:00"
 }
