@@ -1389,7 +1389,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v286";
+const APP_VERSION = "v287";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2595,9 +2595,11 @@ function bindDoelMarkerDrag(naam, meter) {
   const marker = meter.querySelector(".accu-marker-doel");
   if (!marker) return;
   let dragging = false;
+  let dragWaarde = null; // render tussendoor mag textContent resetten; deze niet
   marker.addEventListener("pointerdown", (event) => {
     if (marker.hidden) return;
     dragging = true;
+    dragWaarde = null;
     marker.setPointerCapture(event.pointerId);
     event.preventDefault();
   });
@@ -2605,18 +2607,20 @@ function bindDoelMarkerDrag(naam, meter) {
     if (!dragging) return;
     const rect = meter.getBoundingClientRect();
     const pct = Math.min(100, Math.max(50, Math.round(((event.clientX - rect.left) / rect.width) * 100)));
+    dragWaarde = pct;
     marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
     marker.textContent = `${pct}`;
   });
   marker.addEventListener("pointerup", async () => {
     if (!dragging) return;
     dragging = false;
-    const waarde = Math.round(Number(marker.textContent));
+    const waarde = dragWaarde ?? Math.round(Number(marker.textContent));
+    dragWaarde = null;
     if (Number.isFinite(waarde) && waarde >= 50 && waarde <= 100) {
       await doelZet(naam, waarde);
     }
   });
-  marker.addEventListener("pointercancel", () => { dragging = false; });
+  marker.addEventListener("pointercancel", () => { dragging = false; dragWaarde = null; });
 }
 bindDoelMarkerDrag("leap", el.leapMeter);
 bindDoelMarkerDrag("tesla", el.teslaMeter);
