@@ -1082,10 +1082,10 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
         if (slimAan) {
           if (data.charging === true && inBlok) {
             const klaar = slimKlaarOm(naam, data);
-            label = klaar ? `SL (klaar om ${klaar})` : "SL";
+            label = klaar ? `SL klaar om ${klaar}` : "SL";
           } else if (data.charging !== true) {
             const volgende = volgendBlokStart(naam);
-            if (volgende !== null) label = `SL (${formatClock(volgende)})`;
+            if (volgende !== null) label = `SL om ${formatClock(volgende)}`;
           }
         }
         if (label) {
@@ -1431,7 +1431,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v309";
+const APP_VERSION = "v310";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
