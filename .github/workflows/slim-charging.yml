@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: stroomprijzen
+  group: stroomprijzen-tesla
   cancel-in-progress: false
 
 permissions:

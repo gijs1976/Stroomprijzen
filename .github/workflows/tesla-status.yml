@@ -6,7 +6,7 @@ on:
 concurrency:
   # Zelfde groep als slim-charging en tesla-command: zo draaien de
   # Tesla-tokenstappen nooit tegelijk (refresh-token rotatie-race -> 401).
-  group: stroomprijzen
+  group: stroomprijzen-tesla
   cancel-in-progress: false
 
 permissions:
