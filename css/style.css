@@ -316,15 +316,21 @@ h1 {
 .accu-plug svg {
   transform: rotate(90deg); /* stekker 90° naar rechts: kabel wijst naar links */
 }
-/* niet aangesloten maar slimladen aan: kruisje door de stekker */
+/* niet aangesloten maar slimladen aan: echt kruisje (twee dunne diagonalen) door de stekker */
+.accu-plug.plug-off::before,
 .accu-plug.plug-off::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 1px;
+  right: 1px;
   top: 50%;
-  border-top: 2px solid rgba(255, 255, 255, 0.95);
-  transform: rotate(-35deg);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+}
+.accu-plug.plug-off::before {
+  transform: rotate(38deg);
+}
+.accu-plug.plug-off::after {
+  transform: rotate(-38deg);
 }
 /* slim-laden bezig: "S (starttijd)" achter het stekkericoontje */
 .accu-plug-s {
