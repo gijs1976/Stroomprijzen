@@ -311,6 +311,9 @@ h1 {
   color: rgba(255, 255, 255, 0.92);
   pointer-events: none;
 }
+.accu-plug svg {
+  transform: rotate(90deg); /* stekker 90° naar rechts: kabel wijst naar links */
+}
 .accu-plug[hidden] {
   display: none;
 }
