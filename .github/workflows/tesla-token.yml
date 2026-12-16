@@ -1,0 +1,51 @@
+name: Tesla token
+
+# Enige plek die het refresh-token gebruikt/roteert (single-use bij Tesla).
+# Slaat het access-token op in de Actions-cache; consumers (tesla-status,
+# tesla-command, slim-charging) lezen die cache en refreshen via deze
+# workflow alleen als het token ontbreekt/verlopen is (401).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *" # access-token ~8h geldig; elke 6h verversen is ruim
+
+concurrency:
+  group: tesla-token
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  token:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installeer pynacl
+        run: pip install pynacl
+
+      - name: Vernieuw access-token (refresh + rotate secret via PAT)
+        env:
+          TESLA_CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+          TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
+          TESLA_VIN: ${{ secrets.TESLA_VIN }}
+          TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
+        run: python scripts/tesla_token.py
+
+      - name: Sla token op in cache voor consumers
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            tesla-token.txt
+            tesla-vin.txt
+            tesla-name.txt
+            tesla-id.txt
+            tesla-token-expiry.txt
+          key: tesla-token-${{ github.run_id }}
+          restore-keys: tesla-token-

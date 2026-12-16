@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import urllib.error
+import time
 import urllib.request
 from urllib.parse import urlencode
 
@@ -132,6 +133,40 @@ def acquire():
     }
 
 
+def slim_token_overslaan():
+    """SLIM_TOKEN_SKIP=1: bij slim-laden uit voor Tesla hoeft het token niet ververst."""
+    if os.environ.get("SLIM_TOKEN_SKIP") != "1":
+        return False
+    try:
+        with open("slim-state.json", encoding="utf-8") as handle:
+            aufgeladen = json.load(handle)
+    except (OSError, ValueError):
+        aufgeladen = None
+    slim = (opgeladen or {}).get("slim") or {}
+    return isinstance(opgeladen, dict) and isinstance(slim, dict) and slim.get("tesla") is False
+
+
+def check():
+    """Exit 0 als er een geldige (niet-verlopen) access-token in de cache staat,
+    anders 42. Bij SLIM_TOKEN_SKIP en slim.tesla=uit -> 0 (niets nodig)."""
+    if slim_token_overslaan():
+        print("Slim laden staat uit voor Tesla; token check overgeslagen")
+        return 0
+    try:
+        with open("tesla-token.txt") as handle:
+            token = handle.read().strip()
+        with open("tesla-token-expiry.txt") as handle:
+            expiry = float(handle.read().strip())
+    except (OSError, ValueError):
+        print("Geen token in cache")
+        return 42
+    if not token or expiry < time.time() + 300:
+        print("Token verlopen of bijna verlopen")
+        return 42
+    print("Token OK uit cache")
+    return 0
+
+
 def main():
     if os.environ.get("SLIM_TOKEN_SKIP") == "1":
         opgeslagen = None
@@ -149,6 +184,9 @@ def main():
         return 0
     with open("tesla-token.txt", "w") as handle:
         handle.write(session["access_token"])
+    # access-token is ~8h geldig; noteer vervaltijd zodat consumers kunnen checken
+    with open("tesla-token-expiry.txt", "w") as handle:
+        handle.write(str(time.time() + 7 * 3600))
     with open("tesla-vin.txt", "w") as handle:
         handle.write(session["vin"])
     if session["display_name"]:
@@ -160,4 +198,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "check":
+        sys.exit(check())
     sys.exit(main())

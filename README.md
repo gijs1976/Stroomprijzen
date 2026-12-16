@@ -57,6 +57,14 @@ automatisch mee. "Tesla commando" (`tesla-command.yml`) en "Leapmotor commando"
 (`leapmotor-command.yml`) versturen `charging-start`,
 `charging-stop` of `set-charging-limit`; bij Tesla via de REST Fleet API (de Model S is
 een legacy-voertuig en ondersteunt het ondertekende commandoprotocol niet).
+## Tesla token (refresh-serIALisatie)
+
+"Tesla token" (`tesla-token.yml`, groep `tesla-token`) is de énige workflow die
+het refresh-token gebruikt/roteert; draait elke 6 uur + handmatig en slaat het
+access-token op in de Actions-cache. "Tesla status", "Tesla commando" en
+"Slim laden" hebben elk een eigen concurrency-groep, lezen het access-token uit
+die cache en refreshen alléén via "Tesla token" als het ontbreekt/verlopen is.
+
 Zet bij het developer-app op developer.tesla.com de allowed origin
 `https://gijs1976.github.io` en de redirect URI
 `https://gijs1976.github.io/Stroomprijzen/`.

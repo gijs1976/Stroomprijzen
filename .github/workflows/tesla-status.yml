@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Zelfde groep als slim-charging en tesla-command: zo draaien de
-  # Tesla-tokenstappen nooit tegelijk (refresh-token rotatie-race -> 401).
-  group: stroomprijzen-tesla
+  # Eigen groep: alleen het token refresht nog in de geserialiseerde
+  # tesla-token.yml (groep tesla-token); deze workflow leest het access-token
+  # uit de cache en refresht alléén via die workflow bij 401/verlopen.
+  group: tesla-status
   cancel-in-progress: false
 
 permissions:
@@ -25,6 +26,53 @@ jobs:
 
       - name: Installeer pynacl
         run: pip install pynacl
+
+      - name: Herstel Tesla access-token uit cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            tesla-token.txt
+            tesla-vin.txt
+            tesla-name.txt
+            tesla-id.txt
+            tesla-token-expiry.txt
+          key: tesla-token-restore-${{ github.run_id }}
+          restore-keys: tesla-token-
+
+      - name: Token check (refresh via tesla-token.yml indien nodig)
+        id: token-check
+        env:
+          TESLA_CLIENT_ID: ${{ secrets.TESLA_CLIENT_ID }}
+          TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
+          TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
+          TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if python scripts/tesla_token.py check; then
+            echo "token OK uit cache"
+            exit 0
+          fi
+          echo "Token ontbreekt/verlopen; start tesla-token.yml"
+          gh workflow run tesla-token.yml --repo gijs1976/Stroomprijzen --ref main
+          for i in $(seq 1 40); do
+            s=$(gh run list --workflow tesla-token.yml --repo gijs1976/Stroomprijzen --limit 1 --json status --jq '.[0].status' 2>/dev/null || echo "")
+            [ "$s" = "completed" ] && break
+            sleep 15
+          done
+          echo "refresh=ja" >> "$GITHUB_OUTPUT"
+
+      - name: Herstel token opnieuw uit cache na refresh
+        if: steps.token-check.outputs.refresh == 'ja'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            tesla-token.txt
+            tesla-vin.txt
+            tesla-name.txt
+            tesla-id.txt
+            tesla-token-expiry.txt
+          key: tesla-token-restore2-${{ github.run_id }}
+          restore-keys: tesla-token-
 
       - name: Haal Tesla-status op
         env:
