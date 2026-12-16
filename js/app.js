@@ -1196,8 +1196,7 @@ function renderLeapStatus(data) {
   el.leapToken.hidden = true;
   // Bij aangesloten staat SoC% + vermogen in de balk; tekst houdt dan geen %/kW/Aangesloten
   const leapPlugged = data.plugged === true;
-  const leapSocIndex = !leapPlugged && data.soc !== null && data.soc !== undefined ? parts.length : -1;
-  if (leapSocIndex !== -1) parts.push(`${Math.round(data.soc)}%`);
+  // % staat rechts naast de balk; niet nogmaals in de statusregel
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
   if (data.charging) {
     parts.push(leapPlugged || !data.powerKw ? "Laden" : `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)`);
@@ -1223,8 +1222,7 @@ function renderLeapStatus(data) {
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
   el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, STATUS_STALE_MS));
-  tegelTekst(el.leapText, parts,
-    leapSocIndex !== -1 && data.soc < slimCentraal.minSoc ? leapSocIndex : -1);
+  tegelTekst(el.leapText, parts, -1);
   werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapPower, el.leapSoc, data,
     data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc, "leap");
   el.leapText.classList.toggle("waarschuwing", onverwacht);
@@ -1804,7 +1802,6 @@ function renderTeslaStatus(data) {
   const thuis = data.thuis === true ? true : data.thuis === false ? false : leesThuisKey(TESLA_THUIS_KEY);
   schrijfThuis(TESLA_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Tesla"];
-  let teslaSocIndex = -1;
   const teslaPlugged = data.plugged === true;
   if (data.asleep) {
     // Slaapt: toon de laatst bekende SOC tussen haakjes op dezelfde plek
@@ -1817,16 +1814,9 @@ function renderTeslaStatus(data) {
         laatstSoc = NaN;
       }
     }
-    if (Number.isFinite(laatstSoc)) {
-      parts.push(`(${Math.round(laatstSoc)}%)`);
-    }
     parts.push("Slaapt");
   } else {
     if (data.soc !== null && data.soc !== undefined) {
-      if (!teslaPlugged) {
-        teslaSocIndex = parts.length;
-        parts.push(`${Math.round(data.soc)}%`);
-      }
       const rangeKm = data.rangeKm !== null && data.rangeKm !== undefined
         ? data.rangeKm
         : (Number.isFinite(data.soc) ? Math.round(data.soc * 3.4) : null);
@@ -1857,8 +1847,7 @@ function renderTeslaStatus(data) {
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, STATUS_STALE_MS));
-  tegelTekst(el.teslaText, parts,
-    teslaSocIndex !== -1 && data.soc < slimCentraal.minSoc ? teslaSocIndex : -1);
+  tegelTekst(el.teslaText, parts, -1);
   werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaPower, el.teslaSoc, data,
     data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc, "tesla");
   el.teslaText.classList.toggle("waarschuwing", onverwacht);

@@ -19,9 +19,11 @@ def build_status(data, display_name, vin):
     speed_mph = drive.get("speed")
     speed_kmh = round(speed_mph * MIJL_NAAR_KM, 1) if speed_mph else 0.0
     driving = bool(speed_mph)
+    # battery_range = realistische range (op basis van recent verbruik, zoals in
+    # de Tesla-app); est/ideal zijn optimistischer. Fallback op soc in de app.
     range_miles = (
-        charge.get("est_battery_range")
-        or charge.get("battery_range")
+        charge.get("battery_range")
+        or charge.get("est_battery_range")
         or charge.get("ideal_battery_range")
     )
     locatie = data.get("location_data") or {}
