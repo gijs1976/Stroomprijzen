@@ -3,11 +3,11 @@
   "vin": "5YJSA3H19EFP29949",
   "soc": 78,
   "rangeKm": 266,
-  "charging": true,
+  "charging": false,
   "plugged": true,
-  "laadstaat": "Charging",
-  "powerKw": 7.0,
-  "restLaadtijdUur": 1.67,
+  "laadstaat": "Stopped",
+  "powerKw": 0.0,
+  "restLaadtijdUur": 1.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -19,6 +19,6 @@
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "dataTimestamp": "2026-12-16T19:16:02+00:00",
-  "updatedAt": "2026-12-16T19:16:03+00:00"
+  "dataTimestamp": "2026-12-16T19:20:59+00:00",
+  "updatedAt": "2026-12-16T19:20:59+00:00"
 }
