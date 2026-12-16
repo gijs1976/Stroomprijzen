@@ -2453,16 +2453,11 @@ function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet) {
       } else if (teslaWatchStop) {
         teslaWatchStop();
       }
-    } else {
-      // Alleen afwijzen als de status van NÁ het commando komt (wachtrij bij
-      // GitHub kan een oudere status later publiceren); anders pendel laten staan.
-      const statusData = naam === "leap" ? lastLeapData : lastTeslaData;
-      const statusMs = Date.parse((statusData && statusData.updatedAt) || "") || 0;
-      if (statusMs > (verwacht.gestart || 0)) {
-        doelVerwacht[naam] = null;
-        doelDesync[naam] = { verwacht: verwacht.waarde, echt: limiet };
-      }
     }
+    // Let op: géén vervroegde afwijzing op mismatch — een status-run die vóór
+    // het commando in de wachtrij stond, kan met een nieuwere updatedAt tóch
+    // de oude waarde publiceren (out-of-order). Alleen een match bevestigt;
+    // bij echte afwijzing grijpt de cap (DOEL_BEVESTIG_MS) in werkDoelKnopBij.
   } else if (!doelDesync[naam]) {
     let opgeslagen = null;
     try {
