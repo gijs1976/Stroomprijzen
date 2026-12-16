@@ -934,7 +934,7 @@ h1 {
   top: 0;
   bottom: 0;   /* helemaal binnen de omkadering */
   width: 8px; /* 2px breder dan eerst */
-  border-radius: 11px 0 0 11px; /* iets ronder dan de pure binnenradius, sluit mooier aan in de hoek */
+  border-radius: 12px 0 0 12px; /* zelfde radius als de tegelhoek (--radius) */
 }
 
 #leap-status::before {
