@@ -1062,9 +1062,16 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
   const pct = soc === null || soc === undefined ? 0 : Math.max(0, Math.min(100, Number(soc)));
   fill.style.width = `${pct}%`;
   fill.style.setProperty("--soc", `${pct}%`);
-  // kleur: laden = pulserend groen, aangesloten = groen, anders blauw
+  // kleur: laden = pulserend groen, aangesloten én op/boven doel = groen,
+  // anders blauw. Bij een nieuw hoger doel (ook pending) dus weer blauw.
+  const socBekend = soc !== null && soc !== undefined;
+  const doelBekend = socBekend && data.chargeLimit !== null && data.chargeLimit !== undefined;
+  const pendingDoel = doelVerwacht[naam];
+  const doelBovenSoc = pendingDoel
+    ? Number(pendingDoel.waarde) > Number(soc)
+    : (doelBekend && Number(data.soc) < Number(data.chargeLimit));
   fill.classList.toggle("laden", data.charging === true);
-  fill.classList.toggle("aangesloten", data.charging !== true && data.plugged === true);
+  fill.classList.toggle("aangesloten", data.charging !== true && data.plugged === true && !doelBovenSoc);
   socEl.textContent = `${Math.round(pct)}%`;
   socEl.classList.toggle("soc-laag", socLaag);
   const doelMarker = meter.querySelector(".accu-marker-doel");
@@ -1391,7 +1398,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v297";
+const APP_VERSION = "v298";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
