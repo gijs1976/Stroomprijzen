@@ -322,10 +322,10 @@ h1 {
 .accu-plug.plug-off::after {
   content: "";
   position: absolute;
-  left: 5px;
-  right: -3px; /* kruis 5px naar rechts */
-  top: calc(50% - 2px); /* en 2px omhoog */
-  border-top: 1px solid rgba(255, 255, 255, 0.95); /* nog dunner */
+  left: 3px;
+  right: -1px; /* kruis 2px naar links tov vorige stand */
+  top: 50%; /* en 2px naar beneden */
+  border-top: 1.5px solid rgba(255, 255, 255, 0.95); /* iets dikker */
 }
 .accu-plug.plug-off::before {
   transform: rotate(38deg);
