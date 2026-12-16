@@ -6,7 +6,7 @@
   "plugged": false,
   "powerKw": 0.0,
   "restLaadtijdMin": null,
-  "chargeLimit": 78,
+  "chargeLimit": 100,
   "socSetting": 100,
   "driving": false,
   "parked": true,
@@ -16,5 +16,5 @@
   "lon": 5.24,
   "dataTimestamp": "2026-12-16T23:03:56",
   "asleep": false,
-  "updatedAt": "2026-12-16T23:30:54+00:00"
+  "updatedAt": "2026-12-16T23:31:11+00:00"
 }
