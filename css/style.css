@@ -274,7 +274,7 @@ h1 {
 
 /* --- auto-balken (car-meter): altijd zichtbaar, vanaf links gevuld tot SOC --- */
 .car-meter {
-  background: var(--surface-raised); /* neutrale track, origineel licht grijs */
+  background: var(--line); /* zelfde grijs als de slimladen-toggle-track */
   cursor: pointer; /* tik op de balk zet het doel-SOC */
 }
 
