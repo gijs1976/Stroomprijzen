@@ -1369,10 +1369,5 @@ h1 {
     color: #5f7189;
   }
 
-  .accu-power {
-    color: var(--text);
-    text-shadow: 0 0 4px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.8);
-  }
-
 
 }
