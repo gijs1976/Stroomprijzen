@@ -1207,7 +1207,7 @@ function renderLeapStatus(data) {
     // net als bij geparkeerd: R (plaatsnaam) via de coördinaten uit de status
     parts.push(plaatsen.leap ? `R (${plaatsen.leap})` : "Rijden");
     werkPlaatsBij("leap", data);
-  } else if (!leapPlugged && data.parked) {
+  } else if (data.parked) {
     // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
     parts.push(thuis === true ? "Thuis" : plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
     if (thuis !== true) werkPlaatsBij("leap", data);
@@ -1827,7 +1827,10 @@ function renderTeslaStatus(data) {
         teslaSocIndex = parts.length;
         parts.push(`${Math.round(data.soc)}%`);
       }
-      parts.push(`${Math.round(data.soc * 3.4)} km`);
+      const rangeKm = data.rangeKm !== null && data.rangeKm !== undefined
+        ? data.rangeKm
+        : (Number.isFinite(data.soc) ? Math.round(data.soc * 3.4) : null);
+      if (rangeKm !== null) parts.push(`${Math.round(rangeKm)} km`);
     }
     if (data.charging) {
       parts.push(teslaPlugged || !data.powerKw ? "Laden" : `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)`);
@@ -1837,7 +1840,7 @@ function renderTeslaStatus(data) {
       // net als bij geparkeerd: R (plaatsnaam) via de coördinaten uit de status
       parts.push(plaatsen.tesla ? `R (${plaatsen.tesla})` : "Rijden");
       werkPlaatsBij("tesla", data);
-    } else if (!teslaPlugged && data.parked) {
+    } else if (data.parked) {
       // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
       parts.push(thuis === true ? "Thuis" : plaatsen.tesla ? `P (${plaatsen.tesla})` : "Geparkeerd");
       if (thuis !== true) werkPlaatsBij("tesla", data);
