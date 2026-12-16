@@ -111,11 +111,6 @@ jobs:
           done
           exit 1
 
-      - name: Trigger Pages deploy
-        if: steps.publiceer.outputs.gewijzigd == 'ja'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run "Deploy naar GitHub Pages" --repo gijs1976/Stroomprijzen --ref main
 
       - name: Slim laden starten als een toggle aan staat
         env:
