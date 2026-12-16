@@ -300,6 +300,21 @@ h1 {
   display: none; /* soc-driehoekje weg in de auto-balken */
 }
 
+/* stekkericoontje links in de auto-balk zolang de auto is aangesloten */
+.accu-plug {
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  color: rgba(255, 255, 255, 0.92);
+  pointer-events: none;
+}
+.accu-plug[hidden] {
+  display: none;
+}
+
 /* laaddoel in de auto-balken: bolletje (beetje kleiner dan de 18px balk), met
    doel-SOC erin (tekst via JS); versleepbaar. Eigen autokleur. */
 #leap-meter .accu-marker-doel,

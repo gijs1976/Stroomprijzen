@@ -1072,6 +1072,9 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
     : (doelBekend && Number(data.soc) < Number(data.chargeLimit));
   fill.classList.toggle("laden", data.charging === true);
   fill.classList.toggle("aangesloten", data.charging !== true && data.plugged === true && !doelBovenSoc);
+  // stekkericoontje links in de balk als de auto is aangesloten
+  const plugEl = meter.querySelector(".accu-plug");
+  if (plugEl) plugEl.hidden = data.plugged !== true;
   socEl.textContent = `${Math.round(pct)}%`;
   socEl.classList.toggle("soc-laag", socLaag);
   const doelMarker = meter.querySelector(".accu-marker-doel");
@@ -1398,7 +1401,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v298";
+const APP_VERSION = "v299";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
