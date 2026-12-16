@@ -23,10 +23,17 @@ SLAAP_GRENS = timedelta(minutes=90)
 def iso_dt(waarde):
     """collectTime (datetime of string) naar ISO-8601; None als onbekend."""
     if isinstance(waarde, datetime):
-        return waarde.isoformat(timespec="seconds")
+        # naive datetime = UTC (zelfde aanname als slaapt()); zonder offset leest de app het als lokale tijd
+        moment = waarde if waarde.tzinfo else waarde.replace(tzinfo=timezone.utc)
+        return moment.isoformat(timespec="seconds")
     if isinstance(waarde, str):
         try:
-            return datetime.fromisoformat(waarde).isoformat(timespec="seconds")
+            dt = datetime.fromisoformat(waarde)
+            # collectTime komt uit de API als UTC-zonder-offset; naive waarden als UTC labelen,
+            # anders leest new Date() in de app de tijd als lokale tijd (een uur te vroeg in NL)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.isoformat(timespec="seconds")
         except ValueError:
             return None
     return None
