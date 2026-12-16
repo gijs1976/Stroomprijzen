@@ -822,15 +822,6 @@ function pasChargeLimitMonotoon(naam, data) {
   return data;
 }
 
-function toonBezigMelding(naam) {
-  const reden = pollReden[naam] || "onbekende actie";
-  let elm = null;
-  if (naam === "leap") elm = el.leapText;
-  else if (naam === "tesla") elm = el.teslaText;
-  else if (naam === "accu") elm = el.accuStatus.querySelector(".card-label");
-  else if (naam === "solaredge") elm = el.solaredgeText;
-  if (elm) elm.textContent = `Statusupdate al bezig \u2014 gestart door: ${reden}`;
-}
 let leapPolling = false;
 let leapWatchStop = null;
 let lastTeslaUpdatedAt = null;
@@ -1357,7 +1348,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
     leapPolling = false;
     el.leapDot.classList.remove("polling");
   }
-  if (leapPolling) { toonBezigMelding("leap"); return; }
+  if (leapPolling) return; // al bezig: tik is dan gewoon no-op (geen melding)
   const token = readLeapPat();
   if (!token) {
     el.leapToken.hidden = false;
@@ -1401,7 +1392,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v303";
+const APP_VERSION = "v304";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1599,7 +1590,7 @@ async function forceAccuPoll(blink = true, reden = "tik op bolletje") {
     accuPolling = false;
     el.accuDot.classList.remove("polling");
   }
-  if (accuPolling) { toonBezigMelding("accu"); return; }
+  if (accuPolling) return; // al bezig: tik is dan gewoon no-op (geen melding)
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -1703,7 +1694,7 @@ async function forceSolaredgePoll(blink = true, reden = "tik op bolletje") {
     solaredgePolling = false;
     el.solaredgeDot.classList.remove("polling");
   }
-  if (solaredgePolling) { toonBezigMelding("solaredge"); return; }
+  if (solaredgePolling) return; // al bezig: tik is dan gewoon no-op (geen melding)
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -2057,7 +2048,7 @@ async function forceTeslaPoll(dispatch = true, blink = true, reden = "tik op bol
     teslaPolling = false;
     el.teslaDot.classList.remove("polling");
   }
-  if (teslaPolling) { toonBezigMelding("tesla"); return; }
+  if (teslaPolling) return; // al bezig: tik is dan gewoon no-op (geen melding)
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
@@ -3254,17 +3245,17 @@ function minLadenBijOpen(naam) {
 // thuisaccu, SolarEdge) zodat de data vers is.
 // SolarEdge zit expres NIET in deze automatische verversing (alleen handmatig
 // via het bolletje) om SolarEdge API-credits te sparen.
-// Routine-refreshes (start + 2-min lus) knipperen niet: blink=false.
+// Routine-refreshes (start + 10-min lus) knipperen niet: blink=false.
 function verversAlleStatussen() {
   if (!readLeapPat()) return;
-  forceLeapPoll(true, false, "automatische verversing (2-min lus)");
-  forceTeslaPoll(true, false, "automatische verversing (2-min lus)");
-  forceAccuPoll(false, "automatische verversing (2-min lus)");
+  forceLeapPoll(true, false, "automatische verversing (10-min lus)");
+  forceTeslaPoll(true, false, "automatische verversing (10-min lus)");
+  forceAccuPoll(false, "automatische verversing (10-min lus)");
 }
 load();
 loadAccuStatus();
 loadSolaredgeStatus();
-// Terwijl de app open is: elke 2 minuten alle statussen verversen (workflow-run
+// Terwijl de app open is: elke 10 minuten alle statussen verversen (workflow-run
 // starten; de watch-lus leest daarna de JSON) én de JSONs direct lezen.
 // SolarEdge expres niet in deze lus: die tegel ververst alleen bij starten
 // (init hieronder) of na een handmatige tik op het bolletje.
@@ -3274,8 +3265,8 @@ setInterval(() => {
   loadTeslaStatus();
   loadAccuStatus();
   syncSlimCentraal();
-}, 2 * 60 * 1000);
-// stale-icoontjes worden gezet in de render-functies (elke 2-minuten read hierboven);
+}, 10 * 60 * 1000);
+// stale-icoontjes worden gezet in de render-functies (elke 10-minuten read hierboven);
 // de accuwaarschuwing/prognose landen in loadAccuStatus() en de auto-renders.
 syncSlimCentraal()
   .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus()]))
