@@ -1401,7 +1401,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v301";
+const APP_VERSION = "v302";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2621,17 +2621,19 @@ async function doelZet(naam, waarde) {
         loadLeapStatus();
         loadTeslaStatus();
       }, DOEL_BEVESTIG_MS + 20000);
-      // Als na 2 min nog geen bevestiging: het commando-run kan geannuleerd zijn
-      // (concurrency-groep) — stuur dan één keer automatisch opnieuw.
-      setTimeout(() => {
+      // Als de bevestiging uitblijft (bv. run geannuleerd in de concurrency-groep):
+      // probeer het commando met tussenpozen opnieuw, max 6x. Stopt vanzelf
+      // zodra het doel bevestigd is (doelVerwacht gewist) of de cap afloopt.
+      let pogingen = 0;
+      const retryTimer = setInterval(() => {
+        pogingen += 1;
         const p = doelVerwacht[naam];
-        if (!p || p.waarde !== waarde || p.opnieuw) return;
+        if (!p || p.waarde !== waarde || pogingen > 6) { clearInterval(retryTimer); return; }
         const d = naam === "leap" ? lastLeapData : lastTeslaData;
         if (d && d.chargeLimit !== null && d.chargeLimit !== undefined
-            && Number(d.chargeLimit) === Number(waarde)) return;
-        p.opnieuw = true;
+            && Number(d.chargeLimit) === Number(waarde)) { clearInterval(retryTimer); return; }
         dispatchWorkflow(cfg.url, { actie: "set-charging-limit", percentage: String(waarde) }).catch(() => {});
-      }, 120000);
+      }, 45000);
     } else {
       doelVerwacht[naam] = null;
       bewaarDoelVerwacht(naam);
