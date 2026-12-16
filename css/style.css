@@ -332,13 +332,19 @@ h1 {
 .accu-plug.plug-off::after {
   transform: rotate(-38deg);
 }
-/* slim-laden bezig: "S (starttijd)" achter het stekkericoontje */
+/* slim-laden label "SL (…)": exact in het midden van de accubalk */
 .accu-plug-s {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
   font-size: 9px;
   font-weight: 700;
   color: #fff;
-  margin-left: 2px;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.85);
   white-space: nowrap;
+  pointer-events: none;
 }
 .accu-plug[hidden] {
   display: none;
