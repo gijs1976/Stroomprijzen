@@ -804,6 +804,24 @@ let solaredgePolling = false;
 let solaredgeWatchTimer = null;
 // per bron: door welke actie de lopende statusupdate gestart is
 const pollReden = { leap: null, tesla: null, accu: null, solaredge: null };
+// chargeLimit alleen accepteren van de nieuwste status: een out-of-order publish
+// (status-run die vóór een commando in de wachtrij stond) mag de getoonde
+// doel-SOC niet terugzetten naar een oude waarde.
+const doelStatus = { leap: { waarde: null, at: 0 }, tesla: { waarde: null, at: 0 } };
+function pasChargeLimitMonotoon(naam, data) {
+  if (!data || !data.updatedAt) return data;
+  const st = doelStatus[naam];
+  const ms = Date.parse(data.updatedAt) || 0;
+  if (st.at && ms < st.at) {
+    return { ...data, chargeLimit: st.waarde };
+  }
+  if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
+    st.waarde = data.chargeLimit;
+    st.at = ms;
+  }
+  return data;
+}
+
 function toonBezigMelding(naam) {
   const reden = pollReden[naam] || "onbekende actie";
   let elm = null;
@@ -990,7 +1008,7 @@ async function loadLeapStatus() {
       if (!lastLeapData) el.leapStatus.hidden = true;
       return;
     }
-    renderLeapStatus(data);
+    renderLeapStatus(pasChargeLimitMonotoon("leap", data));
   } catch {
   }
 }
@@ -1958,7 +1976,7 @@ async function loadTeslaStatus() {
       if (!lastTeslaData) el.teslaStatus.hidden = true;
       return;
     }
-    renderTeslaStatus(data);
+    renderTeslaStatus(pasChargeLimitMonotoon("tesla", data));
   } catch {
   }
 }
