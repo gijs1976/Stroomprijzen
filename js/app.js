@@ -1071,21 +1071,29 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
     const slimAan = naam === "leap" ? el.leapSlim.checked : el.teslaSlim.checked;
     const uurNu = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
     const inBlok = slimAan && (laadBlokken[naam]?.uren || []).includes(uurNu);
-    const slimBezig = slimAan && data.charging === true && inBlok;
     const sEl = plugEl.querySelector(".accu-plug-s");
     if (data.plugged === true) {
       plugEl.hidden = false;
       plugEl.classList.remove("plug-off");
-      if (slimBezig && sEl) {
-        const wasLaden = naam === "leap" ? leapWasLaden : teslaWasLaden;
-        const sessie = leesJsonOpslag(SESSIE_KEYS[naam]);
-        const start = wasLaden || (sessie && sessie.start) || null;
-        sEl.hidden = false;
-        sEl.textContent = start
-          ? `S (${new Intl.DateTimeFormat("nl-NL", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(start))})`
-          : "S";
-      } else if (sEl) {
-        sEl.hidden = true;
+      if (sEl) {
+        // slimladen aan + aangesloten: "SL (…)" — wachtend = starttijd van laden,
+        // bezig = "klaar om xx:xx" (verwachte eindtijd)
+        let label = null;
+        if (slimAan) {
+          if (data.charging === true && inBlok) {
+            const klaar = slimKlaarOm(naam, data);
+            label = klaar ? `SL (klaar om ${klaar})` : "SL";
+          } else if (data.charging !== true) {
+            const volgende = volgendBlokStart(naam);
+            if (volgende !== null) label = `SL (${formatClock(volgende)})`;
+          }
+        }
+        if (label) {
+          sEl.hidden = false;
+          sEl.textContent = label;
+        } else {
+          sEl.hidden = true;
+        }
       }
     } else if (slimAan) {
       plugEl.hidden = false;
@@ -1423,7 +1431,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v306";
+const APP_VERSION = "v307";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
