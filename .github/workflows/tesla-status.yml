@@ -42,16 +42,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain tesla-status.json)" ]; then
+          if [ -z "$(git status --porcelain tesla-status.json tesla-laatst-real.json)" ]; then
             echo "Status ongewijzigd; niets te committen"
             exit 0
           fi
           cp tesla-status.json /tmp/tesla-status.json
+          [ -f tesla-laatst-real.json ] && cp tesla-laatst-real.json /tmp/tesla-laatst-real.json
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
             cp /tmp/tesla-status.json tesla-status.json
-            git add tesla-status.json
+            [ -f /tmp/tesla-laatst-real.json ] && cp /tmp/tesla-laatst-real.json tesla-laatst-real.json
+            git add tesla-status.json tesla-laatst-real.json
             git commit -m "Tesla status update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"

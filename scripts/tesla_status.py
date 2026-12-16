@@ -8,6 +8,10 @@ from thuis_check import is_thuis
 import thuis_check
 
 STATUS_FILE = "tesla-status.json"
+# Sidecar met de laatste ECHTE (niet-slapende) status: bij een slapende auto
+# merge't asleep_status hieruit, zodat soc/balk/tekst gevuld blijven. De
+# workflow commit dit bestand samen met tesla-status.json.
+LAATST_REAL_FILE = "tesla-laatst-real.json"
 MIJL_NAAR_KM = 1.609344
 VEHICLE_DATA_URL = "{FLEET_BASE}/api/1/vehicles/{vin}/vehicle_data"
 
@@ -158,12 +162,16 @@ def main():
         status == 200 and (not response or "charge_state" not in response)
     ):
         print("Voertuig slaapt; geen actuele data opgevraagd")
+        # merge vanaf de laatste échte status (sidecar); pas als die ontbreekt
+        # terugvallen op tesla-status.json zelf
         vorige = None
-        try:
-            with open(STATUS_FILE, encoding="utf-8") as handle:
-                vorige = json.load(handle)
-        except (OSError, ValueError):
-            vorige = None
+        for bron in (LAATST_REAL_FILE, STATUS_FILE):
+            try:
+                with open(bron, encoding="utf-8") as handle:
+                    vorige = json.load(handle)
+                break
+            except (OSError, ValueError):
+                vorige = None
         status_json = asleep_status(session.get("display_name"), vin, vorige)
     elif status != 200:
         print(f"Voertuigdata ophalen mislukt: status {status}: {json.dumps(data)[:300]}")
@@ -211,6 +219,10 @@ def main():
 
     with open(STATUS_FILE, "w") as handle:
         json.dump(status_json, handle, indent=2)
+    if not status_json.get("asleep"):
+        # awake: dit is de nieuwe 'laatst bekende echte data' voor slapende runs
+        with open(LAATST_REAL_FILE, "w") as handle:
+            json.dump(status_json, handle, indent=2)
     print(f"Status weggeschreven naar {STATUS_FILE}: soc={status_json['soc']} charging={status_json['charging']}")
     return 0
 
