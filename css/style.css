@@ -324,7 +324,7 @@ h1 {
   position: absolute;
   left: 3px;
   right: -1px; /* kruis 2px naar links tov vorige stand */
-  top: 50%; /* en 2px naar beneden */
+  top: calc(50% - 1px); /* 1px hoger */
   border-top: 1.5px solid rgba(255, 255, 255, 0.95); /* iets dikker */
 }
 .accu-plug.plug-off::before {
