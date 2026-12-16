@@ -204,7 +204,7 @@ h1 {
   display: flex; /* fill plakt rechts als het lege deel */
   min-width: 60px;
   height: 14px;
-  top: 6px; /* visueel 6px lager in de tegel, zonder de rij/tegel te vergroten */
+  top: 8px; /* visueel 8px lager in de tegel, zonder de rij/tegel te vergroten */
   border-radius: 999px;
   /* géén overflow:hidden: het driehoekje (status) hangt ónder de balk */
   /* staaf loopt over de volle breedte van rood (0%) naar groen (100%) */
@@ -305,7 +305,7 @@ h1 {
 /* stekkericoontje links in de auto-balk zolang de auto is aangesloten */
 .accu-plug {
   position: absolute;
-  left: 4px;
+  left: 2px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 2;
@@ -809,7 +809,7 @@ h1 {
   grid-row: 2;
   justify-self: end;
   position: relative;
-  top: 6px; /* zelfde verschuiving als de accubalk: center soc = center balk */
+  top: 8px; /* zelfde verschuiving als de accubalk: center soc = center balk */
 }
 
 .car-soc.soc-laag {
@@ -1319,7 +1319,7 @@ h1 {
   justify-content: space-between;
   color: var(--text-dim);
   font-size: 0.8rem;
-  top: 6px; /* visueel 6px lager in de tegel, zonder de rij/tegel te vergroten */
+  top: 8px; /* visueel 8px lager in de tegel, zonder de rij/tegel te vergroten */
 }
 
 @media (max-width: 560px) {
