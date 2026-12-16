@@ -203,7 +203,7 @@ h1 {
   position: relative;
   display: flex; /* fill plakt rechts als het lege deel */
   min-width: 60px;
-  height: 14px;
+  height: 12px;
   top: 8px; /* visueel 8px lager in de tegel, zonder de rij/tegel te vergroten */
   border-radius: 999px;
   /* géén overflow:hidden: het driehoekje (status) hangt ónder de balk */
