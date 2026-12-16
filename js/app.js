@@ -1229,13 +1229,15 @@ function renderLeapStatus(data) {
     parts.push(thuis === true ? "Thuis" : plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
     if (thuis !== true) werkPlaatsBij("leap", data);
   }
-  if (data.updatedAt) {
+  if (data.asleep) parts.push("Slaapt");
+  const tsBronLeap = data.dataTimestamp || data.updatedAt;
+  if (tsBronLeap) {
     const time = new Intl.DateTimeFormat("nl-NL", {
       timeZone: TZ,
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
-    }).format(new Date(data.updatedAt));
+    }).format(new Date(tsBronLeap));
     parts.push(time);
   }
   lastLeapUpdatedAt = data.updatedAt ?? null;
@@ -1389,7 +1391,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v293";
+const APP_VERSION = "v294";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1822,19 +1824,11 @@ function renderTeslaStatus(data) {
   schrijfThuis(TESLA_THUIS_KEY, data.thuis);
   const parts = [data.vehicle || "Tesla"];
   const teslaPlugged = data.plugged === true;
-  if (data.asleep) {
-    // Slaapt: toon de laatst bekende SOC tussen haakjes op dezelfde plek
-    // als waar de SOC normaal in de tegeltekst staat (direct na de naam).
-    let laatstSoc = slimCentraal.laatsteSoc?.tesla;
-    if (laatstSoc === null || laatstSoc === undefined) {
-      try {
-        laatstSoc = Number(localStorage.getItem(TESLA_SOC_KEY));
-      } catch {
-        laatstSoc = NaN;
-      }
-    }
-    parts.push("Slaapt");
-  } else {
+  // Slaapt: de server stuurt de laatst bekende data gewoon mee — toon die
+  // normaal (balk + tekst) en zet "Slaapt" erbij. De tijd is dan de
+  // data-tijd (dataTimestamp), niet de fetch-tijd.
+  if (data.asleep) parts.push("Slaapt");
+  {
     if (data.soc !== null && data.soc !== undefined) {
       const rangeKm = data.rangeKm !== null && data.rangeKm !== undefined
         ? data.rangeKm
@@ -1855,13 +1849,14 @@ function renderTeslaStatus(data) {
       if (thuis !== true) werkPlaatsBij("tesla", data);
     }
   }
-  if (data.updatedAt) {
+  const tsBronTesla = data.dataTimestamp || data.updatedAt;
+  if (tsBronTesla) {
     const time = new Intl.DateTimeFormat("nl-NL", {
       timeZone: TZ,
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
-    }).format(new Date(data.updatedAt));
+    }).format(new Date(tsBronTesla));
     parts.push(time);
   }
   lastTeslaUpdatedAt = data.updatedAt ?? null;

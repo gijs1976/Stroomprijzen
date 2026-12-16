@@ -1,7 +1,7 @@
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from leapmotor_api import LeapmotorApiClient
 
@@ -14,6 +14,29 @@ SLIM_STATE = "slim-state.json"
 # chargeState-waarden die alleen voorkomen als er een kabel in zit:
 # 1=CHARGING, 2=FINISH, 4=SETTING, 6=PAUSE
 CHARGE_STATE_PLUGGED = {1, 2, 4, 6}
+
+# Als de auto langer dan dit geen eigen data stuurt (collectTime), beschouwen
+# we hem als slapend: de app toont dan de laatst bekende data + "Slaapt".
+SLAAP_GRENS = timedelta(minutes=90)
+
+
+def iso_dt(waarde):
+    """collectTime (datetime of string) naar ISO-8601; None als onbekend."""
+    if isinstance(waarde, datetime):
+        return waarde.isoformat(timespec="seconds")
+    if isinstance(waarde, str):
+        try:
+            return datetime.fromisoformat(waarde).isoformat(timespec="seconds")
+        except ValueError:
+            return None
+    return None
+
+
+def slaapt(collect_time):
+    if isinstance(collect_time, datetime):
+        moment = collect_time if collect_time.tzinfo else collect_time.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - moment) > SLAAP_GRENS
+    return False
 
 
 def herstel_limiet_uit_state():
@@ -123,6 +146,10 @@ def verzamel_status(client, vehicle=None):
         # Coördinaten afgerond op ~1 km: genoeg voor plaatsnaam, niet exact adres
         "lat": round(float(lat), 2) if isinstance(lat, (int, float)) else None,
         "lon": round(float(lon), 2) if isinstance(lon, (int, float)) else None,
+        # dataTimestamp = moment waarop de auto zelf deze data genereerde
+        # (collectTime); bij slapende auto is dit veel ouder dan updatedAt
+        "dataTimestamp": iso_dt(getattr(status, "collect_time", None)),
+        "asleep": slaapt(getattr(status, "collect_time", None)),
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     herstel = herstel_limiet_uit_state()

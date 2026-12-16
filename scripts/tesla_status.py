@@ -12,6 +12,13 @@ MIJL_NAAR_KM = 1.609344
 VEHICLE_DATA_URL = "{FLEET_BASE}/api/1/vehicles/{vin}/vehicle_data"
 
 
+def iso_ms(waarde):
+    """Tesla charge_state.timestamp (epoch ms) naar ISO-8601; None als onbekend."""
+    if isinstance(waarde, (int, float)) and not isinstance(waarde, bool) and waarde > 0:
+        return datetime.fromtimestamp(waarde / 1000, timezone.utc).isoformat(timespec="seconds")
+    return None
+
+
 def build_status(data, display_name, vin):
     charge = (data.get("charge_state") or {})
     drive = (data.get("drive_state") or {})
@@ -57,28 +64,34 @@ def build_status(data, display_name, vin):
         "geplandAan": bool(charge.get("scheduled_charging_pending")),
         "geplandStart": charge.get("scheduled_charging_start_time"),
         "asleep": False,
+        # dataTimestamp = moment waarop de auto zelf deze data genereerde
+        "dataTimestamp": iso_ms(charge.get("timestamp")),
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
 
 
-def asleep_status(display_name, vin):
-    return {
-        "vehicle": display_name or "Tesla",
-        "vin": vin,
-        "soc": None,
-        "rangeKm": None,
-        "charging": False,
-        "plugged": None,
-        "powerKw": 0.0,
-        "restLaadtijdUur": None,
-        "driving": False,
-        "parked": None,
-        "speedKmh": 0.0,
-        "chargeLimit": None,
-        "thuis": None,
+def asleep_status(display_name, vin, vorige=None):
+    """Slapende auto: neem de laatst bekende status als basis, zodat de app
+    balk + tekst normaal kan tonen met de laatst beschikbare data. Alleen
+    updatedAt (fetch-tijd) is vers; dataTimestamp blijft de oude data-tijd."""
+    base = dict(vorige) if isinstance(vorige, dict) else {}
+    oude_data_ts = base.get("dataTimestamp") or base.get("updatedAt")
+    base.update({
+        "vehicle": display_name or base.get("vehicle") or "Tesla",
+        "vin": vin or base.get("vin"),
         "asleep": True,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    }
+    })
+    base["dataTimestamp"] = base.get("dataTimestamp") or oude_data_ts
+    for key, val in {
+        "soc": None, "rangeKm": None, "charging": False, "plugged": None,
+        "laadstaat": "Disconnected", "powerKw": 0.0, "restLaadtijdUur": None,
+        "driving": False, "parked": None, "speedKmh": 0.0, "chargeLimit": None,
+        "thuis": None, "lat": None, "lon": None, "cable": "",
+        "geplandAan": False, "geplandStart": None,
+    }.items():
+        base.setdefault(key, val)
+    return base
 
 
 def sessie_uit_bestanden():
@@ -145,7 +158,13 @@ def main():
         status == 200 and (not response or "charge_state" not in response)
     ):
         print("Voertuig slaapt; geen actuele data opgevraagd")
-        status_json = asleep_status(session.get("display_name"), vin)
+        vorige = None
+        try:
+            with open(STATUS_FILE, encoding="utf-8") as handle:
+                vorige = json.load(handle)
+        except (OSError, ValueError):
+            vorige = None
+        status_json = asleep_status(session.get("display_name"), vin, vorige)
     elif status != 200:
         print(f"Voertuigdata ophalen mislukt: status {status}: {json.dumps(data)[:300]}")
         return 1
