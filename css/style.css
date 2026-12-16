@@ -204,6 +204,7 @@ h1 {
   display: flex; /* fill plakt rechts als het lege deel */
   min-width: 60px;
   height: 14px;
+  margin-top: 6px;
   border-radius: 999px;
   /* géén overflow:hidden: het driehoekje (status) hangt ónder de balk */
   /* staaf loopt over de volle breedte van rood (0%) naar groen (100%) */
@@ -318,12 +319,12 @@ h1 {
   display: none;
 }
 
-/* laaddoel in de auto-balken: bolletje (beetje kleiner dan de 14px balk), met
+/* laaddoel in de auto-balken: bolletje (18px, groter dan de 14px balk), met
    doel-SOC erin (tekst via JS); versleepbaar. Eigen autokleur. */
 #leap-meter .accu-marker-doel,
 #tesla-meter .accu-marker-doel {
-  width: 13px;
-  height: 13px;
+  width: 18px;
+  height: 18px;
   border-left: none;
   border-radius: 50%;
   display: flex;
