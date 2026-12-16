@@ -27,6 +27,12 @@ def build_status(data, display_name, vin):
         or charge.get("battery_range")
         or charge.get("ideal_battery_range")
     )
+    print(  # tijdelijk debug: drie ranges uit de API
+        "RANGES est_battery_range={} battery_range={} ideal_battery_range={} soc={}".format(
+            charge.get("est_battery_range"), charge.get("battery_range"),
+            charge.get("ideal_battery_range"), charge.get("battery_level"),
+        )
+    )
     locatie = data.get("location_data") or {}
     lat = locatie.get("latitude")
     if lat is None:
