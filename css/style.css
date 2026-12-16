@@ -154,44 +154,7 @@ h1 {
   grid-template-columns: auto 1fr 34px auto;
 }
 
-/* pijl+kW in kolom 3, rechts uitgelijnd (iets links van het balk-einde) */
-.accu-power-line {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
-  margin-right: 28px; /* wat meer naar links dan het einde van de balk */
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  line-height: 1;
-  font-size: 0.85rem;
-  white-space: nowrap; /* kW op 1 regel */
-}
 
-.accu-power-line .pijl {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
-
-.accu-power-line .pijl svg {
-  display: block;
-  height: 0.62em;
-  width: auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.accu-power-line.ontladen .pijl {
-  color: #e53935;
-}
-
-.accu-power-line.laden .pijl {
-  color: #4caf50;
-}
 
 .accu-power {
   position: absolute;
@@ -207,31 +170,13 @@ h1 {
   pointer-events: none;
 }
 
-.accu-power .pijl {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
 
-.accu-power .pijl svg {
-  display: block;
-  height: 0.62em; /* lange, dikke pijl; midden van de svg = midden van de balk */
-  width: auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85));
-}
 
-.accu-power.ontladen .pijl {
-  color: #e53935;
-}
 
-.accu-power.laden .pijl {
-  color: #4caf50;
-}
+
+
+
+
 
 /* Bij een verouderde status houdt het bolletje de kleur van de vorige staat
    (groen/rood/oranje) en verschijnt het refresh-icoontje in wit erin. */
@@ -1386,7 +1331,5 @@ h1 {
     text-shadow: 0 0 4px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.8);
   }
 
-  .accu-power .pijl svg {
-    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.95));
-  }
+
 }
