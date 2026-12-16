@@ -204,7 +204,7 @@ h1 {
   display: flex; /* fill plakt rechts als het lege deel */
   min-width: 60px;
   height: 14px;
-  top: 12px; /* visueel 12px lager in de tegel, zonder de rij/tegel te vergroten */
+  top: 6px; /* visueel 6px lager in de tegel, zonder de rij/tegel te vergroten */
   border-radius: 999px;
   /* géén overflow:hidden: het driehoekje (status) hangt ónder de balk */
   /* staaf loopt over de volle breedte van rood (0%) naar groen (100%) */
@@ -1324,7 +1324,7 @@ h1 {
   justify-content: space-between;
   color: var(--text-dim);
   font-size: 0.8rem;
-  top: 12px; /* visueel 12px lager in de tegel, zonder de rij/tegel te vergroten */
+  top: 6px; /* visueel 6px lager in de tegel, zonder de rij/tegel te vergroten */
 }
 
 @media (max-width: 560px) {
