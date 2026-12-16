@@ -1392,7 +1392,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v304";
+const APP_VERSION = "v305";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2877,17 +2877,26 @@ function sessiekosten(naam, data) {
   const eersteUur = Math.floor(sessie.start / HOUR_MS);
   const laatsteUur = Math.floor(Date.now() / HOUR_MS);
   if (laatsteUur < eersteUur) return null;
+  // slim laden laadt alleen in de blok-uren: dáár is de werkelijk betaalde
+  // prijs. Gemiddelde dus over blok-uren in het venster; fallback (bv.
+  // handmatig geladen) = alle uren in het venster.
+  const blokUren = new Set((laadBlokken[naam]?.uren || []));
   let som = 0;
   let bekendeUren = 0;
+  let blokSom = 0;
+  let blokBekend = 0;
   for (let uur = eersteUur; uur <= laatsteUur; uur++) {
     const prijs = prijzen.get(uur * HOUR_MS);
-    if (prijs !== undefined) {
-      som += prijs;
-      bekendeUren++;
+    if (prijs === undefined) continue;
+    som += prijs;
+    bekendeUren++;
+    if (blokUren.has(uur * HOUR_MS)) {
+      blokSom += prijs;
+      blokBekend++;
     }
   }
-  if (bekendeUren === 0) return null;
-  const gemPrijs = som / bekendeUren;
+  const gemPrijs = blokBekend > 0 ? blokSom / blokBekend : (bekendeUren > 0 ? som / bekendeUren : null);
+  if (gemPrijs === null) return null;
   return { energie, gemPrijs, kosten: energie * gemPrijs };
 }
 
