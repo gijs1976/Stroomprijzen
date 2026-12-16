@@ -914,21 +914,21 @@ h1 {
 }
 
 /* C10-tegel: omkadering exact in het blauw van de C10-slim-blokjes in de grafiek */
-/* Tegels (auto's, thuisaccu, SolarEdge): neutrale omlijsting + blokje links in
-   de eigen kleur, net zo hoog als de tegel */
+/* Auto-tegels: neutrale omlijsting + blokje links in de eigen kleur,
+   net zo hoog als de tegel (thuisaccu/SolarEdge hebben geen blokje) */
 #leap-status,
-#tesla-status,
-#accu-status,
-#solaredge-status {
+#tesla-status {
   border-color: var(--line);
   position: relative;
   overflow: hidden; /* kleurblokje wordt exact door de ronde hoek van de tegel afgekapt */
 }
+#accu-status,
+#solaredge-status {
+  border-color: var(--line);
+}
 
 #leap-status::before,
-#tesla-status::before,
-#accu-status::before,
-#solaredge-status::before {
+#tesla-status::before {
   content: "";
   position: absolute;
   left: 0;
@@ -945,16 +945,6 @@ h1 {
 /* Max-tegel: donkerblauw (zelfde kleur als de Max-slim-blokjes in de grafiek) */
 #tesla-status::before {
   background: #0b3d91;
-}
-
-/* thuisaccu-tegel: paars */
-#accu-status::before {
-  background: #b39ddb;
-}
-
-/* SolarEdge-tegel: groen (zelfde als het bolletje) */
-#solaredge-status::before {
-  background: #4caf50;
 }
 
 .leap-text {
