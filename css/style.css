@@ -274,7 +274,7 @@ h1 {
 
 /* --- auto-balken (car-meter): altijd zichtbaar, vanaf links gevuld tot SOC --- */
 .car-meter {
-  background: #1b2434; /* neutrale track, iets donkerder grijs (geen gradient zoals de accu-balk) */
+  background: #1e293c; /* neutrale track, ietsje donkerder dan --surface-raised (geen gradient) */
   cursor: pointer; /* tik op de balk zet het doel-SOC */
 }
 
