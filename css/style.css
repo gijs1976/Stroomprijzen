@@ -303,7 +303,7 @@ h1 {
 /* stekkericoontje links in de auto-balk zolang de auto is aangesloten */
 .accu-plug {
   position: absolute;
-  left: 7px;
+  left: 4px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 2;
