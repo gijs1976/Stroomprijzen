@@ -2015,7 +2015,7 @@ function watchTeslaStatus(before, verwachting, blink = true) {
           before = data.updatedAt;
           // render in eigen try/catch: een fout mag de watch-lus NOOIT wedden
           // (anders blijft teslaPolling true en werkt het bolletje niet meer)
-          try { renderTeslaStatus(data); } catch (fout) { console.error("renderTeslaStatus:", fout); }
+          try { renderTeslaStatus(pasChargeLimitMonotoon("tesla", data)); } catch (fout) { console.error("renderTeslaStatus:", fout); }
           if (doelVerwacht.tesla && Date.now() < doelVerwacht.tesla.tot) return;
           stop();
           return;
@@ -2024,7 +2024,7 @@ function watchTeslaStatus(before, verwachting, blink = true) {
       const pendel = doelVerwacht.tesla;
       if (pendel && Date.now() >= pendel.tot) {
         stop();
-        if (data) renderTeslaStatus(data);
+        if (data) renderTeslaStatus(pasChargeLimitMonotoon("tesla", data));
         else await loadTeslaStatus();
         return;
       }
@@ -2149,7 +2149,7 @@ function watchLeapStatus(before, verwachting, blink = true) {
           }
           before = data.updatedAt;
           // render in eigen try/catch: een fout mag de watch-lus NOOIT wedden
-          try { renderLeapStatus(data); } catch (fout) { console.error("renderLeapStatus:", fout); }
+          try { renderLeapStatus(pasChargeLimitMonotoon("leap", data)); } catch (fout) { console.error("renderLeapStatus:", fout); }
           if (doelVerwacht.leap && Date.now() < doelVerwacht.leap.tot) return;
           stop();
           return;
@@ -2158,7 +2158,7 @@ function watchLeapStatus(before, verwachting, blink = true) {
       const pendel = doelVerwacht.leap;
       if (pendel && Date.now() >= pendel.tot) {
         stop();
-        if (data) renderLeapStatus(data);
+        if (data) renderLeapStatus(pasChargeLimitMonotoon("leap", data));
         else await loadLeapStatus();
         return;
       }
