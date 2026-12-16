@@ -321,9 +321,9 @@ h1 {
 .accu-plug.plug-off::after {
   content: "";
   position: absolute;
-  left: 10px;
-  right: -8px; /* kruis 10px naar rechts verschoven */
-  top: calc(50% - 5px); /* en 5px omhoog */
+  left: 0;
+  right: 2px;
+  top: 50%;
   border-top: 1.5px solid rgba(255, 255, 255, 0.95);
 }
 .accu-plug.plug-off::before {
@@ -332,19 +332,13 @@ h1 {
 .accu-plug.plug-off::after {
   transform: rotate(-38deg);
 }
-/* slim-laden label "SL (…)": exact in het midden van de accubalk */
+/* slim-laden label "SL (…)": dicht tegen de stekker aan, plain witte letters */
 .accu-plug-s {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 2;
   font-size: 9px;
   font-weight: 700;
   color: #fff;
-  text-shadow: 0 0 3px rgba(0, 0, 0, 0.85);
+  margin-left: 2px;
   white-space: nowrap;
-  pointer-events: none;
 }
 .accu-plug[hidden] {
   display: none;
