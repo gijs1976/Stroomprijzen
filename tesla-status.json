@@ -4,10 +4,10 @@
   "soc": 78,
   "rangeKm": 266,
   "charging": false,
-  "plugged": true,
-  "laadstaat": "Stopped",
+  "plugged": false,
+  "laadstaat": "Disconnected",
   "powerKw": 0.0,
-  "restLaadtijdUur": 1.08,
+  "restLaadtijdUur": 0.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -15,10 +15,10 @@
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "cable": "IEC",
+  "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "dataTimestamp": "2026-12-16T19:47:51+00:00",
-  "updatedAt": "2026-12-16T19:47:52+00:00"
+  "dataTimestamp": "2026-12-16T19:48:56+00:00",
+  "updatedAt": "2026-12-16T19:48:56+00:00"
 }
