@@ -922,6 +922,7 @@ h1 {
 #solaredge-status {
   border-color: var(--line);
   position: relative;
+  overflow: hidden; /* kleurblokje wordt exact door de ronde hoek van de tegel afgekapt */
 }
 
 #leap-status::before,
@@ -934,7 +935,7 @@ h1 {
   top: 0;
   bottom: 0;   /* helemaal binnen de omkadering */
   width: 8px; /* 2px breder dan eerst */
-  border-radius: 10px 0 0 10px; /* exact de binnenradius van de rand (12 - 2px border), dan blijft de rand in de hoek even dik */
+  border-radius: 0; /* hoek wordt door overflow:hidden van de tegel exact afgekapt (radius 12 - 2px rand) */
 }
 
 #leap-status::before {
