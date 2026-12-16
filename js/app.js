@@ -1313,7 +1313,7 @@ function renderLeapStatus(data) {
   leapCharging = data.charging === true;
   el.leapCharge.classList.toggle("on", leapCharging);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
-    verwerkDoelLimiet("leap", el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY, data.chargeLimit);
+    verwerkDoelLimiet("leap", el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY, data.chargeLimit, data.updatedAt);
   } else {
     werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
   }
@@ -1389,7 +1389,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v290";
+const APP_VERSION = "v292";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1942,7 +1942,7 @@ function renderTeslaStatus(data) {
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
-    verwerkDoelLimiet("tesla", el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY, data.chargeLimit);
+    verwerkDoelLimiet("tesla", el.teslaDoelNu, el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY, data.chargeLimit, data.updatedAt);
   } else {
     werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
   }
@@ -2412,6 +2412,28 @@ const doelSaveSvg = new WeakMap();
 const doelVerwacht = { leap: null, tesla: null };
 const doelDesync = { leap: null, tesla: null };
 const DOEL_BEVESTIG_MS = 600000; // harde cap: daarna echt als mislukt beschouwen
+const DOEL_VERWACHT_KEY = { leap: "stroomprijzen.doelverwacht.leap.v1", tesla: "stroomprijzen.doelverwacht.tesla.v1" };
+// Pending doel-SOC volharden in localStorage: ook na een herladen van de app
+// (tussen drag en bevestiging) mag het bolletje niet terugspringen naar de
+// laatst gepubliceerde (mogelijk nog oude) chargeLimit.
+function bewaarDoelVerwacht(naam) {
+  try {
+    const v = doelVerwacht[naam];
+    if (v) localStorage.setItem(DOEL_VERWACHT_KEY[naam], JSON.stringify(v));
+    else localStorage.removeItem(DOEL_VERWACHT_KEY[naam]);
+  } catch {}
+}
+function herstelDoelVerwacht() {
+  for (const naam of ["leap", "tesla"]) {
+    try {
+      const raw = localStorage.getItem(DOEL_VERWACHT_KEY[naam]);
+      if (!raw) continue;
+      const v = JSON.parse(raw);
+      if (v && Number.isFinite(v.waarde) && v.tot > Date.now()) doelVerwacht[naam] = v;
+      else localStorage.removeItem(DOEL_VERWACHT_KEY[naam]);
+    } catch {}
+  }
+}
 
 function werkDoelKnopBij(naam, inputEl, knopEl, key) {
   const nuEl = naam === "leap" ? el.leapDoelNu : el.teslaDoelNu;
@@ -2433,6 +2455,7 @@ function werkDoelKnopBij(naam, inputEl, knopEl, key) {
   }
   if (verwacht) {
     doelVerwacht[naam] = null;
+    bewaarDoelVerwacht(naam);
     if (referentie !== null && referentie !== undefined && Number(referentie) !== Number(verwacht.waarde)) {
       doelDesync[naam] = { verwacht: verwacht.waarde, echt: referentie };
     }
@@ -2458,11 +2481,17 @@ function werkDoelKnopBij(naam, inputEl, knopEl, key) {
   knopEl.classList.toggle("doel-fout", !!doelDesync[naam]);
 }
 
-function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet) {
+function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet, updatedAt) {
   const verwacht = doelVerwacht[naam];
   if (verwacht) {
-    if (Number(limiet) === Number(verwacht.waarde)) {
+    // Bevestig alleen bij een match van een status die ná het versturen van het
+    // commando is opgehaald (updatedAt >= gestart). De lokale mutatie in doelZet
+    // (data.chargeLimit = waarde) heeft de OUDE updatedAt en mag zichzelf niet
+    // bevestigen - anders is de pending weg vóór de echte status binnen is.
+    const echt = !updatedAt || !verwacht.gestart || Date.parse(updatedAt) >= verwacht.gestart - 10000;
+    if (echt && Number(limiet) === Number(verwacht.waarde)) {
       doelVerwacht[naam] = null;
+      bewaarDoelVerwacht(naam);
       doelDesync[naam] = null;
       nuEl.textContent = "";
       nuEl.classList.remove("fout");
@@ -2543,6 +2572,14 @@ async function doelZet(naam, waarde) {
     return;
   }
   cfg.knopEl().disabled = true;
+  // Optimistisch: doelVerwacht direct zetten (vóór de dispatch-await) en
+  // persisteren. Een status-render in het dispatch-venster mag het bolletje
+  // niet terugzetten naar de oude waarde.
+  doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS, gestart: Date.now() };
+  bewaarDoelVerwacht(naam);
+  werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
+  if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
+  if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
   try {
     const response = await dispatchWorkflow(cfg.url, { actie: "set-charging-limit", percentage: String(waarde) });
     if (response && response.ok) {
@@ -2550,7 +2587,6 @@ async function doelZet(naam, waarde) {
       const data = naam === "leap" ? lastLeapData : lastTeslaData;
       if (data) data.chargeLimit = waarde;
       doelDesync[naam] = null;
-      doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS, gestart: Date.now() };
       werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
       // meteen re-render zodat het bolletje direct 'pending' (licht) wordt
       if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
@@ -2572,10 +2608,18 @@ async function doelZet(naam, waarde) {
         loadTeslaStatus();
       }, DOEL_BEVESTIG_MS + 20000);
     } else {
+      doelVerwacht[naam] = null;
+      bewaarDoelVerwacht(naam);
+      if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
+      if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
       cfg.nuEl().textContent = `versturen mislukt (${response ? response.status : "fout"})`;
       cfg.nuEl().classList.add("fout");
     }
   } catch (error) {
+    doelVerwacht[naam] = null;
+    bewaarDoelVerwacht(naam);
+    if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
+    if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
     cfg.nuEl().textContent = `versturen mislukt: ${error.message}`;
     cfg.nuEl().classList.add("fout");
   } finally {
@@ -3020,6 +3064,7 @@ function initDoel(nuEl, inputEl, key) {
 
 initDoel(el.leapDoelNu, el.leapDoelInput, LEAP_DOEL_KEY);
 initDoel(el.teslaDoelNu, el.teslaDoelInput, TESLA_DOEL_KEY);
+herstelDoelVerwacht();
 werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
 werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
 
