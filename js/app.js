@@ -1389,13 +1389,14 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
+const APP_VERSION = "v286";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).format(new Date())}`;
+  }).format(new Date())} \u00b7 ${APP_VERSION}`;
 }
 
 async function haalPubliekePrijzen(today) {
