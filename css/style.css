@@ -282,20 +282,22 @@ h1 {
   content: "";
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.30) 0 6px, transparent 6px 14px);
+  /* zachte, subtiele golf (piek 0.18 ipv harde strepen) */
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0px, rgba(255, 255, 255, 0.18) 7px, rgba(255, 255, 255, 0) 14px);
   opacity: 0;
+  transition: opacity 0.4s; /* smooth in/out aan begin/eind van laden */
   pointer-events: none;
 }
 
 .car-meter .accu-meter-fill.laden::after,
 #accu-meter .accu-meter-fill.laden::after {
   opacity: 1;
-  animation: accu-wave-right 1.6s linear infinite;
+  animation: accu-wave-right 2.2s linear infinite;
 }
 
 #accu-meter .accu-meter-fill.ontladen::after {
   opacity: 1;
-  animation: accu-wave-left 1.6s linear infinite;
+  animation: accu-wave-left 2.2s linear infinite;
 }
 
 @keyframes accu-wave-right {
