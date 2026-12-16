@@ -1389,7 +1389,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v292";
+const APP_VERSION = "v293";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2496,6 +2496,11 @@ function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet, updatedAt) 
       nuEl.textContent = "";
       nuEl.classList.remove("fout");
       setDoel(nuEl, inputEl, key, limiet);
+      // de marker rendert vóór deze functie in dezelfde render; verwijder de
+      // pending-klasse direct, anders blijft het bolletje licht tot de volgende render
+      const meterEl = naam === "leap" ? el.leapMeter : el.teslaMeter;
+      const mk = meterEl ? meterEl.querySelector(".accu-marker-doel") : null;
+      if (mk) mk.classList.remove("pending");
       if (naam === "leap") {
         if (leapWatchStop) leapWatchStop();
       } else if (teslaWatchStop) {
