@@ -806,6 +806,8 @@ h1 {
   grid-column: 4;
   grid-row: 2;
   justify-self: end;
+  position: relative;
+  top: 6px; /* zelfde verschuiving als de accubalk: center soc = center balk */
 }
 
 .car-soc.soc-laag {
