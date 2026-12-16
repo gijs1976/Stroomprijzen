@@ -1401,7 +1401,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v302";
+const APP_VERSION = "v303";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2621,19 +2621,8 @@ async function doelZet(naam, waarde) {
         loadLeapStatus();
         loadTeslaStatus();
       }, DOEL_BEVESTIG_MS + 20000);
-      // Als de bevestiging uitblijft (bv. run geannuleerd in de concurrency-groep):
-      // probeer het commando met tussenpozen opnieuw, max 6x. Stopt vanzelf
-      // zodra het doel bevestigd is (doelVerwacht gewist) of de cap afloopt.
-      let pogingen = 0;
-      const retryTimer = setInterval(() => {
-        pogingen += 1;
-        const p = doelVerwacht[naam];
-        if (!p || p.waarde !== waarde || pogingen > 6) { clearInterval(retryTimer); return; }
-        const d = naam === "leap" ? lastLeapData : lastTeslaData;
-        if (d && d.chargeLimit !== null && d.chargeLimit !== undefined
-            && Number(d.chargeLimit) === Number(waarde)) { clearInterval(retryTimer); return; }
-        dispatchWorkflow(cfg.url, { actie: "set-charging-limit", percentage: String(waarde) }).catch(() => {});
-      }, 45000);
+      // NB: geen auto-retry hier — commando-runs propia in eigen concurrency-groep,
+      // los van de frequente status-runs (anders worden ze geannuleerd).
     } else {
       doelVerwacht[naam] = null;
       bewaarDoelVerwacht(naam);
