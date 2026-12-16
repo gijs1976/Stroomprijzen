@@ -204,7 +204,7 @@ h1 {
   display: flex; /* fill plakt rechts als het lege deel */
   min-width: 60px;
   height: 14px;
-  margin-top: 6px;
+  margin-top: 12px;
   border-radius: 999px;
   /* géén overflow:hidden: het driehoekje (status) hangt ónder de balk */
   /* staaf loopt over de volle breedte van rood (0%) naar groen (100%) */
