@@ -321,8 +321,8 @@ h1 {
 .accu-plug.plug-off::after {
   content: "";
   position: absolute;
-  left: 1px;
-  right: 1px;
+  left: 0;
+  right: 2px; /* 1px naar links: centreren op het visuele midden van de gedraaide stekker-glyph */
   top: 50%;
   border-top: 1.5px solid rgba(255, 255, 255, 0.95);
 }
