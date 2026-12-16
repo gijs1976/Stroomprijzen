@@ -930,11 +930,11 @@ h1 {
 #solaredge-status::before {
   content: "";
   position: absolute;
-  left: -2px;   /* over de 2px rand heen, dan sluit de kleur naadloos aan */
-  top: -2px;
-  bottom: -2px; /* net zo hoog als de tegel incl. rand */
-  width: 8px;   /* 2px breder dan eerst */
-  border-radius: 12px 0 0 12px; /* exact de buitenradius van de tegel */
+  left: 0;
+  top: 0;
+  bottom: 0;   /* helemaal binnen de omkadering */
+  width: 8px; /* 2px breder dan eerst */
+  border-radius: 10px 0 0 10px; /* binnenradius van de tegel (12 - 2px rand) */
 }
 
 #leap-status::before {
