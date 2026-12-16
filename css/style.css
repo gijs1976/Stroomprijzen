@@ -275,6 +275,7 @@ h1 {
 /* --- auto-balken (car-meter): altijd zichtbaar, vanaf links gevuld tot SOC --- */
 .car-meter {
   background: var(--surface-raised); /* neutrale track (geen gradient zoals de accu-balk) */
+  cursor: pointer; /* tik op de balk zet het doel-SOC */
 }
 
 .car-meter .accu-meter-fill {
@@ -347,7 +348,8 @@ h1 {
 }
 
 #tesla-meter .accu-marker-doel {
-  background: #0b3d91; /* Max donkerblauw */
+  background: #4fc3f7; /* zelfde lichtblauw als C10 */
+  color: #06263a;
 }
 
 /* na verslepen: lichtgekleurd todat de auto de waarde bevestigt */

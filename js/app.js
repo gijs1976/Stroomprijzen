@@ -1401,7 +1401,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v299";
+const APP_VERSION = "v300";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2682,6 +2682,29 @@ function bindDoelMarkerDrag(naam, meter) {
 }
 bindDoelMarkerDrag("leap", el.leapMeter);
 bindDoelMarkerDrag("tesla", el.teslaMeter);
+
+// Tik op de balk (niet op het bolletje) zet ook het doel-SOC op die positie
+function bindDoelMeterTap(naam, meter) {
+  if (!meter) return;
+  let downX = null;
+  meter.addEventListener("pointerdown", (event) => {
+    if (event.target.closest && event.target.closest(".accu-marker-doel")) return; // slepen regelt het bolletje zelf
+    downX = event.clientX;
+  });
+  meter.addEventListener("pointerup", (event) => {
+    if (downX === null) return;
+    const wasTap = Math.abs(event.clientX - downX) <= 6;
+    downX = null;
+    if (!wasTap) return;
+    if (event.target.closest && event.target.closest(".accu-marker-doel")) return;
+    const rect = meter.getBoundingClientRect();
+    const pct = Math.min(100, Math.max(50, Math.round(((event.clientX - rect.left) / rect.width) * 100)));
+    doelZet(naam, pct);
+  });
+  meter.addEventListener("pointercancel", () => { downX = null; });
+}
+bindDoelMeterTap("leap", el.leapMeter);
+bindDoelMeterTap("tesla", el.teslaMeter);
 
 let syncKlaar = false;
 
