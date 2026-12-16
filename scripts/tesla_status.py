@@ -19,20 +19,9 @@ def build_status(data, display_name, vin):
     speed_mph = drive.get("speed")
     speed_kmh = round(speed_mph * MIJL_NAAR_KM, 1) if speed_mph else 0.0
     driving = bool(speed_mph)
-    # est_battery_range = realistische range op basis van recent verbruik (laatste
-    # 50 km / 30 mijl) - dit is wat de Tesla-app toont. battery_range = rated,
-    # ideal_battery_range = ideal (optimistisch). Fallback op soc in de app.
-    range_miles = (
-        charge.get("est_battery_range")
-        or charge.get("battery_range")
-        or charge.get("ideal_battery_range")
-    )
-    print(  # tijdelijk debug: drie ranges uit de API
-        "RANGES est_battery_range={} battery_range={} ideal_battery_range={} soc={}".format(
-            charge.get("est_battery_range"), charge.get("battery_range"),
-            charge.get("ideal_battery_range"), charge.get("battery_level"),
-        )
-    )
+    # Alleen ideal_battery_range gebruiken (meest conservatief). Als die
+    # ontbreekt -> None; de app rekent dan zelf soc x 3.4 (geen andere backup).
+    range_miles = charge.get("ideal_battery_range")
     locatie = data.get("location_data") or {}
     lat = locatie.get("latitude")
     if lat is None:
