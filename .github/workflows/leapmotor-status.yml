@@ -4,7 +4,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: leapmotor-status
+  # Zelfde groep als leapmotor-command/slim-charging/tesla-*: zo kan een
+  # status-run nooit overlappen met een commando en out-of-order publiceren
+  # (oude chargeLimit met nieuwere updatedAt dan de bevestiging).
+  group: stroomprijzen
   cancel-in-progress: false
 
 permissions:
