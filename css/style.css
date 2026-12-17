@@ -161,8 +161,8 @@ h1 {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-end; /* vermogen helemaal rechts in de balk */
-  padding-right: 6px;
+  justify-content: flex-start; /* vermogen direct achter de stekker/SL-message links */
+  padding-left: 24px; /* ruimte voor het stekker-icoontje */
   gap: 6px;
   line-height: 1;
   font-size: 12px; /* zelfde font als het SL-label in de auto-balken */
