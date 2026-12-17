@@ -332,8 +332,8 @@ h1 {
   pointer-events: none;
 }
 .accu-home svg {
-  width: 13px;
-  height: 13px; /* klein genoeg om niet over de SL-tekst heen te vallen */
+  width: 12px;
+  height: 12px; /* klein, maar stroke-width 2.2 = zelfde lijndikte als het stekker-icoontje */
 }
 .accu-home[hidden] {
   display: none;
