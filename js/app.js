@@ -1049,8 +1049,8 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
   // - aangesloten: stekker; bij slim-laden bezig erachter "S (starttijd)"
   // - niet aangesloten + slimladen aan: stekker met kruisje erdoor
   const plugEl = meter.querySelector(".accu-plug");
+  const slimAan = naam === "leap" ? el.leapSlim.checked : el.teslaSlim.checked;
   if (plugEl) {
-    const slimAan = naam === "leap" ? el.leapSlim.checked : el.teslaSlim.checked;
     const uurNu = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
     const inBlok = slimAan && (laadBlokken[naam]?.uren || []).includes(uurNu);
     const sEl = plugEl.querySelector(".accu-plug-s");
@@ -1423,7 +1423,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v318";
+const APP_VERSION = "v319";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
