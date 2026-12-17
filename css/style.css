@@ -237,6 +237,8 @@ h1 {
 #accu-meter .accu-meter-fill.laden::after {
   opacity: 1;
   animation: accu-wave-right 2.2s linear infinite;
+  /* zelfde golf als bij ontladen, iets meer contrast (piek 0.30 ipv 0.18) maar nog subtiel */
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0px, rgba(255, 255, 255, 0.30) 7px, rgba(255, 255, 255, 0) 14px);
 }
 
 #accu-meter .accu-meter-fill.ontladen::after {
