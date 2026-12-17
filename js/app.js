@@ -1294,7 +1294,7 @@ function renderLeapStatus(data) {
         ? "Auto is niet thuis — slim laden start thuis"
         : thuis === null
           ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
-          : "Auto is niet aangesloten"), "slim-msg");
+          : null), "slim-msg"); // "niet aangesloten" gedekt door stekker-kruisje in de balk
   } else if (leapMinActief) {
     zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.leapSlim.checked && thuis === true && data.plugged === true) {
@@ -1326,10 +1326,8 @@ function renderLeapStatus(data) {
         : "";
       zetSlimMelding(el.leapSlimMsg, `Slimme laadsessie voltooid${kostenTekst}`, "slim-msg groen");
     } else {
-      const volgendeLeap = volgendBlokStart("leap");
-      zetSlimMelding(el.leapSlimMsg, volgendeLeap !== null
-        ? `Slim laden is bezig — opladen start rond ${formatClock(volgendeLeap)} uur`
-        : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+      // "opladen start rond xx:xx" gedekt door "SL om xx:xx" in de accubalk
+      zetSlimMelding(el.leapSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
     }
   } else {
     zetSlimMelding(el.leapSlimMsg, null);
@@ -1414,7 +1412,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v316";
+const APP_VERSION = "v317";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1915,7 +1913,7 @@ function renderTeslaStatus(data) {
         ? "Auto is niet thuis — slim laden start thuis"
         : thuis === null
           ? "Locatie onbekend — slim laden start zodra de auto thuis is gemeld"
-          : "Auto is niet aangesloten"), "slim-msg");
+          : null), "slim-msg"); // "niet aangesloten" gedekt door stekker-kruisje in de balk
   } else if (teslaMinActief) {
     zetSlimMelding(el.teslaSlimMsg, `Direct laden tot ${slimCentraal.minSoc}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (data.charging === true && el.teslaSlim.checked && thuis === true && data.plugged === true) {
@@ -1947,10 +1945,8 @@ function renderTeslaStatus(data) {
         : "";
       zetSlimMelding(el.teslaSlimMsg, `Slimme laadsessie voltooid${kostenTekst}`, "slim-msg groen");
     } else {
-      const volgendeTesla = volgendBlokStart("tesla");
-      zetSlimMelding(el.teslaSlimMsg, volgendeTesla !== null
-        ? `Slim laden is bezig — opladen start rond ${formatClock(volgendeTesla)} uur`
-        : "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+      // "opladen start rond xx:xx" gedekt door "SL om xx:xx" in de accubalk
+      zetSlimMelding(el.teslaSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
     }
   } else {
     zetSlimMelding(el.teslaSlimMsg, null);
