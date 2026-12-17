@@ -1004,24 +1004,9 @@ async function loadLeapStatus() {
   }
 }
 
-// Resterende laadtijd tot de limiet: C10 geeft minuten (restLaadtijdMin),
-// Tesla uren decimaal (restLaadtijdUur). Geeft bv. "nog 2u15m" terug.
-function restLaadtijdTekst(data) {
-  let minuten = null;
-  if (typeof data.restLaadtijdMin === "number" && data.restLaadtijdMin > 0) {
-    minuten = data.restLaadtijdMin;
-  } else if (typeof data.restLaadtijdUur === "number" && data.restLaadtijdUur > 0) {
-    minuten = data.restLaadtijdUur * 60;
-  }
-  if (minuten === null) return "";
-  const uur = Math.floor(minuten / 60);
-  const min = Math.round(minuten % 60);
-  return `nog ${uur}u${String(min).padStart(2, "0")}m`;
-}
-
 // SoC-balk in de auto-tegel (zelfde layout als de accu-tegel: balk links,
 // bold SoC-% rechts ervan). Alleen zichtbaar als de auto aangesloten is.
-// Bij laden staat additionally vermogen + pijl + resterende tijd in de balk.
+// Bij laden staat alleen het vermogen (kW) in de balk, helemaal rechts.
 // Meter: balk vanaf links gevuld tot SOC; doelPct = streepje voor het laadplan-doel
 function zetMeter(meter, fill, pct, doelPct = null) {
   const pctKlem = `${Math.max(0, Math.min(100, Number(pct)))}%`;
@@ -1130,8 +1115,6 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
       const kw = (Math.round(data.powerKw * 10) / 10).toFixed(1).replace(".", ",");
       stukken.push(`${kw} kW`);
     }
-    const rest = restLaadtijdTekst(data);
-    if (rest) stukken.push(rest);
   } else {
     power.className = "accu-power";
   }
@@ -1431,7 +1414,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v314";
+const APP_VERSION = "v315";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
