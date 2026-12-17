@@ -1087,6 +1087,17 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
       if (sEl) sEl.hidden = true;
     }
   }
+  // huis-icoontje rechts naast de stekker; alleen zichtbaar als slimladen aan staat
+  const homeEl = meter.querySelector(".accu-home");
+  if (homeEl) {
+    if (slimAan) {
+      homeEl.hidden = false;
+      homeEl.classList.toggle("home-off", data.thuis !== true);
+    } else {
+      homeEl.hidden = true;
+      homeEl.classList.remove("home-off");
+    }
+  }
   socEl.textContent = `${Math.round(pct)}%`;
   socEl.classList.toggle("soc-laag", socLaag);
   const doelMarker = meter.querySelector(".accu-marker-doel");
@@ -1412,7 +1423,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v317";
+const APP_VERSION = "v318";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,

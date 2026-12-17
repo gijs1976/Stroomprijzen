@@ -161,8 +161,8 @@ h1 {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-start; /* vermogen direct achter de stekker/SL-message links */
-  padding-left: 24px; /* ruimte voor het stekker-icoontje */
+  justify-content: flex-start; /* vermogen direct achter stekker/SL/huisje links */
+  padding-left: 40px; /* ruimte voor stekker-icoontje + huis-icoontje */
   gap: 6px;
   line-height: 1;
   font-size: 12px; /* zelfde font als het SL-label in de auto-balken */
@@ -314,6 +314,32 @@ h1 {
   position: absolute;
   left: 3px;
   right: -1px;
+  top: calc(50% - 1px);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+  transform: rotate(-38deg);
+}
+
+/* huis-icoontje rechts naast de stekker; alleen zichtbaar als slimladen aan staat */
+.accu-home {
+  position: absolute;
+  left: 22px; /* direct rechts van de stekker */
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.92);
+  pointer-events: none;
+}
+.accu-home[hidden] {
+  display: none;
+}
+/* niet thuis: huisje met streepje erdoor (zelfde stijl als bij de stekker) */
+.accu-home.home-off::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
   top: calc(50% - 1px);
   border-top: 1.5px solid rgba(255, 255, 255, 0.95);
   transform: rotate(-38deg);
