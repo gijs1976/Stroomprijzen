@@ -1269,7 +1269,10 @@ function renderLeapStatus(data) {
     parts.push(thuis === true ? "Thuis" : plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
     if (thuis !== true) werkPlaatsBij("leap", data);
   }
-  const tsBronLeap = data.dataTimestamp || data.updatedAt;
+  // Toon de fetch-tijd (updatedAt): die verandert bij elke geslaagde status-update.
+  // dataTimestamp is het moment dat de auto zélf data stuurde en blijft bij een
+  // slapende C10 hangen op de oude waarde.
+  const tsBronLeap = data.updatedAt || data.dataTimestamp;
   if (tsBronLeap) {
     const time = new Intl.DateTimeFormat("nl-NL", {
       timeZone: TZ,
@@ -1431,7 +1434,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v310";
+const APP_VERSION = "v311";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1888,7 +1891,9 @@ function renderTeslaStatus(data) {
       if (thuis !== true) werkPlaatsBij("tesla", data);
     }
   }
-  const tsBronTesla = data.dataTimestamp || data.updatedAt;
+  // Zelfde regel als bij de C10: toon de fetch-tijd (updatedAt); dataTimestamp
+  // (moment dat de auto zelf data stuurde) blijft bij een slapende auto hangen.
+  const tsBronTesla = data.updatedAt || data.dataTimestamp;
   if (tsBronTesla) {
     const time = new Intl.DateTimeFormat("nl-NL", {
       timeZone: TZ,
