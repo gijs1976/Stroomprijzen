@@ -11,14 +11,14 @@
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
-  "chargeLimit": 90,
-  "thuis": true,
-  "lat": 52.14,
-  "lon": 5.24,
+  "chargeLimit": 78,
+  "thuis": null,
+  "lat": null,
+  "lon": null,
   "cable": "IEC",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "dataTimestamp": "2026-12-17T07:20:06+00:00",
-  "updatedAt": "2026-12-17T07:20:06+00:00"
+  "dataTimestamp": "2026-12-17T07:24:36+00:00",
+  "updatedAt": "2026-12-17T07:24:36+00:00"
 }
