@@ -1022,14 +1022,11 @@ function restLaadtijdTekst(data) {
 // SoC-balk in de auto-tegel (zelfde layout als de accu-tegel: balk links,
 // bold SoC-% rechts ervan). Alleen zichtbaar als de auto aangesloten is.
 // Bij laden staat additionally vermogen + pijl + resterende tijd in de balk.
-// Meter: de hele balk is altijd de rood->groen gradient (achtergrond van de
-// meter); het raampje markeert de huidige stand.
+// Meter: balk vanaf links gevuld tot SOC; doelPct = streepje voor het laadplan-doel
 function zetMeter(meter, fill, pct, doelPct = null) {
   const pctKlem = `${Math.max(0, Math.min(100, Number(pct)))}%`;
   fill.style.width = pctKlem;
   fill.style.setProperty("--soc", pctKlem); // startpunt voor de flow-animatie
-  const marker = meter.querySelector(".accu-marker");
-  if (marker) marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
   // laaddoel als indicator-streepje (zelfde stijl als in de thuisaccu-balk)
   const doelMarker = meter.querySelector(".accu-marker-doel");
   if (doelMarker) {
@@ -1434,7 +1431,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v311";
+const APP_VERSION = "v312";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
