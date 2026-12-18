@@ -36,7 +36,7 @@
     "tesla": 77
   },
   "limietHerstel": {
-    "leap": 50,
+    "leap": 100,
     "tesla": null
   },
   "appLaden": {
