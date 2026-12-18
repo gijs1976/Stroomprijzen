@@ -1002,15 +1002,24 @@ async function loadLeapStatus() {
 }
 
 // Resterende laadtijd tot de limiet: C10 geeft minuten (restLaadtijdMin),
-// Tesla uren decimaal (restLaadtijdUur). Geeft bv. "nog 2u15m" terug.
-function restLaadtijdTekst(data) {
+// Tesla uren decimaal (restLaadtijdUur). Valt terug op een schatting
+// (doel-SOC, accucapaciteit, huidig vermogen) als de API 0/null geeft.
+// Geeft bv. "nog 2u15m" terug.
+function restLaadtijdTekst(data, naam) {
   let minuten = null;
   if (typeof data.restLaadtijdMin === "number" && data.restLaadtijdMin > 0) {
     minuten = data.restLaadtijdMin;
   } else if (typeof data.restLaadtijdUur === "number" && data.restLaadtijdUur > 0) {
     minuten = data.restLaadtijdUur * 60;
   }
-  if (minuten === null) return "";
+  if (minuten === null && data.charging === true && data.powerKw > 0) {
+    const doel = data.chargeLimit ?? slimCentraal.laatsteLimiet?.[naam];
+    const cap = slimCentraal.capKwh?.[naam];
+    if (data.soc !== null && data.soc !== undefined && doel != null && cap) {
+      minuten = (Math.max(0, (doel - data.soc) / 100) * cap) / data.powerKw * 60;
+    }
+  }
+  if (minuten === null || minuten <= 0) return "";
   const uur = Math.floor(minuten / 60);
   const min = Math.round(minuten % 60);
   return `nog ${uur}u${String(min).padStart(2, "0")}m`;
@@ -1089,7 +1098,7 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
           const kw = (Math.round(data.powerKw * 10) / 10).toFixed(1).replace(".", ",");
           label = label ? `${label} · ${kw} kW` : `${kw} kW`;
           if (!slimAan) {
-            const rest = restLaadtijdTekst(data);
+            const rest = restLaadtijdTekst(data, naam);
             if (rest) label = `${label} (${rest})`;
           }
         }
@@ -1433,7 +1442,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v329";
+const APP_VERSION = "v330";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
