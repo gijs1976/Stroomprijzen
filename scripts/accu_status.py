@@ -188,11 +188,18 @@ def sla_historie_op(opener, installatie, nu_ms):
     for t, soc in punten:
         samen[t] = soc
     cutoff = nu_ms - HISTORY_RETENTIE_MS
-    history = sorted([t, s] for t, s in samen.items() if t >= cutoff)
+    # downsample naar 1 punt per uur (gemiddelde SOC per uur) — zat voor de grafiek
+    buckets = {}
+    for t, soc in samen.items():
+        if t < cutoff:
+            continue
+        b = t // 3600_000
+        buckets.setdefault(b, []).append(soc)
+    history = sorted([b * 3600_000, round(sum(v) / len(v), 1)] for b, v in buckets.items())
     # altijd schrijven (ook leeg/ongewijzigd) zodat de workflow het bestand kan add'en
     with open(HISTORY_FILE, "w", encoding="utf-8") as handle:
         json.dump(history, handle)
-    print(f"SOC-historie opgeslagen: {len(history)} punten")
+    print(f"SOC-historie opgeslagen: {len(history)} uur-punten")
 
 
 def main():
