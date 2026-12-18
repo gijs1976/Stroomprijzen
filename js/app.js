@@ -3319,7 +3319,7 @@ function minLadenBijOpen(naam) {
     && data.plugged === true
     && data.charging !== true
     && data.asleep !== true
-    && soc < slimCentraal.minSoc
+    && soc < slimCentraal.minSoc[naam]
   ) {
     if (naam === "leap") leapCommand("charging-start");
     else teslaCommand("charging-start");
