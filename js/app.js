@@ -650,20 +650,15 @@ function renderChart() {
   body.appendChild(scroller);
   el.chart.append(yAxis, body);
 
-  // 'nu'-label boven de grafiek, horizontaal meebewegend met de huidige staaf
+  // 'nu'-label ín de scroller-content, gecentreerd boven de huidige staaf:
+  // het scrollt automatisch mee en wordt door de scroller-overflow exact
+  // op dezelfde plek weggeknipt als de staaf zelf
   if (nowBar) {
     el.nowLabel.hidden = false;
-    const plaatsNu = () => {
-      // scroller.offsetLeft is al relatief t.o.v. .chart (body is niet gepositioneerd)
-      // label gecentreerd BOVEN de huidige staaf; kleur = hue van de staaf
-      el.nowLabel.style.setProperty("--hue", nowBar.style.getPropertyValue("--hue") || "0");
-      el.nowLabel.style.setProperty("--ratio", nowBar.style.getPropertyValue("--ratio") || "0.5");
-      // centreer op de huidige staaf en scroll mee; .chart heeft overflow:hidden,
-      // dus bij de rand verdwijnt het label onder de rand (net als de staaf zelf)
-      el.nowLabel.style.left = `${scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth / 2 - scroller.scrollLeft}px`;
-    };
-    scroller.addEventListener("scroll", plaatsNu, { passive: true });
-    plaatsNu();
+    inner.appendChild(el.nowLabel);
+    el.nowLabel.style.setProperty("--hue", nowBar.style.getPropertyValue("--hue") || "0");
+    el.nowLabel.style.setProperty("--ratio", nowBar.style.getPropertyValue("--ratio") || "0.5");
+    el.nowLabel.style.left = `${nowBar.offsetLeft + nowBar.offsetWidth / 2}px`;
   } else {
     el.nowLabel.hidden = true;
   }
@@ -1417,7 +1412,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v325";
+const APP_VERSION = "v326";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
