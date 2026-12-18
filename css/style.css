@@ -247,6 +247,8 @@ h1 {
 #accu-meter .accu-meter-fill.ontladen::after {
   opacity: 1;
   animation: accu-wave-left 2.2s linear infinite;
+  /* wit 0.18 op lichtblauw was nagenoeg onzichtbaar; zwart 0.30 = zelfde contrast als bij laden */
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0.30) 7px, rgba(0, 0, 0, 0) 14px);
 }
 
 @keyframes accu-wave-right {
