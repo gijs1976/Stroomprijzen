@@ -204,8 +204,8 @@ h1 {
   position: relative;
   display: flex;
   min-width: 60px;
-  height: 12px;
-  top: 8px; /* visueel 8px lager in de tegel, zonder de rij/tegel te vergroten */
+  height: 1em; /* even hoog als het soc-bolletje (1em) */
+  top: calc(14px - 0.5em); /* midden van de balk blijft op 14px (was top 8px + 12px/2) */
   border-radius: 999px;
   background: var(--line); /* zelfde grijs als de auto-balken (car-meter) */
 }
@@ -309,20 +309,18 @@ h1 {
   pointer-events: none;
 }
 .accu-plug svg {
+  width: 1.1em;  /* schaalt mee met de balkhoogte (1em) */
+  height: 1.1em;
   transform: rotate(90deg); /* stekker 90° naar rechts: kabel wijst naar links */
 }
 /* niet aangesloten maar slimladen aan: alleen de diagonaal linksonder -> rechtsboven door de stekker */
-.accu-plug.plug-off {
-  color: #d99a5b; /* zelfde oranje als de slimladen-toggle in wachtstand */
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7)); /* witte gloed alleen bij de oranje variant */
-}
 .accu-plug.plug-off::after {
   content: "";
   position: absolute;
   left: 3px;
   right: -1px;
   top: calc(50% - 1px);
-  border-top: 1.5px solid #d99a5b;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.95);
   transform: rotate(-38deg);
 }
 
@@ -339,8 +337,8 @@ h1 {
   pointer-events: none;
 }
 .accu-home svg {
-  width: 12px;
-  height: 12px; /* klein, maar stroke-width 2.2 = zelfde lijndikte als het stekker-icoontje */
+  width: 0.75em; /* schaalt mee met de balkhoogte; stroke-width in viewBox schaalt automatisch mee */
+  height: 0.75em;
 }
 .accu-home[hidden] {
   display: none;
@@ -348,17 +346,13 @@ h1 {
 /* niet thuis: huisje met streepje erdoor — even lang als bij de stekker (plug: left 3 / right -1
    op 18px = 16px; huisje is 12px, dus left/right -2px geeft dezelfde 16px) en exact dezelfde
    hoogte als de stekker-streep (zelfde top als .plug-off::after) */
-.accu-home.home-off {
-  color: #d99a5b; /* zelfde oranje als de slimladen-toggle bij niet-thuis */
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7)); /* witte gloed alleen bij de oranje variant */
-}
 .accu-home.home-off::after {
   content: "";
   position: absolute;
   left: -2px;
   right: -2px;
   top: calc(50% - 1px);
-  border-top: 1.5px solid #d99a5b;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.95);
   transform: rotate(-38deg);
 }
 /* slim-laden label "SL (…)": dicht tegen de stekker aan, plain witte letters */
