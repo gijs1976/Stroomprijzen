@@ -306,6 +306,7 @@ h1 {
   display: flex;
   align-items: center; /* SL-label op de midden-hoogte van de balk, dicht tegen de stekker */
   color: rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); /* iets meer contrast op de balk */
   pointer-events: none;
 }
 .accu-plug svg {
@@ -335,6 +336,7 @@ h1 {
   display: flex;
   align-items: center;
   color: rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); /* iets meer contrast op de balk */
   pointer-events: none;
 }
 .accu-home svg {
