@@ -153,27 +153,39 @@ def _haal_historie_venster(opener, installatie, start, end):
 
 
 def haal_soc_historie(opener, installatie, nu_ms):
-    """SOC-historie over gisteren+vandaag (48h). Eerst in 1 call proberen; als de API
-    een groot venster weigert (400), fallback naar chunks van 6 uur."""
+    """SOC-historie over gisteren+vandaag (48h). Strategie: steeds zo groot mogelijk venster,
+    met pauzes tussen calls (de API rate-limit op 429 bij burst). 48h in 1 call wordt
+    geweigerd (400) -> probeer 24h-vensters (2 calls) -> fallback 6u-chunks (8 calls)."""
     start = nu_ms - HISTORY_RETENTIE_MS
     end = nu_ms + 60_000
-    try:
-        return _haal_historie_venster(opener, installatie, start, end)
-    except urllib.error.HTTPError as fout:
-        if fout.code != 400:
-            raise
-        print("SOC-historie 48h in 1 call geweigerd (400); fallback naar 6u-chunks")
-    punten = []
-    chunk_start = start
-    CHUNK_MS = 6 * 3600 * 1000
-    while chunk_start < end:
-        chunk_end = min(chunk_start + CHUNK_MS, end)
-        try:
-            punten.extend(_haal_historie_venster(opener, installatie, chunk_start, chunk_end))
-        except Exception as fout:
-            print(f"SOC-historie chunk {chunk_start} mislukt: {fout}")
-        chunk_start = chunk_end
-    return punten
+    for venster_ms, pauze in ((HISTORY_RETENTIE_MS, 3), (24 * 3600 * 1000, 3), (6 * 3600 * 1000, 2)):
+        punten = []
+        ok = True
+        chunk_start = start
+        while chunk_start < end:
+            chunk_end = min(chunk_start + venster_ms, end)
+            try:
+                punten.extend(_haal_historie_venster(opener, installatie, chunk_start, chunk_end))
+            except urllib.error.HTTPError as fout:
+                if fout.code == 400 and venster_ms > 6 * 3600 * 1000:
+                    ok = False  # venster te groot -> kleinere vensters proberen
+                    break
+                if fout.code == 429:
+                    print(f"SOC-historie chunk {chunk_start}: 429 rate-limit, retry na 10s")
+                    time.sleep(10)
+                    try:
+                        punten.extend(_haal_historie_venster(opener, installatie, chunk_start, chunk_end))
+                    except Exception as fout2:
+                        print(f"SOC-historie chunk {chunk_start} definitief mislukt: {fout2}")
+                else:
+                    print(f"SOC-historie chunk {chunk_start} mislukt: {fout}")
+            chunk_start = chunk_end
+            if chunk_start < end:
+                time.sleep(pauze)
+        if ok and punten:
+            return punten
+        print(f"Venster {venster_ms // 3600000}u gaf geen resultaat; probeer kleinere vensters")
+    return []
 
 
 def sla_historie_op(opener, installatie, nu_ms):
