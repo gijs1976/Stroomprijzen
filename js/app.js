@@ -561,11 +561,11 @@ function renderChart() {
   const yAxis = document.createElement("div");
   yAxis.className = "y-axis";
   const divisions = Math.round(yMax / step);
-  for (let n = 1; n <= divisions; n++) {
+  for (let n = 0; n <= divisions; n++) { // inclusief n=0: de 0-lijn krijgt een label
     const value = Number((n * step).toFixed(2));
     const label = document.createElement("span");
     label.className = "gridline-label";
-    label.style.bottom = `${(value / yMax) * CHART_HEIGHT}px`;
+    label.style.bottom = `${(value / yMax) * 100}%`; // zelfde %-basis als de gridlines in .bars
     label.textContent = `€${value.toFixed(2).replace(".", ",")}`;
     yAxis.appendChild(label);
   }
@@ -1468,7 +1468,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v369";
+const APP_VERSION = "v370";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
