@@ -479,6 +479,7 @@ h1 {
 
 .chart {
   position: relative; /* anker voor het 'nu'-label */
+  overflow: hidden; /* 'nu'-label schuift met de staaf mee en wordt bij de rand weggeknipt */
   display: flex;
   gap: 8px;
   padding: 22px 12px 8px; /* extra ruimte bovenin voor het 'nu'-label */

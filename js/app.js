@@ -658,14 +658,9 @@ function renderChart() {
       // label gecentreerd BOVEN de huidige staaf; kleur = hue van de staaf
       el.nowLabel.style.setProperty("--hue", nowBar.style.getPropertyValue("--hue") || "0");
       el.nowLabel.style.setProperty("--ratio", nowBar.style.getPropertyValue("--ratio") || "0.5");
-      // centreer op de huidige staaf, maar klem binnen het zichtbare grafiekvlak
-      // (anders gaat het label over de rand bij horizontaal scrollen)
-      const labelBreedte = el.nowLabel.offsetWidth || 0;
-      const minLeft = scroller.offsetLeft + labelBreedte / 2;
-      const maxLeft = scroller.offsetLeft + scroller.clientWidth - labelBreedte / 2;
-      let links = scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth / 2 - scroller.scrollLeft;
-      links = Math.max(minLeft, Math.min(maxLeft, links));
-      el.nowLabel.style.left = `${links}px`;
+      // centreer op de huidige staaf en scroll mee; .chart heeft overflow:hidden,
+      // dus bij de rand verdwijnt het label onder de rand (net als de staaf zelf)
+      el.nowLabel.style.left = `${scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth / 2 - scroller.scrollLeft}px`;
     };
     scroller.addEventListener("scroll", plaatsNu, { passive: true });
     plaatsNu();
@@ -1422,7 +1417,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v324";
+const APP_VERSION = "v325";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
