@@ -161,8 +161,8 @@ h1 {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-start; /* vermogen direct achter stekker/SL/huisje links */
-  padding-left: 40px; /* ruimte voor stekker-icoontje + huis-icoontje */
+  justify-content: flex-start; /* vermogen links in de balk (thuisaccu; auto's tonen kW in het SL-label) */
+  padding-left: 6px;
   gap: 6px;
   line-height: 1;
   font-size: 12px; /* zelfde font als het SL-label in de auto-balken */
