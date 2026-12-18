@@ -524,6 +524,9 @@ function renderChart() {
 
   el.chart.innerHTML = "";
   el.chart.appendChild(el.nowLabel); // label was kind van #chart: na legen weer terugplaatsen
+  // SOC-historie-lijn aan? -> klasse op de grafiek zet een witte waas over de
+  // staven (zie CSS), zodat de paarse lijn beter afsteekt.
+  el.chart.classList.toggle("historie-aan", state.accuHistorieAan);
   const keys = dayKeys();
   if (keys.length === 0) {
     laadBlokken.leap = null;
@@ -1523,7 +1526,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v375";
+const APP_VERSION = "v376";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
