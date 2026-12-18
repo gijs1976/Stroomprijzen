@@ -48,7 +48,7 @@
     "tesla": ""
   },
   "minSoc": {
-    "leap": 100,
+    "leap": 50,
     "tesla": 20
   },
   "laadblokken": {
@@ -69,6 +69,6 @@
       "nodig": 5
     }
   },
-  "updatedAt": "2026-12-18T18:54:11+00:00",
-  "settingsTs": 1797620040197
+  "updatedAt": "2026-12-18T18:55:02+00:00",
+  "settingsTs": 1797620079189
 }
