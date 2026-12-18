@@ -10,15 +10,15 @@
   "restLaadtijdUur": 0.0,
   "driving": true,
   "parked": false,
-  "speedKmh": 20.9,
+  "speedKmh": 25.7,
   "chargeLimit": 95,
   "thuis": false,
   "lat": 52.17,
-  "lon": 5.46,
+  "lon": 5.47,
   "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "dataTimestamp": "2026-12-18T13:58:16+00:00",
-  "updatedAt": "2026-12-18T13:58:16+00:00"
+  "dataTimestamp": "2026-12-18T13:58:57+00:00",
+  "updatedAt": "2026-12-18T13:58:57+00:00"
 }
