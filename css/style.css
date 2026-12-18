@@ -507,6 +507,7 @@ h1 {
 .y-axis {
   position: relative;
   align-self: flex-start; /* niet mee-stretchen: onderkant (0) exact gelijk met de staven-baseline */
+  margin-top: 19px; /* zelfde top-padding als .chart-inner (ruimte voor het 'nu'-label) */
   width: 26px; /* smal: maximale ruimte voor de grafiek */
   height: 180px;
   flex-shrink: 0;
