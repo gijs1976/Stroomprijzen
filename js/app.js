@@ -1438,7 +1438,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v344";
+const APP_VERSION = "v345";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3296,15 +3296,17 @@ function minLadenBijOpen(naam) {
 // SolarEdge zit expres NIET in deze automatische verversing (alleen handmatig
 // via het bolletje) om SolarEdge API-credits te sparen.
 // Routine-refreshes (start + 10-min lus) knipperen niet: blink=false.
-function verversAlleStatussen(blink = false) {
+function verversAlleStatussen(blink = false, handmatig = false) {
   if (!readLeapPat()) return;
-  // Periodieke workflow-dispatch ALLEEN als slimladen UIT staat voor die auto.
-  // Bij slimladen AAN pollt de slim-laden cron (elke 15 min) de auto al en
-  // publiceert verse status-JSONs; de app leest die dan alleen.
-  // Handmatig tikken op het bolletje dispatcht altijd (ongewijzigd).
-  if (!slimCentraal.slim?.leap) forceLeapPoll(true, blink, "automatische verversing (15-min lus)");
-  else if (blink) forceLeapPoll(false, true, "app-start/refresh"); // slim aan: geen dispatch, wel knipperen tot de slim-cron publiceert
-  if (!slimCentraal.slim?.tesla) forceTeslaPoll(true, blink, "automatische verversing (15-min lus)");
+  // Automatische lus (handmatig=false): dispatch ALLEEN als slimladen UIT staat —
+  // bij slimladen AAN pollt de slim-laden cron (elke 15 min) de auto al.
+  // Handmatig (app-start/refresh, handmatig=true): áltijd dispatchen, ook bij slim aan,
+  // zodat echt verse data wordt opgehaald. Tikken op het bolletje dispatcht sowieso altijd.
+  const leapDispatch = handmatig || !slimCentraal.slim?.leap;
+  const teslaDispatch = handmatig || !slimCentraal.slim?.tesla;
+  if (leapDispatch) forceLeapPoll(true, blink, handmatig ? "app-start/refresh" : "automatische verversing (15-min lus)");
+  else if (blink) forceLeapPoll(false, true, "app-start/refresh");
+  if (teslaDispatch) forceTeslaPoll(true, blink, handmatig ? "app-start/refresh" : "automatische verversing (15-min lus)");
   else if (blink) forceTeslaPoll(false, true, "app-start/refresh");
   // accu niet dispatchen: accu-status.yml heeft een eigen cron (elke 15 min);
   // de app leest alleen accu-status.json. Handmatig tikken blijft wel dispatchen.
@@ -3327,7 +3329,7 @@ setInterval(() => {
 // de accuwaarschuwing/prognose landen in loadAccuStatus() en de auto-renders.
 syncSlimCentraal()
   .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus()]))
-  .then(() => verversAlleStatussen(true)); // bij app-start/refresh: bolletjes knipperen tijdens de handmatige refresh
+  .then(() => verversAlleStatussen(true, true)); // app-start/refresh: handmatig -> altijd dispatch + knipperen
 
 let installPrompt = null;
 
