@@ -234,18 +234,14 @@ h1 {
   pointer-events: none;
 }
 
-/* laad-animatie (golf) alleen bij de auto-balken; de thuisaccu (#accu-meter heeft óók
-   car-meter, dus expliciet uitzetten) laadt zonder animatie */
-.car-meter .accu-meter-fill.laden::after {
+/* laad-animatie (golf) bij laden, voor alle balken incl. de thuisaccu */
+.car-meter .accu-meter-fill.laden::after,
+#accu-meter .accu-meter-fill.laden::after {
   opacity: 1;
   animation: accu-wave-right 2.2s linear infinite;
   /* zelfde golf/sinus als bij ontladen (loopt naar rechts), maar zwart voor omgekeerd
      contrast op de groene/blue vulling; piek 0.30, nog steeds subtiel */
   background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0.30) 7px, rgba(0, 0, 0, 0) 14px);
-}
-#accu-meter .accu-meter-fill.laden::after {
-  opacity: 0;
-  animation: none;
 }
 
 #accu-meter .accu-meter-fill.ontladen::after {

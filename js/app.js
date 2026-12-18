@@ -1438,7 +1438,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v333";
+const APP_VERSION = "v334";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1576,8 +1576,9 @@ async function loadAccuStatus() {
     // meter: vanaf links gevuld tot SOC; kleur/puls via powerW (zie hieronder)
     zetMeter(el.accuMeterFill.parentElement, el.accuMeterFill, soc);
     const pw0 = typeof data.powerW === "number" ? data.powerW : null;
-    el.accuMeterFill.classList.toggle("laden", pw0 !== null && pw0 < -200);   // opladen: pulserend groen
-    el.accuMeterFill.classList.toggle("ontladen", pw0 !== null && pw0 > 200);  // ontladen: pulserend blauw
+    // elke laad/ontlaad-richting toont kleur + golf (zelfde als de auto-balken); geen 200W-doodzone
+    el.accuMeterFill.classList.toggle("laden", pw0 !== null && pw0 < 0);   // opladen: groen + golf
+    el.accuMeterFill.classList.toggle("ontladen", pw0 !== null && pw0 > 0);  // ontladen: blauw + golf
     let tijd = "";
     if (data.updatedAt) {
       tijd = ` (${new Intl.DateTimeFormat("nl-NL", {
