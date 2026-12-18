@@ -1070,7 +1070,10 @@ async function haalStatusBestand(bestand) {
       if (response.ok) return await response.json();
     } catch {}
   }
-  const response = await fetch(bestand, { cache: "no-store" });
+  // Fallback zonder PAT: lees vanaf de Pages-site. GitHub Pages cachet JSON
+  // ~10 min op de edge (cache:"no-store" alleen is daar niet genoeg), dus een
+  // unieke query-parameter forceert élke keer een verse fetch.
+  const response = await fetch(`${bestand}?v=${Date.now()}`, { cache: "no-store" });
   if (!response.ok) return null;
   return await response.json();
 }
@@ -1520,7 +1523,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v374";
+const APP_VERSION = "v375";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
