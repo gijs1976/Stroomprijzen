@@ -306,7 +306,6 @@ h1 {
   display: flex;
   align-items: center; /* SL-label op de midden-hoogte van de balk, dicht tegen de stekker */
   color: rgba(255, 255, 255, 0.92);
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7)); /* witte gloed */
   pointer-events: none;
 }
 .accu-plug svg {
@@ -315,6 +314,7 @@ h1 {
 /* niet aangesloten maar slimladen aan: alleen de diagonaal linksonder -> rechtsboven door de stekker */
 .accu-plug.plug-off {
   color: #d99a5b; /* zelfde oranje als de slimladen-toggle in wachtstand */
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7)); /* witte gloed alleen bij de oranje variant */
 }
 .accu-plug.plug-off::after {
   content: "";
@@ -336,7 +336,6 @@ h1 {
   display: flex;
   align-items: center;
   color: rgba(255, 255, 255, 0.92);
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7)); /* witte gloed */
   pointer-events: none;
 }
 .accu-home svg {
@@ -351,6 +350,7 @@ h1 {
    hoogte als de stekker-streep (zelfde top als .plug-off::after) */
 .accu-home.home-off {
   color: #d99a5b; /* zelfde oranje als de slimladen-toggle bij niet-thuis */
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7)); /* witte gloed alleen bij de oranje variant */
 }
 .accu-home.home-off::after {
   content: "";
