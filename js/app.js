@@ -128,11 +128,9 @@ const el = {
   teslaSlimMsg: document.getElementById("tesla-slim-msg"),
   leapMeter: document.getElementById("leap-meter"),
   leapMeterFill: document.getElementById("leap-meter-fill"),
-  leapPower: document.getElementById("leap-power"),
   leapSoc: document.getElementById("leap-soc"),
   teslaMeter: document.getElementById("tesla-meter"),
   teslaMeterFill: document.getElementById("tesla-meter-fill"),
-  teslaPower: document.getElementById("tesla-power"),
   teslaSoc: document.getElementById("tesla-soc"),
   leapCharge: document.getElementById("leap-charge"),
   leapDoelNu: document.getElementById("leap-doel-nu"),
@@ -800,7 +798,6 @@ let lastSolaredgeUpdatedAt = null;
 let solaredgePolling = false;
 let solaredgeWatchTimer = null;
 // per bron: door welke actie de lopende statusupdate gestart is
-const pollReden = { leap: null, tesla: null, accu: null, solaredge: null };
 // chargeLimit alleen accepteren van de nieuwste status: een out-of-order publish
 // (status-run die vóór een commando in de wachtrij stond) mag de getoonde
 // doel-SOC niet terugzetten naar een oude waarde.
@@ -1048,8 +1045,8 @@ function zetMeter(meter, fill, pct, doelPct = null) {
   }
 }
 
-function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
-  if (!meter || !fill || !power || !socEl) return; // bv. oude index.html in cache
+function werkCarMeterBij(meter, fill, socEl, data, socLaag, naam) {
+  if (!meter || !fill || !socEl) return; // bv. oude index.html in cache
   const soc = data.soc;
   // auto-balk is altijd zichtbaar; vanaf links gevuld tot SOC
   meter.hidden = false;
@@ -1151,9 +1148,6 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
       doelMarker.classList.remove("pending");
     }
   }
-  // kW staat in het SL-label in de balk (zelfde lettertype/kleur); aparte power-overlay niet meer nodig
-  power.className = "accu-power";
-  power.hidden = true;
 }
 
 // Plaatsnaam bij geparkeerde auto: coördinaten (al afgerond server-side) via
@@ -1295,7 +1289,7 @@ function renderLeapStatus(data) {
   lastLeapUpdatedAt = data.updatedAt ?? null;
   el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, STATUS_STALE_MS));
   tegelTekst(el.leapText, parts, -1);
-  werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapPower, el.leapSoc, data,
+  werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapSoc, data,
     data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc, "leap");
   el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.soc === null || data.soc === undefined;
@@ -1434,11 +1428,10 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
     leapPolling = false;
     return;
   }
-  pollReden.leap = reden;
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v347";
+const APP_VERSION = "v349";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1656,7 +1649,6 @@ async function forceAccuPoll(blink = true, reden = "tik op bolletje") {
   } catch {
     return;
   }
-  pollReden.accu = reden;
   watchAccuStatus(before, blink);
 }
 
@@ -1760,7 +1752,6 @@ async function forceSolaredgePoll(blink = true, reden = "tik op bolletje") {
   } catch {
     return;
   }
-  pollReden.solaredge = reden;
   watchSolaredgeStatus(before, blink);
 }
 
@@ -1914,7 +1905,7 @@ function renderTeslaStatus(data) {
   lastTeslaUpdatedAt = data.updatedAt ?? null;
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, STATUS_STALE_MS));
   tegelTekst(el.teslaText, parts, -1);
-  werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaPower, el.teslaSoc, data,
+  werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaSoc, data,
     data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc, "tesla");
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
@@ -2119,7 +2110,6 @@ async function forceTeslaPoll(dispatch = true, blink = true, reden = "tik op bol
     el.teslaDot.classList.remove("polling");
     return;
   }
-  pollReden.tesla = reden;
   watchTeslaStatus(before, undefined, blink);
 }
 
@@ -2134,7 +2124,6 @@ async function teslaCommand(actie) {
   try {
     const response = await dispatchWorkflow(TESLA_COMMAND_URL, { actie });
     if (response && response.ok) {
-      pollReden.tesla = "laadcommando";
       if (actie === "wake") {
         el.teslaText.textContent = "Wordt gewekt\u2026";
         watchTeslaStatus(lastTeslaUpdatedAt);
@@ -2235,7 +2224,6 @@ async function leapCommand(actie) {
   try {
     const response = await dispatchWorkflow(LEAP_COMMAND_URL, { actie });
     if (response && response.ok) {
-      pollReden.leap = "laadcommando";
       if (actie === "charging-start") {
         leapCharging = true;
         leapStopGezien = false;
