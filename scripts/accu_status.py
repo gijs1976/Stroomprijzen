@@ -251,7 +251,10 @@ def main():
     with open(STATUS_FILE, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2)
     print(f"Accu-status opgeslagen: SOC {soc}% (installatie {installatie})")
-    sla_historie_op(opener, installatie, int(time.time() * 1000))
+    if os.environ.get("ACCU_HISTORY", "true") != "false":
+        sla_historie_op(opener, installatie, int(time.time() * 1000))
+    else:
+        print("ACCU_HISTORY=false: SOC-historie overgeslagen (alleen actuele status)")
     return 0
 
 

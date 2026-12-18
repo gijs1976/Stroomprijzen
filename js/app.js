@@ -61,7 +61,9 @@ const state = {
   ebtAan: true,
   opslagAan: true,
   accuHistory: [], // [[t_ms, soc_pct], ...] uit accu-history.json
+  accuHistorieAan: true,
 };
+const ACCU_HISTORIE_KEY = "stroomprijzen.accu-historie.v1";
 
 let pendingScrollDay = null;
 
@@ -159,6 +161,7 @@ const el = {
   summary: document.getElementById("summary"),
   accuStatus: document.getElementById("accu-status"),
   accuDot: document.getElementById("accu-dot"),
+  accuHistorie: document.getElementById("accu-historie"),
   accuMeterFill: document.getElementById("accu-meter-fill"),
   accuSoc: document.getElementById("accu-soc"),
   accuPower: document.getElementById("accu-power"),
@@ -647,7 +650,7 @@ function renderChart() {
   }
 
   // SOC-historie van de thuisaccu als lijn door de staven (rechteras = 0-100% SOC)
-  if (state.accuHistory.length > 1 && totalSlots > 0) {
+  if (state.accuHistorieAan && state.accuHistory.length > 1 && totalSlots > 0) {
     const baseMs = state.days.get(keys[0])[0].start;
     const pts = state.accuHistory
       .filter(([t]) => t >= baseMs && t <= baseMs + totalSlots * HOUR_MS)
@@ -1465,7 +1468,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v361";
+const APP_VERSION = "v362";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1590,6 +1593,7 @@ function werkAccuPrognoseBij() {
 }
 
 async function loadAccuHistory() {
+  if (!state.accuHistorieAan) return;
   try {
     const data = await haalStatusBestand("accu-history.json");
     if (Array.isArray(data)) {
@@ -1688,7 +1692,7 @@ async function forceAccuPoll(blink = true, reden = "tik op bolletje") {
   }
   const before = lastAccuUpdatedAt;
   try {
-    const response = await dispatchWorkflow(ACCU_DISPATCH_URL);
+    const response = await dispatchWorkflow(ACCU_DISPATCH_URL, { history: state.accuHistorieAan ? "true" : "false" });
     if (response && !response.ok) {
       console.warn(`Accu-status starten mislukt: ${response.status}`);
       return;
@@ -3197,6 +3201,17 @@ function bindSlimToggle(input, key, naam) {
 
 bindSlimToggle(el.leapSlim, LEAP_SLIM_KEY, "leap");
 bindSlimToggle(el.teslaSlim, TESLA_SLIM_KEY, "tesla");
+
+// toggle in de accu-tegel: SOC-historie in grafiek + ophalen bij handmatige refresh
+try {
+  state.accuHistorieAan = localStorage.getItem(ACCU_HISTORIE_KEY) !== "0";
+} catch {}
+el.accuHistorie.checked = state.accuHistorieAan;
+el.accuHistorie.addEventListener("change", () => {
+  state.accuHistorieAan = el.accuHistorie.checked;
+  try { localStorage.setItem(ACCU_HISTORIE_KEY, state.accuHistorieAan ? "1" : "0"); } catch {}
+  render(); // lijn weg/erbij in de grafiek
+});
 
 function initDoel(nuEl, inputEl, key) {
   try {

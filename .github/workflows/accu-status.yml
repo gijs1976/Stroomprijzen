@@ -5,6 +5,13 @@ on:
   # (slim-charging.yml). Als slim laden uit staat, doet de app het in de 15-min lus.
   # Handmatig/refresh via de app blijft via workflow_dispatch.
   workflow_dispatch:
+    inputs:
+      history:
+        description: "SOC-historie ook ophalen (uit = alleen actuele status)"
+        type: choice
+        required: true
+        default: "true"
+        options: ["true", "false"]
 
 permissions:
   contents: write
@@ -29,6 +36,7 @@ jobs:
           BALANS_EMAIL: ${{ secrets.BALANS_EMAIL }}
           BALANS_PASSWORD: ${{ secrets.BALANS_PASSWORD }}
           ACCU_DEBUG: "1"
+          ACCU_HISTORY: ${{ inputs.history }}
         run: python scripts/accu_status.py
 
       - name: Publiceer status
