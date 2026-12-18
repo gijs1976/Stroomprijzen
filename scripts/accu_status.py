@@ -131,41 +131,47 @@ def haal_soc(opener, installatie):
 
 
 HISTORY_FILE = "accu-history.json"
-HISTORY_RETENTIE_MS = 4 * 24 * 3600 * 1000  # 4 dagen, iets ruimer dan het grafiekvenster
+HISTORY_RETENTIE_MS = 2 * 24 * 3600 * 1000  # gisteren + vandaag = genoeg voor de grafiek
+
+
+def _haal_historie_venster(opener, installatie, start, end):
+    params = urllib.parse.urlencode({"installation": installatie, "start": start, "end": end})
+    with _req(
+        opener,
+        f"{BE_BASE}/customer/current-history/api/?{params}",
+        headers={"Accept": "application/json"},
+    ) as r:
+        data = json.loads(r.read().decode())
+    return [
+        [int(p["t"]), round(float(p["s"]), 1)]
+        for p in _vind_punten(data)
+        if isinstance(p, dict)
+        and isinstance(p.get("t"), (int, float))
+        and isinstance(p.get("s"), (int, float))
+        and 0 <= p["s"] <= 100
+    ]
 
 
 def haal_soc_historie(opener, installatie, nu_ms):
-    """SOC-historie (t, s) over de afgelopen dagen. De API accepteert geen heel groot venster
-    (400 bij 4 dagen), dus in chunks van 6 uur ophalen en samenvoegen."""
-    CHUNK_MS = 6 * 3600 * 1000
-    punten = []
-    end = nu_ms + 60_000
+    """SOC-historie over gisteren+vandaag (48h). Eerst in 1 call proberen; als de API
+    een groot venster weigert (400), fallback naar chunks van 6 uur."""
     start = nu_ms - HISTORY_RETENTIE_MS
+    end = nu_ms + 60_000
+    try:
+        return _haal_historie_venster(opener, installatie, start, end)
+    except urllib.error.HTTPError as fout:
+        if fout.code != 400:
+            raise
+        print("SOC-historie 48h in 1 call geweigerd (400); fallback naar 6u-chunks")
+    punten = []
     chunk_start = start
+    CHUNK_MS = 6 * 3600 * 1000
     while chunk_start < end:
         chunk_end = min(chunk_start + CHUNK_MS, end)
-        params = urllib.parse.urlencode(
-            {"installation": installatie, "start": chunk_start, "end": chunk_end}
-        )
         try:
-            with _req(
-                opener,
-                f"{BE_BASE}/customer/current-history/api/?{params}",
-                headers={"Accept": "application/json"},
-            ) as r:
-                data = json.loads(r.read().decode())
+            punten.extend(_haal_historie_venster(opener, installatie, chunk_start, chunk_end))
         except Exception as fout:
             print(f"SOC-historie chunk {chunk_start} mislukt: {fout}")
-            chunk_start = chunk_end
-            continue
-        punten.extend(
-            [int(p["t"]), round(float(p["s"]), 1)]
-            for p in _vind_punten(data)
-            if isinstance(p, dict)
-            and isinstance(p.get("t"), (int, float))
-            and isinstance(p.get("s"), (int, float))
-            and 0 <= p["s"] <= 100
-        )
         chunk_start = chunk_end
     return punten
 
