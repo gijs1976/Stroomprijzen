@@ -1425,7 +1425,8 @@ h1 {
 /* toggle in de accu-tegel: zelfde plek als in de auto-tegels (helemaal rechts) en paars bij aan */
 #accu-status .slim-toggle {
   order: 4;
-  margin-right: 26px; /* zelfde rechtermarge als auto-tegels (laad-vakje 16px + kolom-gap 10px) */
+  grid-column: 4; /* zelfde kolom als in de auto-tegels -> toggle eindigt tegen de rechterrand */
+  grid-row: 1;
 }
 #accu-status .slim-toggle input:checked + .slim-track {
   background: #b388ff;
