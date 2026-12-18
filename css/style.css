@@ -506,7 +506,7 @@ h1 {
 
 .y-axis {
   position: relative;
-  width: 26px; /* smal: maximale ruimte voor de grafiek
+  width: 26px; /* smal: maximale ruimte voor de grafiek */
   height: 180px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--line);
