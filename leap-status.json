@@ -1,7 +1,7 @@
 {
   "vehicle": "C10",
   "soc": 82,
-  "rangeKm": 119,
+  "rangeKm": 120,
   "charging": true,
   "plugged": true,
   "powerKw": 3.203,
@@ -14,7 +14,7 @@
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "dataTimestamp": "2026-12-18T22:12:57+00:00",
+  "dataTimestamp": "2026-12-18T22:14:03+00:00",
   "asleep": false,
-  "updatedAt": "2026-12-18T22:12:58+00:00"
+  "updatedAt": "2026-12-18T22:14:04+00:00"
 }
