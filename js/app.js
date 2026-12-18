@@ -1006,18 +1006,29 @@ async function loadLeapStatus() {
 // (doel-SOC, accucapaciteit, huidig vermogen) als de API 0/null geeft.
 // Geeft bv. "nog 2u15m" terug.
 function restLaadtijdTekst(data, naam) {
-  let minuten = null;
+  // API-waarde (C10: restLaadtijdMin, Tesla: restLaadtijdUur) kan absurd zijn
+  // (bij 3 kW zag de C10 API 48u terwijl ~8-19u realistisch is) -> altijd vergelijken
+  // met een schatting uit doel-SOC, accucapaciteit en gemeten vermogen
+  let apiMinuten = null;
   if (typeof data.restLaadtijdMin === "number" && data.restLaadtijdMin > 0) {
-    minuten = data.restLaadtijdMin;
+    apiMinuten = data.restLaadtijdMin;
   } else if (typeof data.restLaadtijdUur === "number" && data.restLaadtijdUur > 0) {
-    minuten = data.restLaadtijdUur * 60;
+    apiMinuten = data.restLaadtijdUur * 60;
   }
-  if (minuten === null && data.charging === true && data.powerKw > 0) {
+  let schatting = null;
+  if (data.charging === true && data.powerKw > 0) {
     const doel = data.chargeLimit ?? slimCentraal.laatsteLimiet?.[naam];
     const cap = slimCentraal.capKwh?.[naam];
     if (data.soc !== null && data.soc !== undefined && doel != null && cap) {
-      minuten = (Math.max(0, (doel - data.soc) / 100) * cap) / data.powerKw * 60;
+      schatting = (Math.max(0, (doel - data.soc) / 100) * cap) / data.powerKw * 60;
     }
+  }
+  let minuten = null;
+  if (apiMinuten !== null && schatting !== null && schatting > 0) {
+    // API-waarde alleen gebruiken als hij binnen factor 2 van de schatting zit, anders schatting
+    minuten = (apiMinuten <= 2 * schatting && apiMinuten >= schatting / 2) ? apiMinuten : schatting;
+  } else {
+    minuten = apiMinuten ?? schatting;
   }
   if (minuten === null || minuten <= 0) return "";
   const uur = Math.floor(minuten / 60);
@@ -1438,7 +1449,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v347";
+const APP_VERSION = "v348";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
