@@ -8,17 +8,17 @@
   "laadstaat": "Disconnected",
   "powerKw": 0.0,
   "restLaadtijdUur": 0.0,
-  "driving": true,
-  "parked": false,
-  "speedKmh": 14.5,
+  "driving": false,
+  "parked": true,
+  "speedKmh": 0.0,
   "chargeLimit": 95,
   "thuis": false,
   "lat": 52.32,
-  "lon": 6.93,
+  "lon": 6.94,
   "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "dataTimestamp": "2026-12-18T15:57:47+00:00",
-  "updatedAt": "2026-12-18T15:57:47+00:00"
+  "dataTimestamp": "2026-12-18T15:58:40+00:00",
+  "updatedAt": "2026-12-18T15:58:40+00:00"
 }
