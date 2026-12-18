@@ -1436,7 +1436,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v352";
+const APP_VERSION = "v353";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3135,6 +3135,19 @@ function bindSlimToggle(input, key, naam) {
         if (teslaCharging) startLaadMonitor("tesla");
       } else {
         if (leapCharging) startLaadMonitor("leap");
+      }
+    } else {
+      // Slim laden UIT: een eventuele limiet-stop (cap-limit) moet direct ongedaan —
+      // zet het doel-SOC (bolletje) meteen weer op de auto.
+      const data = naam === "leap" ? lastLeapData : lastTeslaData;
+      if (data && data.limietVerlaagd === true) {
+        const doel = (doelVerwacht[naam] && Number(doelVerwacht[naam].waarde)) || data.chargeLimit;
+        if (doel !== null && doel !== undefined) {
+          const cfg = DOEL_CFG[naam];
+          dispatchWorkflow(cfg.url, { actie: "set-charging-limit", percentage: String(doel) }).catch(() => {});
+          if (naam === "leap") forceLeapPoll(false, true, "slim-uit: doel hersteld");
+          else forceTeslaPoll(false, true, "slim-uit: doel hersteld");
+        }
       }
     }
   });
