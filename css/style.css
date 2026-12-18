@@ -506,7 +506,7 @@ h1 {
 
 .y-axis {
   position: relative;
-  width: 44px;
+  width: 26px; /* smal: maximale ruimte voor de grafiek
   height: 180px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--line);
@@ -515,10 +515,10 @@ h1 {
 .gridline-label {
   position: absolute;
   left: 0;
-  width: 40px;
+  width: 22px;
   text-align: right;
   transform: translateY(50%);
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   color: var(--text-dim);
   pointer-events: none;
 }
