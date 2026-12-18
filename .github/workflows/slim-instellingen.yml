@@ -27,8 +27,12 @@ on:
         description: "Leidend Max (duur/soc)"
         required: true
         default: "soc"
-      minSoc:
-        description: "Direct opladen tot (%; 5-100)"
+      minSocLeap:
+        description: "Direct opladen tot C10 (%; 50-100, C10 kan niet stoppen onder 50)"
+        required: false
+        default: "50"
+      minSocTesla:
+        description: "Direct opladen tot Max (%; 5-100)"
         required: false
         default: "20"
       clientTs:
@@ -64,7 +68,8 @@ jobs:
           EINDTIJD_TESLA: ${{ inputs.eindtijdTesla }}
           PRIO_LEAP: ${{ inputs.prioLeap }}
           PRIO_TESLA: ${{ inputs.prioTesla }}
-          MIN_SOC: ${{ inputs.minSoc }}
+          MIN_SOC_LEAP: ${{ inputs.minSocLeap }}
+          MIN_SOC_TESLA: ${{ inputs.minSocTesla }}
           CLIENT_TS: ${{ inputs.clientTs }}
         run: python scripts/slim_instellingen.py
 

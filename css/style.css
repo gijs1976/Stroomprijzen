@@ -451,6 +451,18 @@ h1 {
   border-radius: var(--radius);
 }
 
+.doel-default {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-dim, #9aa7bd);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.doel-default:hover { color: #fff; border-color: #4fc3f7; }
+
 /* slim-laden info als header met zelfde achtergrond, direct op de kaart aangesloten */
 .grafiek-info {
   display: flex;

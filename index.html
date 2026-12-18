@@ -127,14 +127,28 @@
     <section class="doelen">
       <p class="doelen-titel">Direct opladen tot</p>
       <div class="doel-rij">
-        <span class="doel-naam">Beide</span>
+        <span class="doel-naam">C10</span>
         <span class="doel-invoer">
-          <input id="min-soc-input" class="doel-input" type="number" min="5" max="100" inputmode="numeric" aria-label="Direct opladen tot">
+          <input id="min-soc-leap-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Direct opladen tot C10 (min. 50%)">
           <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
           <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
         </span>
         <span class="doel-pct">%</span>
-        <button id="min-soc-opslaan" class="doel-opslaan" type="button" aria-label="Direct opladen tot opslaan" title="Opslaan">
+        <button id="min-soc-leap-default" class="doel-default" type="button" title="Standaard (50%)">default</button>
+        <button id="min-soc-leap-opslaan" class="doel-opslaan" type="button" aria-label="Direct opladen tot C10 opslaan" title="Opslaan">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+        </button>
+      </div>
+      <div class="doel-rij">
+        <span class="doel-naam">Max</span>
+        <span class="doel-invoer">
+          <input id="min-soc-tesla-input" class="doel-input" type="number" min="5" max="100" inputmode="numeric" aria-label="Direct opladen tot Max">
+          <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
+          <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
+        </span>
+        <span class="doel-pct">%</span>
+        <button id="min-soc-tesla-default" class="doel-default" type="button" title="Standaard (20%)">default</button>
+        <button id="min-soc-tesla-opslaan" class="doel-opslaan" type="button" aria-label="Direct opladen tot Max opslaan" title="Opslaan">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
         </button>
       </div>

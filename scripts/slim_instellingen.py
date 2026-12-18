@@ -16,7 +16,7 @@ DEFAULTS = {
     "laatsteLimiet": {"leap": None, "tesla": None},
     "laatsteSlimStop": {"leap": None, "tesla": None},
     "teLangzaam": {"leap": "", "tesla": ""},
-    "minSoc": 20,
+    "minSoc": {"leap": 50, "tesla": 20},
 }
 
 
@@ -47,16 +47,23 @@ def main():
         if prio in ("duur", "soc"):
             state["prioriteit"][naam] = prio
 
-    if not isinstance(state.get("minSoc"), (int, float)) or isinstance(state.get("minSoc"), bool) or not 5 <= state["minSoc"] <= 100:
-        state["minSoc"] = DEFAULTS["minSoc"]
-    env_min = (os.environ.get("MIN_SOC") or "").strip()
-    if env_min:
-        try:
-            waarde = int(float(env_min.replace(",", ".")))
-            if 5 <= waarde <= 100:
-                state["minSoc"] = waarde
-        except ValueError:
-            pass
+    # minSoc per auto: C10 kan niet stoppen onder 50%, Max heeft geen minimum (default 20)
+    if not isinstance(state.get("minSoc"), dict):
+        # legacy enkel getal -> Max-waarde; C10 altijd minimaal 50
+        oud = state.get("minSoc")
+        if isinstance(oud, (int, float)) and not isinstance(oud, bool) and 5 <= oud <= 100:
+            state["minSoc"] = {"leap": 50, "tesla": int(oud)}
+        else:
+            state["minSoc"] = dict(DEFAULTS["minSoc"])
+    for naam, sleutel, ondergrens in (("leap", "MIN_SOC_LEAP", 50), ("tesla", "MIN_SOC_TESLA", 5)):
+        env_min = (os.environ.get(sleutel) or "").strip()
+        if env_min:
+            try:
+                waarde = int(float(env_min.replace(",", ".")))
+                if ondergrens <= waarde <= 100:
+                    state["minSoc"][naam] = waarde
+            except ValueError:
+                pass
 
     state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     # client-timestamp: bij gelijktijdige runs wint alleen de nieuwste (publish-guard)
@@ -74,7 +81,7 @@ def main():
         f"slim C10={state['slim']['leap']} Max={state['slim']['tesla']}, "
         f"eindtijd C10={state['eindtijd']['leap'] or 'geen'} Max={state['eindtijd']['tesla'] or 'geen'}, "
         f"leidend C10={state['prioriteit']['leap']} Max={state['prioriteit']['tesla']}, "
-        f"min. lading={int(state['minSoc'])}%"
+        f"min. lading C10={int(state['minSoc']['leap'])}% Max={int(state['minSoc']['tesla'])}%"
     )
     return 0
 

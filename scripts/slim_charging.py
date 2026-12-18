@@ -37,7 +37,7 @@ DEFAULTS = {
     "limietHerstel": {"leap": None, "tesla": None},
     "appLaden": {"leap": False, "tesla": False},
     "teLangzaam": {"leap": "", "tesla": ""},
-    "minSoc": 20,
+    "minSoc": {"leap": 50, "tesla": 20},
     "laadblokken": {
         "leap": {"uren": [], "melding": "", "nodig": None},
         "tesla": {"uren": [], "melding": "", "nodig": None},
@@ -287,7 +287,10 @@ def beslis(naam, status, state, uren, nu):
     if status.get("plugged") is not True:
         return None, "niet aangesloten"
     soc = status.get("soc")
-    min_soc = state.get("minSoc")
+    min_soc_state = state.get("minSoc") or {}
+    min_soc = min_soc_state.get(naam) if isinstance(min_soc_state, dict) else min_soc_state
+    if not isinstance(min_soc, (int, float)) or isinstance(min_soc, bool):
+        min_soc = 50 if naam == "leap" else 20
     if (
         isinstance(min_soc, (int, float))
         and not isinstance(min_soc, bool)
@@ -363,8 +366,16 @@ def main():
     for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "laatsteSlimStopSoc", "limietHerstel", "appLaden", "teLangzaam", "laadblokken"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
-    if isinstance(opgeslagen.get("minSoc"), (int, float)) and not isinstance(opgeslagen.get("minSoc"), bool):
-        state["minSoc"] = opgeslagen["minSoc"]
+    if isinstance(opgeslagen.get("minSoc"), dict):
+        for naam in ("leap", "tesla"):
+            w = opgeslagen["minSoc"].get(naam)
+            ondergrens = 50 if naam == "leap" else 5
+            if isinstance(w, (int, float)) and not isinstance(w, bool) and ondergrens <= w <= 100:
+                state["minSoc"][naam] = int(w)
+    elif isinstance(opgeslagen.get("minSoc"), (int, float)) and not isinstance(opgeslagen.get("minSoc"), bool):
+        oud = opgeslagen["minSoc"]
+        if 5 <= oud <= 100:
+            state["minSoc"] = {"leap": 50, "tesla": int(oud)}
 
     actieve_autos = [naam for naam in CARS if (state.get("slim") or {}).get(naam)]
     for naam in CARS:
