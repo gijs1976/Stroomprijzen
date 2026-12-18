@@ -15,7 +15,13 @@ const HOUR_MS = 3600000;
 // Stale-drempel van de bolletjes: synchroon met de slim-laden cron (elke 15 min)
 const STATUS_STALE_MS = 15 * 60 * 1000;
 const CHART_HEIGHT = 180; // moet gelijk zijn aan .bars/.y-axis hoogte in css (nu ~kwart lager)
-const VISIBLE_HOURS = 24;
+const ZOOM_LEVELS = [6, 12, 24, 48, 72]; // zichtbare uren per zoomstap (x-as schaal)
+const VISIBLE_HOURS_KEY = "stroomprijzen.zoom-hours.v1";
+let visibleHours = 24;
+try {
+  const z = Number(localStorage.getItem(VISIBLE_HOURS_KEY));
+  if (ZOOM_LEVELS.includes(z)) visibleHours = z;
+} catch {}
 const EBT_KEY = "stroomprijzen.energiebelasting.v3";
 const OPSLAG_KEY = "stroomprijzen.opslag.v3";
 const EBT_AAN_KEY = "stroomprijzen.energiebelasting-aan.v1";
@@ -496,6 +502,22 @@ function renderSummary() {
   }
 }
 
+function zoomChart(richting) { // -1 = inzoomen (minder uren zichtbaar), +1 = uitzoomen
+  const idx = ZOOM_LEVELS.indexOf(visibleHours);
+  const base = idx === -1 ? ZOOM_LEVELS.indexOf(24) : idx;
+  const nieuw = ZOOM_LEVELS[Math.min(ZOOM_LEVELS.length - 1, Math.max(0, base + richting))];
+  if (nieuw === visibleHours) return;
+  visibleHours = nieuw;
+  try { localStorage.setItem(VISIBLE_HOURS_KEY, String(nieuw)); } catch {}
+  render();
+  // na zoom de 'nu'-staaf weer in het midden zetten
+  requestAnimationFrame(() => {
+    const sc = el.chart.querySelector(".scroller");
+    const nb = el.chart.querySelector(".bar.now");
+    if (sc && nb) sc.scrollLeft = nb.offsetLeft - (sc.clientWidth - nb.offsetWidth) / 2;
+  });
+}
+
 function renderChart() {
   const prevScroller = el.chart.querySelector(".scroller");
   const prevScroll = prevScroller ? prevScroller.scrollLeft : null;
@@ -574,7 +596,7 @@ function renderChart() {
   scroller.className = "scroller";
   const inner = document.createElement("div");
   inner.className = "chart-inner";
-  inner.style.width = `${(totalSlots / VISIBLE_HOURS) * 100}%`;
+  inner.style.width = `${(totalSlots / visibleHours) * 100}%`;
 
   const bars = document.createElement("div");
   bars.className = "bars";
@@ -727,6 +749,36 @@ function renderChart() {
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(syncSelectedDay, 150);
   });
+
+  // x-as zoom: ctrl+wiel (desktop) of pinch (touch)
+  scroller.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    zoomChart(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
+  const pinchPointers = new Map();
+  let pinchStart = 0;
+  scroller.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    pinchPointers.set(e.pointerId, e.clientX);
+    if (pinchPointers.size === 2) {
+      const [a, b] = [...pinchPointers.values()];
+      pinchStart = Math.abs(a - b);
+    }
+  });
+  scroller.addEventListener("pointermove", (e) => {
+    if (!pinchPointers.has(e.pointerId)) return;
+    pinchPointers.set(e.pointerId, e.clientX);
+    if (pinchPointers.size === 2 && pinchStart > 0) {
+      const [a, b] = [...pinchPointers.values()];
+      const dist = Math.abs(a - b);
+      if (dist / pinchStart > 1.25) { pinchStart = dist; zoomChart(-1); } // vingers uit elkaar = inzoomen
+      else if (dist / pinchStart < 0.8) { pinchStart = dist; zoomChart(1); } // in elkaar = uitzoomen
+    }
+  });
+  const pinchEnd = (e) => { pinchPointers.delete(e.pointerId); if (pinchPointers.size < 2) pinchStart = 0; };
+  scroller.addEventListener("pointerup", pinchEnd);
+  scroller.addEventListener("pointercancel", pinchEnd);
 
   const selectBar = (bar) => {
     const already = bar.classList.contains("selected");
