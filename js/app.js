@@ -1438,7 +1438,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v346";
+const APP_VERSION = "v347";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3308,9 +3308,11 @@ function verversAlleStatussen(blink = false, handmatig = false) {
   else if (blink) forceLeapPoll(false, true, "app-start/refresh");
   if (teslaDispatch) forceTeslaPoll(true, blink, handmatig ? "app-start/refresh" : "automatische verversing (15-min lus)");
   else if (blink) forceTeslaPoll(false, true, "app-start/refresh");
-  // accu: automatische lus niet dispatchen (accu-status.yml heeft eigen cron elke 15 min),
-  // maar bij handmatige refresh/app-start WEL mee dispatchen
-  if (handmatig) forceAccuPoll(true);
+  // accu: geen eigen cron meer — de slim-laden cron fetch+publisht de accu-status als slim aan staat.
+  // Automatische lus: accu alleen dispatchen als slim laden HELEMAAL uit staat (anders doet de slim-cron het).
+  // Handmatig (app-start/refresh): altijd mee dispatchen.
+  const slimHelemaalUit = !slimCentraal.slim?.leap && !slimCentraal.slim?.tesla;
+  if (handmatig || (!handmatig && slimHelemaalUit)) forceAccuPoll(blink);
 }
 load();
 loadAccuStatus();

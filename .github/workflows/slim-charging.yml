@@ -37,6 +37,14 @@ jobs:
         if: steps.toggles.outputs.actief == 'true'
         run: pip install leapmotor-api pynacl
 
+      - name: Haal ook de thuisaccu-status op (voor slim laden-algoritme en app)
+        if: steps.toggles.outputs.actief == 'true'
+        env:
+          BALANS_EMAIL: ${{ secrets.BALANS_EMAIL }}
+          BALANS_PASSWORD: ${{ secrets.BALANS_PASSWORD }}
+          ACCU_DEBUG: "1"
+        run: python scripts/accu_status.py
+
       - name: Certificaten ophalen
         if: steps.toggles.outputs.actief == 'true'
         run: |
@@ -114,16 +122,17 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain slim-state.json leap-status.json tesla-status.json)" ]; then
+          if [ -z "$(git status --porcelain slim-state.json leap-status.json tesla-status.json accu-status.json)" ]; then
             echo "Niets gewijzigd; niets te committen"
             exit 0
           fi
           cp slim-state.json /tmp/
           # Statusbestanden meekopiëren naar /tmp: na reset --hard hieronder
           # worden ze anders stilzwijgend teruggezet naar de origin-versie en
-          # publiceert de slim-run de ververste autostatus nooit.
+          # publiceert de slim-run de ververste status nooit.
           cp leap-status.json /tmp/ 2>/dev/null || true
           cp tesla-status.json /tmp/ 2>/dev/null || true
+          cp accu-status.json /tmp/ 2>/dev/null || true
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
@@ -136,7 +145,8 @@ jobs:
             cp /tmp/slim-state.json .
             cp /tmp/leap-status.json . 2>/dev/null || true
             cp /tmp/tesla-status.json . 2>/dev/null || true
-            git add slim-state.json leap-status.json tesla-status.json
+            cp /tmp/accu-status.json . 2>/dev/null || true
+            git add slim-state.json leap-status.json tesla-status.json accu-status.json
             git commit -m "Slim laden update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"

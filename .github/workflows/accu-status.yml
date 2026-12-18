@@ -1,8 +1,9 @@
 name: Accu status
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  # geen cron meer: de accu-status wordt meege Fetchd in de slim-laden cron
+  # (slim-charging.yml). Als slim laden uit staat, doet de app het in de 15-min lus.
+  # Handmatig/refresh via de app blijft via workflow_dispatch.
   workflow_dispatch:
 
 permissions:
