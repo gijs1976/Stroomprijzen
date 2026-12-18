@@ -309,8 +309,8 @@ h1 {
   pointer-events: none;
 }
 .accu-plug svg {
-  width: 1.1em;  /* schaalt mee met de balkhoogte (1em) */
-  height: 1.1em;
+  width: 1.21em; /* 10% groter, schaalt mee met de balkhoogte (1em) */
+  height: 1.21em;
   transform: rotate(90deg); /* stekker 90° naar rechts: kabel wijst naar links */
 }
 /* niet aangesloten maar slimladen aan: alleen de diagonaal linksonder -> rechtsboven door de stekker */
@@ -337,8 +337,8 @@ h1 {
   pointer-events: none;
 }
 .accu-home svg {
-  width: 0.75em; /* schaalt mee met de balkhoogte; stroke-width in viewBox schaalt automatisch mee */
-  height: 0.75em;
+  width: 0.825em; /* 10% groter, schaalt mee met de balkhoogte */
+  height: 0.825em;
 }
 .accu-home[hidden] {
   display: none;
