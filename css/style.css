@@ -478,11 +478,11 @@ h1 {
 }
 
 .chart {
-  position: relative; /* anker voor het 'nu'-label */
-  overflow: hidden; /* 'nu'-label schuift met de staaf mee en wordt bij de rand weggeknipt */
+  position: relative;
+  overflow: hidden;
   display: flex;
   gap: 8px;
-  padding: 22px 12px 8px; /* extra ruimte bovenin voor het 'nu'-label */
+  padding: 4px 12px 8px; /* label-ruimte zit nu in .chart-inner (boven de staven) */
 }
 
 .y-axis {
@@ -531,6 +531,8 @@ h1 {
 }
 
 .chart-inner {
+  position: relative; /* anker voor het 'nu'-label */
+  padding-top: 19px; /* ruimte boven de staven voor het 'nu'-label */
   user-select: none;
 }
 
