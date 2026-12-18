@@ -501,14 +501,14 @@ h1 {
   overflow: hidden;
   display: flex;
   gap: 8px;
-  padding: 4px 12px 8px; /* label-ruimte zit nu in .chart-inner (boven de staven) */
+  padding: 4px 26px 8px; /* horizontale padding = ruimte voor de y-as labels buiten de assen */
 }
 
 .y-axis {
   position: relative;
   align-self: flex-start; /* niet mee-stretchen: onderkant (0) exact gelijk met de staven-baseline */
   margin-top: 19px; /* zelfde top-padding als .chart-inner (ruimte voor het 'nu'-label) */
-  width: 26px; /* smal: maximale ruimte voor de grafiek */
+  width: 4px; /* alleen spacing; de labels staan erbuiten */
   height: 180px;
   flex-shrink: 0;
   /* geen border-bottom: de 0-lijn loopt alleen door de staven (.bars), niet buiten de grafiek */
@@ -516,9 +516,10 @@ h1 {
 
 .gridline-label {
   position: absolute;
-  left: 0;
   width: 22px;
   text-align: right;
+  left: auto;
+  right: calc(100% + 2px); /* links van de as, in de kaart-padding */
   transform: translateY(50%);
   font-size: 0.6rem;
   color: var(--text-dim);
@@ -1422,6 +1423,9 @@ h1 {
 }
 .y-axis-right .gridline-label {
   color: #b388ff;
+  left: calc(100% + 2px); /* rechts van de as */
+  right: auto;
+  text-align: left;
 }
 
 /* toggle in de accu-tegel: zelfde plek als in de auto-tegels (helemaal rechts) en paars bij aan */
