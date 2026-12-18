@@ -135,24 +135,39 @@ HISTORY_RETENTIE_MS = 4 * 24 * 3600 * 1000  # 4 dagen, iets ruimer dan het grafi
 
 
 def haal_soc_historie(opener, installatie, nu_ms):
-    """SOC-historie (t, s) over de afgelopen dagen; zelfde endpoint als haal_soc, breder venster."""
-    params = urllib.parse.urlencode(
-        {"installation": installatie, "start": nu_ms - HISTORY_RETENTIE_MS, "end": nu_ms + 60_000}
-    )
-    with _req(
-        opener,
-        f"{BE_BASE}/customer/current-history/api/?{params}",
-        headers={"Accept": "application/json"},
-    ) as r:
-        data = json.loads(r.read().decode())
-    return [
-        [int(p["t"]), round(float(p["s"]), 1)]
-        for p in _vind_punten(data)
-        if isinstance(p, dict)
-        and isinstance(p.get("t"), (int, float))
-        and isinstance(p.get("s"), (int, float))
-        and 0 <= p["s"] <= 100
-    ]
+    """SOC-historie (t, s) over de afgelopen dagen. De API accepteert geen heel groot venster
+    (400 bij 4 dagen), dus in chunks van 6 uur ophalen en samenvoegen."""
+    CHUNK_MS = 6 * 3600 * 1000
+    punten = []
+    end = nu_ms + 60_000
+    start = nu_ms - HISTORY_RETENTIE_MS
+    chunk_start = start
+    while chunk_start < end:
+        chunk_end = min(chunk_start + CHUNK_MS, end)
+        params = urllib.parse.urlencode(
+            {"installation": installatie, "start": chunk_start, "end": chunk_end}
+        )
+        try:
+            with _req(
+                opener,
+                f"{BE_BASE}/customer/current-history/api/?{params}",
+                headers={"Accept": "application/json"},
+            ) as r:
+                data = json.loads(r.read().decode())
+        except Exception as fout:
+            print(f"SOC-historie chunk {chunk_start} mislukt: {fout}")
+            chunk_start = chunk_end
+            continue
+        punten.extend(
+            [int(p["t"]), round(float(p["s"]), 1)]
+            for p in _vind_punten(data)
+            if isinstance(p, dict)
+            and isinstance(p.get("t"), (int, float))
+            and isinstance(p.get("s"), (int, float))
+            and 0 <= p["s"] <= 100
+        )
+        chunk_start = chunk_end
+    return punten
 
 
 def sla_historie_op(opener, installatie, nu_ms):
@@ -161,9 +176,7 @@ def sla_historie_op(opener, installatie, nu_ms):
         punten = haal_soc_historie(opener, installatie, nu_ms)
     except Exception as fout:
         print(f"SOC-historie ophalen mislukt (status wel ok): {fout}")
-        return
-    if not punten:
-        return
+        punten = []
     try:
         with open(HISTORY_FILE, encoding="utf-8") as handle:
             bestaand = json.load(handle)
@@ -176,6 +189,7 @@ def sla_historie_op(opener, installatie, nu_ms):
         samen[t] = soc
     cutoff = nu_ms - HISTORY_RETENTIE_MS
     history = sorted([t, s] for t, s in samen.items() if t >= cutoff)
+    # altijd schrijven (ook leeg/ongewijzigd) zodat de workflow het bestand kan add'en
     with open(HISTORY_FILE, "w", encoding="utf-8") as handle:
         json.dump(history, handle)
     print(f"SOC-historie opgeslagen: {len(history)} punten")

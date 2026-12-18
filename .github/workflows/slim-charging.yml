@@ -148,7 +148,7 @@ jobs:
             cp /tmp/tesla-status.json . 2>/dev/null || true
             cp /tmp/accu-status.json . 2>/dev/null || true
             cp /tmp/accu-history.json . 2>/dev/null || true
-            git add slim-state.json leap-status.json tesla-status.json accu-status.json accu-history.json
+            git add slim-state.json leap-status.json tesla-status.json accu-status.json; git add accu-history.json 2>/dev/null || true
             git commit -m "Slim laden update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"

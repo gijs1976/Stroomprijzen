@@ -47,7 +47,7 @@ jobs:
             git reset --hard origin/main
             cp /tmp/accu-status.json accu-status.json
             cp /tmp/accu-history.json accu-history.json 2>/dev/null || true
-            git add accu-status.json accu-history.json
+            git add accu-status.json; git add accu-history.json 2>/dev/null || true
             git commit -m "Accu status update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
