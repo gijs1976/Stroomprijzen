@@ -1438,7 +1438,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v340";
+const APP_VERSION = "v341";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2358,11 +2358,6 @@ el.opslagVeld.classList.toggle("uit", !state.opslagAan);
 
 setInterval(renderNowPrice, 60000);
 // Eén 5-min-lus: leest statusbestanden + synchroniseert slim-instellingen
-setInterval(() => {
-  loadLeapStatus();
-  loadTeslaStatus();
-  syncSlimCentraal();
-}, 300000);
 setInterval(load, 3600000);
 
 if ("serviceWorker" in navigator) {
@@ -3303,9 +3298,13 @@ function minLadenBijOpen(naam) {
 // Routine-refreshes (start + 10-min lus) knipperen niet: blink=false.
 function verversAlleStatussen() {
   if (!readLeapPat()) return;
-  forceLeapPoll(true, false, "automatische verversing (10-min lus)");
-  forceTeslaPoll(true, false, "automatische verversing (10-min lus)");
-  forceAccuPoll(false, "automatische verversing (10-min lus)");
+  // Periodieke workflow-dispatch ALLEEN als slimladen UIT staat voor die auto.
+  // Bij slimladen AAN pollt de slim-laden cron (elke 15 min) de auto al en
+  // publiceert verse status-JSONs; de app leest die dan alleen.
+  // Handmatig tikken op het bolletje dispatcht altijd (ongewijzigd).
+  if (!slimCentraal.slim?.leap) forceLeapPoll(true, false, "automatische verversing (15-min lus)");
+  if (!slimCentraal.slim?.tesla) forceTeslaPoll(true, false, "automatische verversing (15-min lus)");
+  forceAccuPoll(false, "automatische verversing (15-min lus)");
 }
 load();
 loadAccuStatus();
@@ -3315,12 +3314,12 @@ loadSolaredgeStatus();
 // SolarEdge expres niet in deze lus: die tegel ververst alleen bij starten
 // (init hieronder) of na een handmatige tik op het bolletje.
 setInterval(() => {
+  syncSlimCentraal();
   verversAlleStatussen();
   loadLeapStatus();
   loadTeslaStatus();
   loadAccuStatus();
-  syncSlimCentraal();
-}, 10 * 60 * 1000);
+}, 15 * 60 * 1000);
 // stale-icoontjes worden gezet in de render-functies (elke 10-minuten read hierboven);
 // de accuwaarschuwing/prognose landen in loadAccuStatus() en de auto-renders.
 syncSlimCentraal()
