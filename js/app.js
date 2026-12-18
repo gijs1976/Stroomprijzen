@@ -60,6 +60,7 @@ const state = {
   opslag: DEFAULT_OPSLAG,
   ebtAan: true,
   opslagAan: true,
+  accuHistory: [], // [[t_ms, soc_pct], ...] uit accu-history.json
 };
 
 let pendingScrollDay = null;
@@ -645,6 +646,23 @@ function renderChart() {
     }
   }
 
+  // SOC-historie van de thuisaccu als lijn door de staven (rechteras = 0-100% SOC)
+  if (state.accuHistory.length > 1 && totalSlots > 0) {
+    const baseMs = state.days.get(keys[0])[0].start;
+    const pts = state.accuHistory
+      .filter(([t]) => t >= baseMs && t <= baseMs + totalSlots * HOUR_MS)
+      .map(([t, s]) => `${((t - baseMs) / HOUR_MS).toFixed(3)},${(100 - Math.max(0, Math.min(100, Number(s)))).toFixed(2)}`);
+    if (pts.length > 1) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "soc-line");
+      svg.setAttribute("viewBox", `0 0 ${totalSlots} 100`);
+      svg.setAttribute("preserveAspectRatio", "none");
+      const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+      poly.setAttribute("points", pts.join(" "));
+      svg.appendChild(poly);
+      bars.appendChild(svg);
+    }
+  }
   inner.append(bars, hours, days);
   scroller.appendChild(inner);
 
@@ -652,6 +670,17 @@ function renderChart() {
   body.className = "chart-body";
   body.appendChild(scroller);
   el.chart.append(yAxis, body);
+  // rechteras: SOC-schaal 0-100% voor de accu-lijn
+  const yAxisRechts = document.createElement("div");
+  yAxisRechts.className = "y-axis y-axis-right";
+  for (const pct of [100, 50, 0]) {
+    const label = document.createElement("div");
+    label.className = "gridline-label";
+    label.style.bottom = `${pct}%`;
+    label.textContent = `${pct}%`;
+    yAxisRechts.appendChild(label);
+  }
+  el.chart.appendChild(yAxisRechts);
 
   // 'nu'-label ín de scroller-content, gecentreerd boven de huidige staaf:
   // het scrollt automatisch mee en wordt door de scroller-overflow exact
@@ -1436,7 +1465,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v354";
+const APP_VERSION = "v355";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1560,7 +1589,20 @@ function werkAccuPrognoseBij() {
   }
 }
 
+async function loadAccuHistory() {
+  try {
+    const data = await haalStatusBestand("accu-history.json");
+    if (Array.isArray(data)) {
+      state.accuHistory = data.filter(
+        (p) => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
+      );
+      render();
+    }
+  } catch {}
+}
+
 async function loadAccuStatus() {
+  loadAccuHistory();
   try {
     const data = await haalStatusBestand("accu-status.json");
     if (!data || data.soc === null || data.soc === undefined) {

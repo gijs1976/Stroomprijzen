@@ -122,7 +122,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain slim-state.json leap-status.json tesla-status.json accu-status.json)" ]; then
+          if [ -z "$(git status --porcelain slim-state.json leap-status.json tesla-status.json accu-status.json accu-history.json)" ]; then
             echo "Niets gewijzigd; niets te committen"
             exit 0
           fi
@@ -133,6 +133,7 @@ jobs:
           cp leap-status.json /tmp/ 2>/dev/null || true
           cp tesla-status.json /tmp/ 2>/dev/null || true
           cp accu-status.json /tmp/ 2>/dev/null || true
+          cp accu-history.json /tmp/ 2>/dev/null || true
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
@@ -146,7 +147,8 @@ jobs:
             cp /tmp/leap-status.json . 2>/dev/null || true
             cp /tmp/tesla-status.json . 2>/dev/null || true
             cp /tmp/accu-status.json . 2>/dev/null || true
-            git add slim-state.json leap-status.json tesla-status.json accu-status.json
+            cp /tmp/accu-history.json . 2>/dev/null || true
+            git add slim-state.json leap-status.json tesla-status.json accu-status.json accu-history.json
             git commit -m "Slim laden update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"

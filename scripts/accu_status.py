@@ -130,6 +130,57 @@ def haal_soc(opener, installatie):
     return soc, ts, power_w
 
 
+HISTORY_FILE = "accu-history.json"
+HISTORY_RETENTIE_MS = 4 * 24 * 3600 * 1000  # 4 dagen, iets ruimer dan het grafiekvenster
+
+
+def haal_soc_historie(opener, installatie, nu_ms):
+    """SOC-historie (t, s) over de afgelopen dagen; zelfde endpoint als haal_soc, breder venster."""
+    params = urllib.parse.urlencode(
+        {"installation": installatie, "start": nu_ms - HISTORY_RETENTIE_MS, "end": nu_ms + 60_000}
+    )
+    with _req(
+        opener,
+        f"{BE_BASE}/customer/current-history/api/?{params}",
+        headers={"Accept": "application/json"},
+    ) as r:
+        data = json.loads(r.read().decode())
+    return [
+        [int(p["t"]), round(float(p["s"]), 1)]
+        for p in _vind_punten(data)
+        if isinstance(p, dict)
+        and isinstance(p.get("t"), (int, float))
+        and isinstance(p.get("s"), (int, float))
+        and 0 <= p["s"] <= 100
+    ]
+
+
+def sla_historie_op(opener, installatie, nu_ms):
+    """Merge de opgehaalde historie in accu-history.json (dedupe op t, retentie 4 dagen)."""
+    try:
+        punten = haal_soc_historie(opener, installatie, nu_ms)
+    except Exception as fout:
+        print(f"SOC-historie ophalen mislukt (status wel ok): {fout}")
+        return
+    if not punten:
+        return
+    try:
+        with open(HISTORY_FILE, encoding="utf-8") as handle:
+            bestaand = json.load(handle)
+        if not isinstance(bestaand, list):
+            bestaand = []
+    except (OSError, ValueError):
+        bestaand = []
+    samen = {int(p[0]): p[1] for p in bestaand if isinstance(p, list) and len(p) == 2}
+    for t, soc in punten:
+        samen[t] = soc
+    cutoff = nu_ms - HISTORY_RETENTIE_MS
+    history = sorted([t, s] for t, s in samen.items() if t >= cutoff)
+    with open(HISTORY_FILE, "w", encoding="utf-8") as handle:
+        json.dump(history, handle)
+    print(f"SOC-historie opgeslagen: {len(history)} punten")
+
+
 def main():
     email = os.environ.get("BALANS_EMAIL")
     password = os.environ.get("BALANS_PASSWORD")
@@ -161,6 +212,7 @@ def main():
     with open(STATUS_FILE, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2)
     print(f"Accu-status opgeslagen: SOC {soc}% (installatie {installatie})")
+    sla_historie_op(opener, installatie, int(time.time() * 1000))
     return 0
 
 

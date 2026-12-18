@@ -36,16 +36,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain accu-status.json)" ]; then
+          if [ -z "$(git status --porcelain accu-status.json accu-history.json)" ]; then
             echo "Status ongewijzigd; niets te committen"
             exit 0
           fi
           cp accu-status.json /tmp/accu-status.json
+          cp accu-history.json /tmp/accu-history.json 2>/dev/null || true
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
             cp /tmp/accu-status.json accu-status.json
-            git add accu-status.json
+            cp /tmp/accu-history.json accu-history.json 2>/dev/null || true
+            git add accu-status.json accu-history.json
             git commit -m "Accu status update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"

@@ -1390,3 +1390,27 @@ h1 {
 
 
 }
+
+/* SOC-historie van de thuisaccu als lijn door de staven (rechteras = % SOC) */
+.soc-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+.soc-line polyline {
+  fill: none;
+  stroke: #ffd54f; /* amber, goed zichtbaar tussen de prijsstaven */
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.9;
+}
+.y-axis-right {
+  border-bottom: 1px solid var(--line);
+}
+.y-axis-right .gridline-label {
+  color: #ffd54f;
+}
