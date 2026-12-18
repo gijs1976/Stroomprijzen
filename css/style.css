@@ -312,13 +312,16 @@ h1 {
   transform: rotate(90deg); /* stekker 90° naar rechts: kabel wijst naar links */
 }
 /* niet aangesloten maar slimladen aan: alleen de diagonaal linksonder -> rechtsboven door de stekker */
+.accu-plug.plug-off {
+  color: #d99a5b; /* zelfde oranje als de slimladen-toggle in wachtstand */
+}
 .accu-plug.plug-off::after {
   content: "";
   position: absolute;
   left: 3px;
   right: -1px;
   top: calc(50% - 1px);
-  border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-top: 1.5px solid #d99a5b;
   transform: rotate(-38deg);
 }
 
@@ -344,13 +347,16 @@ h1 {
 /* niet thuis: huisje met streepje erdoor — even lang als bij de stekker (plug: left 3 / right -1
    op 18px = 16px; huisje is 12px, dus left/right -2px geeft dezelfde 16px) en exact dezelfde
    hoogte als de stekker-streep (zelfde top als .plug-off::after) */
+.accu-home.home-off {
+  color: #d99a5b; /* zelfde oranje als de slimladen-toggle bij niet-thuis */
+}
 .accu-home.home-off::after {
   content: "";
   position: absolute;
   left: -2px;
   right: -2px;
   top: calc(50% - 1px);
-  border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-top: 1.5px solid #d99a5b;
   transform: rotate(-38deg);
 }
 /* slim-laden label "SL (…)": dicht tegen de stekker aan, plain witte letters */
