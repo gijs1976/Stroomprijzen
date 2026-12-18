@@ -1436,7 +1436,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v353";
+const APP_VERSION = "v354";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3376,6 +3376,16 @@ setInterval(() => {
   loadTeslaStatus();
   loadAccuStatus();
 }, 15 * 60 * 1000);
+// 60s change-detector: pikt extern gepubliceerde JSONs op (slim-cron, command-workflows,
+// handmatige runs) zonder te wachten op de 15-min lus. De JSONs zijn klein; de load-functies
+// renderen alleen met verse data.
+setInterval(() => {
+  loadLeapStatus();
+  loadTeslaStatus();
+  loadAccuStatus();
+  loadSolaredgeStatus();
+  syncSlimCentraal();
+}, 60000);
 // stale-icoontjes worden gezet in de render-functies (elke 10-minuten read hierboven);
 // de accuwaarschuwing/prognose landen in loadAccuStatus() en de auto-renders.
 syncSlimCentraal()
