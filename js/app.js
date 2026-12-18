@@ -1070,6 +1070,11 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
             if (volgende !== null) label = `SL om ${formatClock(volgende)}`;
           }
         }
+        // kW direct achter de SL-message, zelfde lettertype/kleur (zelfde span)
+        if (data.charging === true && data.powerKw) {
+          const kw = (Math.round(data.powerKw * 10) / 10).toFixed(1).replace(".", ",");
+          label = label ? `${label} · ${kw} kW` : `${kw} kW`;
+        }
         if (label) {
           sEl.hidden = false;
           sEl.textContent = label;
@@ -1119,22 +1124,9 @@ function werkCarMeterBij(meter, fill, power, socEl, data, socLaag, naam) {
       doelMarker.classList.remove("pending");
     }
   }
-  const stukken = [];
-  if (data.charging === true) {
-    power.className = "accu-power laden";
-    if (data.powerKw) {
-      const kw = (Math.round(data.powerKw * 10) / 10).toFixed(1).replace(".", ",");
-      stukken.push(`${kw} kW`);
-    }
-  } else {
-    power.className = "accu-power";
-  }
-  if (stukken.length > 0) {
-    power.innerHTML = stukken.join(" · ");
-    power.hidden = false;
-  } else {
-    power.hidden = true;
-  }
+  // kW staat in het SL-label in de balk (zelfde lettertype/kleur); aparte power-overlay niet meer nodig
+  power.className = "accu-power";
+  power.hidden = true;
 }
 
 // Plaatsnaam bij geparkeerde auto: coördinaten (al afgerond server-side) via
@@ -1423,7 +1415,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v322";
+const APP_VERSION = "v323";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
