@@ -658,7 +658,14 @@ function renderChart() {
       // label gecentreerd BOVEN de huidige staaf; kleur = hue van de staaf
       el.nowLabel.style.setProperty("--hue", nowBar.style.getPropertyValue("--hue") || "0");
       el.nowLabel.style.setProperty("--ratio", nowBar.style.getPropertyValue("--ratio") || "0.5");
-      el.nowLabel.style.left = `${scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth / 2 - scroller.scrollLeft}px`;
+      // centreer op de huidige staaf, maar klem binnen het zichtbare grafiekvlak
+      // (anders gaat het label over de rand bij horizontaal scrollen)
+      const labelBreedte = el.nowLabel.offsetWidth || 0;
+      const minLeft = scroller.offsetLeft + labelBreedte / 2;
+      const maxLeft = scroller.offsetLeft + scroller.clientWidth - labelBreedte / 2;
+      let links = scroller.offsetLeft + nowBar.offsetLeft + nowBar.offsetWidth / 2 - scroller.scrollLeft;
+      links = Math.max(minLeft, Math.min(maxLeft, links));
+      el.nowLabel.style.left = `${links}px`;
     };
     scroller.addEventListener("scroll", plaatsNu, { passive: true });
     plaatsNu();
@@ -1415,7 +1422,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v323";
+const APP_VERSION = "v324";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
