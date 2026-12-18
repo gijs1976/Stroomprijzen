@@ -506,7 +506,7 @@ h1 {
 
 .y-axis {
   position: relative;
-  width: 44px;
+  width: 30px; /* smaller: meer ruimte voor de grafiek
   height: 180px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--line);
@@ -952,10 +952,11 @@ h1 {
 }
 
 /* C10-tegel: omkadering exact in het blauw van de C10-slim-blokjes in de grafiek */
-/* Auto-tegels: neutrale omlijsting + blokje links in de eigen kleur,
-   net zo hoog als de tegel (thuisaccu/SolarEdge hebben geen blokje) */
+/* Auto-tegels + accu-tegel: neutrale omlijsting + blokje links in de eigen kleur,
+   net zo hoog als de tegel (SolarEdge heeft geen blokje) */
 #leap-status,
-#tesla-status {
+#tesla-status,
+#accu-status {
   border-color: var(--line);
   position: relative;
   overflow: hidden; /* kleurblokje wordt exact door de ronde hoek van de tegel afgekapt */
@@ -966,7 +967,8 @@ h1 {
 }
 
 #leap-status::before,
-#tesla-status::before {
+#tesla-status::before,
+#accu-status::before {
   content: "";
   position: absolute;
   left: 0;
@@ -983,6 +985,12 @@ h1 {
 /* Max-tegel: donkerblauw (zelfde kleur als de Max-slim-blokjes in de grafiek) */
 #tesla-status::before {
   background: #0b3d91;
+}
+
+/* accu-tegel: paars (zelfde kleur als de SOC-lijn in de grafiek) */
+#accu-status::before {
+  background: #b388ff;
+}
 }
 
 .leap-text {
@@ -1403,7 +1411,7 @@ h1 {
 }
 .soc-line polyline {
   fill: none;
-  stroke: #ffd54f; /* amber, goed zichtbaar tussen de prijsstaven */
+  stroke: #b388ff; /* paars */
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
   opacity: 0.9;
@@ -1412,5 +1420,5 @@ h1 {
   border-bottom: 1px solid var(--line);
 }
 .y-axis-right .gridline-label {
-  color: #ffd54f;
+  color: #b388ff;
 }
