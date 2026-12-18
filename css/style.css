@@ -1421,3 +1421,11 @@ h1 {
 .y-axis-right .gridline-label {
   color: #b388ff;
 }
+
+/* toggle in de accu-tegel: zelfde plek als in de auto-tegels (helemaal rechts) en paars bij aan */
+#accu-status .slim-toggle {
+  order: 4;
+}
+#accu-status .slim-toggle input:checked + .slim-track {
+  background: #b388ff;
+}
