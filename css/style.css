@@ -338,13 +338,15 @@ h1 {
 .accu-home[hidden] {
   display: none;
 }
-/* niet thuis: huisje met streepje erdoor (zelfde stijl als bij de stekker) */
+/* niet thuis: huisje met streepje erdoor — even lang als bij de stekker (plug: left 3 / right -1
+   op 18px = 16px; huisje is 12px, dus left/right -2px geeft dezelfde 16px) en iets lager
+   zodat de onderkant uitgelijnd is met de onderkant van de stekker-streep */
 .accu-home.home-off::after {
   content: "";
   position: absolute;
-  left: 1px;
-  right: 1px;
-  top: calc(50% - 1px);
+  left: -2px;
+  right: -2px;
+  top: calc(50% + 1px);
   border-top: 1.5px solid rgba(255, 255, 255, 0.95);
   transform: rotate(-38deg);
 }
