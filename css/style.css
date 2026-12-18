@@ -511,7 +511,7 @@ h1 {
   width: 26px; /* smal: maximale ruimte voor de grafiek */
   height: 180px;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--line);
+  /* geen border-bottom: de 0-lijn loopt alleen door de staven (.bars), niet buiten de grafiek */
 }
 
 .gridline-label {
@@ -1418,7 +1418,7 @@ h1 {
   opacity: 0.9;
 }
 .y-axis-right {
-  border-bottom: 1px solid var(--line);
+  /* idem: geen eigen 0-lijn buiten de grafiek */
 }
 .y-axis-right .gridline-label {
   color: #b388ff;
