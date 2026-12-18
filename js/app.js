@@ -1438,7 +1438,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v345";
+const APP_VERSION = "v346";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3308,8 +3308,9 @@ function verversAlleStatussen(blink = false, handmatig = false) {
   else if (blink) forceLeapPoll(false, true, "app-start/refresh");
   if (teslaDispatch) forceTeslaPoll(true, blink, handmatig ? "app-start/refresh" : "automatische verversing (15-min lus)");
   else if (blink) forceTeslaPoll(false, true, "app-start/refresh");
-  // accu niet dispatchen: accu-status.yml heeft een eigen cron (elke 15 min);
-  // de app leest alleen accu-status.json. Handmatig tikken blijft wel dispatchen.
+  // accu: automatische lus niet dispatchen (accu-status.yml heeft eigen cron elke 15 min),
+  // maar bij handmatige refresh/app-start WEL mee dispatchen
+  if (handmatig) forceAccuPoll(true);
 }
 load();
 loadAccuStatus();
