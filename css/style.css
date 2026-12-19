@@ -654,10 +654,10 @@ h1 {
   );
 }
 
-/* huidig uur: staaf houdt vorm/breedte; vulling = eigen kleur met 20% dekking
-   over wit (witte waas over de originele kleur) */
+/* huidig uur: staaf houdt vorm/breedte; vulling = eigen kleur met 40% dekking
+   over donkerblauw (donkerblauwe waas over de originele kleur) */
 .bar.now .bar-fill {
-  background-color: #ffffff;
+  background-color: #0f2f63;
   background-image: linear-gradient(
     hsla(var(--hue), calc(55% + var(--ratio, 0.5) * 45%), calc(64% - var(--ratio, 0.5) * 34%), 0.4),
     hsla(var(--hue), calc(55% + var(--ratio, 0.5) * 45%), calc(64% - var(--ratio, 0.5) * 34%), 0.4)
