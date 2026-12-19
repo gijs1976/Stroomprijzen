@@ -110,22 +110,48 @@ def haal_power(token, site_id):
     return None
 
 
-def haal_energy_details(token, site_id, start, end):
-    """GET /v2/sites/{id}/energyDetails?meters=PRODUCTION&timeUnit=HOUR.
+def _iso_utc(dt):
+    """tz-aware datetime -> UTC ISO-8601 met Z (V2 accepteert geen naive timestamps)."""
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    start/end als naive datetime in site-tijdzone ("yyyy-MM-dd HH:mm:ss").
-    Geeft (status, data) terug; data['energyDetails']['meters'][0]['values']
-    = [{"date": "yyyy-MM-dd HH:mm:ss", "value": <Wh>}, ...]
+
+def haal_energy_details(token, site_id, start, end):
+    """V2 site-energie per bucket: GET /v2/sites/{id}/energy?from&to&resolution=HOUR&unit=WH
+    (V2 hernoemde energyDetails -> /energy, timeUnit -> resolution, startTime/endTime -> from/to).
+    start/end tz-aware; wordt als UTC-instant verstuurd.
+    Response: {"energy": {"resolution": "HOUR", "unit": "WH",
+                           "values": [{"date": "...", "value": <Wh>}, ...]}}
     """
     from urllib.parse import urlencode
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     params = urlencode({
-        "meters": "PRODUCTION",
-        "timeUnit": "HOUR",
-        "startTime": start.strftime("%Y-%m-%d %H:%M:%S"),
-        "endTime": end.strftime("%Y-%m-%d %H:%M:%S"),
+        "from": _iso_utc(start),
+        "to": _iso_utc(end),
+        "resolution": "HOUR",
+        "unit": "WH",
     })
-    return json_request(f"{API_BASE}/sites/{site_id}/energyDetails?{params}", headers=headers)
+    return json_request(f"{API_BASE}/sites/{site_id}/energy?{params}", headers=headers)
+
+
+def _parse_energy_values(data):
+    """Best-effort: V2 /energy -> data['energy']['values']; val fallback paden."""
+    if not isinstance(data, dict):
+        return None
+    for pad in (("energy", "values"), ("values",), ("energyDetails", "values"),
+                ("energyDetails", "meters", 0, "values")):
+        waarde = data
+        ok = True
+        for sleutel in pad:
+            if isinstance(waarde, dict) and sleutel in waarde:
+                waarde = waarde[sleutel]
+            elif isinstance(waarde, list) and isinstance(sleutel, int) and len(waarde) > sleutel:
+                waarde = waarde[sleutel]
+            else:
+                ok = False
+                break
+        if ok and isinstance(waarde, list):
+            return waarde
+    return None
 
 
 def schrijf_history(token, site_id, uren=48):
@@ -139,33 +165,38 @@ def schrijf_history(token, site_id, uren=48):
     start = now_local - timedelta(hours=uren)
     status, data = haal_energy_details(token, site_id, start, end)
     if status == 401:
-        print("energyDetails 401; token verversen en retry")
-        return False
+        print("/energy 401; token verversen en 1x retry")
+        token = acquire()
+        if not token:
+            return False
+        status, data = haal_energy_details(token, site_id, start, end)
     if status != 200 or not isinstance(data, dict):
-        print(f"energyDetails ophalen mislukt: status {status}: {json.dumps(data)[:300]}")
+        print(f"/energy ophalen mislukt: status {status}: {json.dumps(data)[:300]}")
         return False
-    meters = _get(data, "energyDetails", "meters") or []
-    waarden = None
-    for meter in meters:
-        if isinstance(meter, dict) and str(meter.get("type", "")).upper() == "PRODUCTION":
-            waarden = meter.get("values")
-            break
-    if waarden is None and meters and isinstance(meters[0], dict):
-        waarden = meters[0].get("values")
+    if isinstance(data, dict):
+        print(f"/energy response keys: {sorted(data.keys())}; raw (eerste 400): {json.dumps(data)[:400]}")
+    waarden = _parse_energy_values(data)
     if not waarden:
-        print("energyDetails: geen PRODUCTION-waarden gevonden")
+        print("/energy: geen waarden gevonden")
         return False
     punten = []
     for v in waarden:
         try:
-            dt = datetime.strptime(v["date"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=tz)
+            raw_date = str(v.get("date") or v.get("time") or "")
+            # V2 geeft bv. "2026-12-19 12:00:00" (site-tijd) of ISO met offset
+            if "T" in raw_date:
+                dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=tz)
+            else:
+                dt = datetime.strptime(raw_date, "%Y-%m-%d %H:%M:%S").replace(tzinfo=tz)
             wh = float(v.get("value") or 0)
         except (KeyError, ValueError, TypeError):
             continue
         punten.append([int(dt.timestamp() * 1000), round(wh / 1000.0, 4)])
     punten.sort(key=lambda p: p[0])
     payload = {
-        "bron": "solaredge energyDetails HOUR (PRODUCTION)",
+        "bron": "solaredge V2 /sites/{id}/energy resolution=HOUR (site productie)",
         "site": site_id,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "uren": punten,  # [[t_ms_utc, kWh], ...]
