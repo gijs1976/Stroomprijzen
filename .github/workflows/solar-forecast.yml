@@ -1,9 +1,7 @@
 name: Solar forecast
 
 on:
-  # PVGIS geeft een typical-meteorological-year: config wijzigt zelden,
-  # dus 1x per dag verversen is genoeg. Handmatig kan via workflow_dispatch
-  # (met andere inputs, bv. na dakwijziging).
+  # weersprognose (Open-Meteo): 1x per dag is zat; handmatig via dispatch
   schedule:
     - cron: "0 5 * * *"
   workflow_dispatch:
@@ -18,16 +16,16 @@ on:
         type: string
         required: false
         default: "60"
-      loss:
-        description: "PVGIS systeemverlies in %"
+      pr:
+        description: "Performance ratio (real-world, geijkt op gemeten jaaropbrengst)"
         type: string
         required: false
-        default: "14"
-      calibratie:
-        description: "Calibratiefactor op PVGIS-waarden (geijkt op werkelijke jaaropbrengst)"
+        default: "0.80"
+      dagen:
+        description: "Aantal dagen vooruit prognosis"
         type: string
         required: false
-        default: "0.93"
+        default: "2"
 
 concurrency:
   group: solar-forecast
@@ -49,15 +47,14 @@ jobs:
       - name: Installeer pvlib (zonpositie + transpositie naar schuin dakvlak)
         run: pip install pvlib
 
-      - name: Haal verwachte zon-opbrengst op (PVGIS + Open-Meteo) en publiceer solar-forecast.json
+      - name: Haal weersprognose op (Open-Meteo via pvlib) en publiceer solar-forecast.json
         env:
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}
           ZIJDEN: ${{ inputs.zijden || 'oost:14x405:-110,west:16x405:70' }}
           DAKHOEK: ${{ inputs.dakhoek || '60' }}
-          LOSS: ${{ inputs.loss || '14' }}
-          CALIBRATIE: ${{ inputs.calibratie || '0.93' }}
-          JAAR: "2023"
+          PR: ${{ inputs.pr || '0.80' }}
+          DAGEN: ${{ inputs.dagen || '2' }}
         run: python scripts/solar_forecast.py
 
       - name: Publiceer forecast
