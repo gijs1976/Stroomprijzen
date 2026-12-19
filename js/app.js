@@ -1532,7 +1532,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v378";
+const APP_VERSION = "v379";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1580,6 +1580,9 @@ function berekenAccuWaarschuwing() {
   for (const naam of ["leap", "tesla"]) {
     const data = naam === "leap" ? lastLeapData : lastTeslaData;
     if (!data || data.charging !== true) continue;
+    // Slapende auto: "charging" is dan een verouderde waarde uit de laatst
+    // bekende status — de auto laadt nu niet echt, dus geen waarschuwing.
+    if (data.asleep === true) continue;
     const slimAan = slimCentraal.slim?.[naam] === true;
     // fallback: als de grafiek nog niet gerenderd is (laadBlokken null), blok nu berekenen —
     // anders zou een uur ín het slim blok toch de warning triggeren
