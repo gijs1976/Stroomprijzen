@@ -1471,6 +1471,9 @@ h1 {
 .y-axis-right {
   /* idem: geen eigen 0-lijn buiten de grafiek */
 }
+.y-axis-right .kw-label {
+  color: #ffca28; /* amber, matcht de zon-prognoselijn */
+}
 .y-axis-right .gridline-label {
   color: #b388ff;
   left: calc(100% + 2px); /* rechts van de as */

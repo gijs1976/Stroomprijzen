@@ -697,29 +697,34 @@ function renderChart() {
   // Verwachte zon-opbrengst als uurprognose-lijn (solar-forecast.json,
   // Open-Meteo weersverwachting via pvlib): alleen de uren waarvoor een
   // forecast bestaat krijgen een punt; geschaald naar 0-100% van max uur
-  // (rechteras = %, zelfde as als de SOC-lijn).
+  // (rechteras = dual use: % voor de SOC-lijn, kW voor de zon-lijn).
   let solGetekend = false;
+  let solMaxKw = null; // bovengrens kW-schaal (hele prognose, netjes afgerond)
   const prognoseUren = state.solarForecast && state.solarForecast.prognoseUren;
   if (Array.isArray(prognoseUren) && prognoseUren.length > 1 && totalSlots > 0) {
     const prog = new Map(); // uur-bucket (t/HOUR_MS) -> kW totaal
+    let maxKw = 0;
     for (const p of prognoseUren) {
       if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[3])) {
         prog.set(Math.floor(p[0] / HOUR_MS), p[3]);
+        maxKw = Math.max(maxKw, p[3]);
       }
     }
     if (prog.size > 1) {
+      // kW-schaal over de HELE prognose (anders verschiet de lijn bij zoom);
+      // netjes afgerond op halve kW, minimaal 0,5
+      solMaxKw = Math.max(0.5, Math.ceil(maxKw * 2) / 2);
       const baseMsSol = state.days.get(keys[0])[0].start;
       const bucket0 = Math.floor(baseMsSol / HOUR_MS);
       const solPts = [];
       for (let s = 0; s < totalSlots; s++) {
-        const kwh = prog.get(bucket0 + s);
-        if (kwh === undefined) continue; // buiten de forecast-horizon: geen punt
-        solPts.push({ s, kwh });
+        const kw = prog.get(bucket0 + s);
+        if (kw === undefined) continue; // buiten de forecast-horizon: geen punt
+        solPts.push({ s, kw });
       }
       if (solPts.length > 1) {
-        const maxUur = Math.max(...solPts.map((p) => p.kwh), 0.0001);
         const points = solPts.map((p) => {
-          const pct = Math.max(0, Math.min(100, (p.kwh / maxUur) * 100));
+          const pct = Math.max(0, Math.min(100, (p.kw / solMaxKw) * 100));
           return `${p.s},${(100 - pct).toFixed(2)}`;
         });
         const svgSol = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -738,7 +743,7 @@ function renderChart() {
   if (el.chartLegend) {
     const items = [];
     if (socGetekend) items.push('<span class="legend-dot" style="background:#b388ff"></span> accu SOC');
-    if (solGetekend) items.push('<span class="legend-dot" style="background:#ffca28"></span> zon prognose (weersverwachting, % van max uur)');
+    if (solGetekend) items.push('<span class="legend-dot" style="background:#ffca28"></span> zon prognose (kW, rechteras)');
     el.chartLegend.innerHTML = items.join('<span class="legend-sep">·</span>');
     el.chartLegend.hidden = items.length === 0;
   }
@@ -749,7 +754,8 @@ function renderChart() {
   body.className = "chart-body";
   body.appendChild(scroller);
   el.chart.append(yAxis, body);
-  // rechteras: SOC-schaal 0-100% voor de accu-lijn
+  // rechteras: dual use — 0-100% (paars, voor de accu-SOC-lijn) én 0-solMaxKw kW
+  // (amber, voor de zon-prognoselijn); beide schalen lopen 0-100% over dezelfde as
   const yAxisRechts = document.createElement("div");
   yAxisRechts.className = "y-axis y-axis-right";
   for (const pct of [100, 50, 0]) {
@@ -757,6 +763,13 @@ function renderChart() {
     label.className = "gridline-label";
     label.style.bottom = `${pct}%`;
     label.textContent = `${pct}%`;
+    if (solMaxKw !== null) {
+      const kwSpan = document.createElement("span");
+      kwSpan.className = "kw-label";
+      const kw = (pct / 100) * solMaxKw;
+      kwSpan.textContent = ` ${(kw).toFixed(1).replace(".", ",")} kW`;
+      label.appendChild(kwSpan);
+    }
     yAxisRechts.appendChild(label);
   }
   el.chart.appendChild(yAxisRechts);
@@ -1583,7 +1596,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v385";
+const APP_VERSION = "v386";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
