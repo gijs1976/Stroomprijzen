@@ -154,36 +154,11 @@ def _parse_energy_values(data):
     return None
 
 
-def schrijf_history(token, site_id, uren=48):
-    """Laatste `uren` uur productie (Wh per uur) -> solaredge-history.json
-    als [[t_ms_utc, kWh], ...]. Alleen bij handmatige refresh (API-credits)."""
-    from datetime import timedelta
-    from zoneinfo import ZoneInfo
-    tz = ZoneInfo(SITE_TZ)
-    now_local = datetime.now(tz).replace(minute=0, second=0, microsecond=0)
-    end = now_local
-    start = now_local - timedelta(hours=uren)
-    status, data = haal_energy_details(token, site_id, start, end)
-    if status == 401:
-        print("/energy 401; token verversen en 1x retry")
-        token = acquire()
-        if not token:
-            return False
-        status, data = haal_energy_details(token, site_id, start, end)
-    if status != 200 or not isinstance(data, dict):
-        print(f"/energy ophalen mislukt: status {status}: {json.dumps(data)[:300]}")
-        return False
-    if isinstance(data, dict):
-        print(f"/energy response keys: {sorted(data.keys())}; raw (eerste 400): {json.dumps(data)[:400]}")
-    waarden = _parse_energy_values(data)
-    if not waarden:
-        print("/energy: geen waarden gevonden")
-        return False
-    punten = []
+def _parse_energy_points(waarden, tz, bucket):
+    """Parse V2 energy-waarden [{date/timestamp, value Wh}] -> bucket[t_ms] = kWh."""
     for v in waarden:
         try:
-            raw_date = str(v.get("date") or v.get("time") or "")
-            # V2 geeft bv. "2026-12-19 12:00:00" (site-tijd) of ISO met offset
+            raw_date = str(v.get("date") or v.get("timestamp") or v.get("time") or "")
             if "T" in raw_date:
                 dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
                 if dt.tzinfo is None:
@@ -193,8 +168,45 @@ def schrijf_history(token, site_id, uren=48):
             wh = float(v.get("value") or 0)
         except (KeyError, ValueError, TypeError):
             continue
-        punten.append([int(dt.timestamp() * 1000), round(wh / 1000.0, 4)])
-    punten.sort(key=lambda p: p[0])
+        bucket[int(dt.timestamp() * 1000)] = round(wh / 1000.0, 4)
+
+
+def schrijf_history(token, site_id, uren=48):
+    """Laatste `uren` uur productie (Wh per uur) -> solaredge-history.json
+    als [[t_ms_utc, kWh], ...]. Alleen bij handmatige refresh (API-credits).
+
+    V2-limiet: resolution=HOUR maximaal 24h per call -> chuncken in 24h-stukken.
+    """
+    import time as _time
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo(SITE_TZ)
+    now_local = datetime.now(tz).replace(minute=0, second=0, microsecond=0)
+    end = now_local
+    start = end - timedelta(hours=uren)
+    bucket = {}
+    cur = start
+    while cur < end:
+        nxt = min(cur + timedelta(hours=24), end)
+        status, data = haal_energy_details(token, site_id, cur, nxt)
+        if status == 401:
+            print("/energy 401; token verversen en retry")
+            token = acquire()
+            if not token:
+                return False
+            status, data = haal_energy_details(token, site_id, cur, nxt)
+        if status != 200 or not isinstance(data, dict):
+            print(f"/energy [{cur} .. {nxt}] mislukt: status {status}: {json.dumps(data)[:300]}")
+            return False
+        waarden = _parse_energy_values(data)
+        if not waarden:
+            print(f"/energy [{cur} .. {nxt}]: geen waarden; keys={sorted(data.keys())}")
+            return False
+        _parse_energy_points(waarden, tz, bucket)
+        print(f"/energy chunk {cur:%Y-%m-%d %H:%M}..{nxt:%H:%M}: {len(waarden)} buckets")
+        cur = nxt
+        _time.sleep(1)  # rate-limit vriendelijk
+    punten = sorted([t, k] for t, k in bucket.items())
     payload = {
         "bron": "solaredge V2 /sites/{id}/energy resolution=HOUR (site productie)",
         "site": site_id,
