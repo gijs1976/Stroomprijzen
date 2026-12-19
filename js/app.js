@@ -1353,10 +1353,16 @@ function renderLeapStatus(data) {
   el.leapToken.hidden = true;
   // Bij aangesloten staat SoC% + vermogen in de balk; tekst houdt dan geen %/kW/Aangesloten
   const leapPlugged = data.plugged === true;
+  // Slapende auto: de server stuurt de laatst bekende (oude) data mee. Toon die
+  // wel (SOC/locatie/tijd + rood bolletje), maar presenteer de auto niet als
+  // "aan het laden" — bij slaap is charging een verouderde waarde.
+  const leapView = data.asleep === true
+    ? { ...data, charging: false, powerKw: null, restLaadtijdMin: null, restLaadtijdUur: null }
+    : data;
   // % staat rechts naast de balk; niet nogmaals in de statusregel
   if (data.rangeKm !== null && data.rangeKm !== undefined) parts.push(`${data.rangeKm} km`);
-  if (data.charging) {
-    parts.push(leapPlugged || !data.powerKw ? "Laden" : `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)`);
+  if (leapView.charging) {
+    parts.push(leapPlugged || !leapView.powerKw ? "Laden" : `Laden (${String(Math.round(leapView.powerKw * 10) / 10).replace(".", ",")} kW)`);
   } else if (onverwacht) {
     parts.push("Laden onverwacht gestopt");
   } else if (data.driving) {
@@ -1384,10 +1390,10 @@ function renderLeapStatus(data) {
   lastLeapUpdatedAt = data.updatedAt ?? null;
   el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, STATUS_STALE_MS));
   tegelTekst(el.leapText, parts, -1);
-  werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapSoc, data,
+  werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapSoc, leapView,
     data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc.leap, "leap");
   el.leapText.classList.toggle("waarschuwing", onverwacht);
-  const leapOffline = data.soc === null || data.soc === undefined;
+  const leapOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
   el.leapDot.classList.toggle("dot-orange", !leapOffline && thuis !== true);
   const leapMinActief = !leapOffline && el.leapSlim.checked
@@ -1395,11 +1401,11 @@ function renderLeapStatus(data) {
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc.leap;
   const leapWacht = el.leapSlim.checked
     && (leapOffline || thuis !== true || data.plugged !== true);
-  el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && (data.charging !== true || leapMinActief) && !leapWacht);
+  el.leapSlim.parentElement.classList.toggle("amber", !leapOffline && (leapView.charging !== true || leapMinActief) && !leapWacht);
   el.leapSlim.parentElement.classList.toggle("red", leapOffline);
   el.leapSlim.parentElement.classList.toggle("oranje", leapWacht && !leapOffline);
-  beheerLaadMonitor("leap", data);
-  werkSessieBij("leap", data);
+  beheerLaadMonitor("leap", leapView);
+  werkSessieBij("leap", leapView);
   werkAccuWaarschuwingBij();
   werkAccuPrognoseBij();
   if (leapWacht) {
@@ -1412,7 +1418,7 @@ function renderLeapStatus(data) {
       : null), "slim-msg");
   } else if (leapMinActief) {
     zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc.leap}% — daarna start slim laden`, "slim-msg lichtgroen");
-  } else if (data.charging === true && el.leapSlim.checked && thuis === true && data.plugged === true) {
+  } else if (leapView.charging === true && el.leapSlim.checked && thuis === true && data.plugged === true) {
     const inBlok = (laadBlokken.leap?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
     if (inBlok) {
       const klaar = slimKlaarOm("leap", data);
@@ -1447,7 +1453,7 @@ function renderLeapStatus(data) {
   } else {
     zetSlimMelding(el.leapSlimMsg, null);
   }
-  leapCharging = data.charging === true;
+  leapCharging = leapView.charging === true;
   el.leapCharge.classList.toggle("on", leapCharging);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     verwerkDoelLimiet("leap", el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY, data.chargeLimit, data.updatedAt);
@@ -1526,7 +1532,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v377";
+const APP_VERSION = "v378";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1978,6 +1984,11 @@ function renderTeslaStatus(data) {
   // Slaapt: de server stuurt de laatst bekende data gewoon mee — toon die
   // normaal (balk + tekst; het rode bolletje geeft de slaapstand aan).
   // De tijd is dan de data-tijd (dataTimestamp), niet de fetch-tijd.
+  // Uitzondering: een slapende auto tonen we niet als "aan het laden" —
+  // charging is dan een verouderde waarde uit de laatst bekende status.
+  const teslaView = data.asleep === true
+    ? { ...data, charging: false, powerKw: null, restLaadtijdMin: null, restLaadtijdUur: null }
+    : data;
   {
     if (data.soc !== null && data.soc !== undefined) {
       const rangeKm = data.rangeKm !== null && data.rangeKm !== undefined
@@ -1985,8 +1996,8 @@ function renderTeslaStatus(data) {
         : (Number.isFinite(data.soc) ? Math.round(data.soc * 3.4) : null);
       if (rangeKm !== null) parts.push(`${Math.round(rangeKm)} km`);
     }
-    if (data.charging) {
-      parts.push(teslaPlugged || !data.powerKw ? "Laden" : `Laden (${String(Math.round(data.powerKw * 10) / 10).replace(".", ",")} kW)`);
+    if (teslaView.charging) {
+      parts.push(teslaPlugged || !teslaView.powerKw ? "Laden" : `Laden (${String(Math.round(teslaView.powerKw * 10) / 10).replace(".", ",")} kW)`);
     } else if (onverwacht) {
       parts.push("Laden onverwacht gestopt");
     } else if (data.driving) {
@@ -2014,7 +2025,7 @@ function renderTeslaStatus(data) {
   lastTeslaUpdatedAt = data.updatedAt ?? null;
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, STATUS_STALE_MS));
   tegelTekst(el.teslaText, parts, -1);
-  werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaSoc, data,
+  werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaSoc, teslaView,
     data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc.tesla, "tesla");
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
@@ -2025,11 +2036,11 @@ function renderTeslaStatus(data) {
     && data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc.tesla;
   const teslaWacht = el.teslaSlim.checked
     && (teslaOffline || thuis !== true || data.plugged !== true);
-  el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && (data.charging !== true || teslaMinActief) && !teslaWacht);
+  el.teslaSlim.parentElement.classList.toggle("amber", !teslaOffline && (teslaView.charging !== true || teslaMinActief) && !teslaWacht);
   el.teslaSlim.parentElement.classList.toggle("red", teslaOffline);
   el.teslaSlim.parentElement.classList.toggle("oranje", teslaWacht && !teslaOffline);
-  beheerLaadMonitor("tesla", data);
-  werkSessieBij("tesla", data);
+  beheerLaadMonitor("tesla", teslaView);
+  werkSessieBij("tesla", teslaView);
   werkAccuWaarschuwingBij();
   werkAccuPrognoseBij(); // prognose-marker op de accu-balk ook bij tesla-updates
   if (teslaWacht) {
@@ -2042,7 +2053,7 @@ function renderTeslaStatus(data) {
       : null), "slim-msg");
   } else if (teslaMinActief) {
     zetSlimMelding(el.teslaSlimMsg, `Direct laden tot ${slimCentraal.minSoc.tesla}% — daarna start slim laden`, "slim-msg lichtgroen");
-  } else if (data.charging === true && el.teslaSlim.checked && thuis === true && data.plugged === true) {
+  } else if (teslaView.charging === true && el.teslaSlim.checked && thuis === true && data.plugged === true) {
     const inBlok = (laadBlokken.tesla?.uren || []).includes(Math.floor(Date.now() / HOUR_MS) * HOUR_MS);
     if (inBlok) {
       const klaar = slimKlaarOm("tesla", data);
@@ -2077,7 +2088,7 @@ function renderTeslaStatus(data) {
   } else {
     zetSlimMelding(el.teslaSlimMsg, null);
   }
-  teslaCharging = data.charging === true;
+  teslaCharging = teslaView.charging === true;
   el.teslaCharge.classList.toggle("on", teslaCharging);
   teslaAsleep = data.asleep === true;
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
