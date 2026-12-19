@@ -21,11 +21,11 @@
   },
   "laatsteSoc": {
     "leap": 33,
-    "tesla": 39
+    "tesla": 60
   },
   "laatsteLimiet": {
     "leap": 100,
-    "tesla": 85
+    "tesla": 60
   },
   "laatsteSlimStop": {
     "leap": "2026-12-18T04:59:02+00:00",
@@ -60,9 +60,8 @@
     "tesla": {
       "uren": [],
       "melding": "",
-      "nodig": null
+      "nodig": 0
     }
   },
-  "updatedAt": "2026-12-19T18:34:08+00:00",
-  "settingsTs": 1797705237895
+  "updatedAt": "2026-12-19T18:34:54+00:00"
 }
