@@ -1532,7 +1532,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v379";
+const APP_VERSION = "v380";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3282,6 +3282,12 @@ el.accuHistorie.checked = state.accuHistorieAan;
 el.accuHistorie.addEventListener("change", () => {
   state.accuHistorieAan = el.accuHistorie.checked;
   try { localStorage.setItem(ACCU_HISTORIE_KEY, state.accuHistorieAan ? "1" : "0"); } catch {}
+  if (state.accuHistorieAan) {
+    // direct uit het bestaande accu-history.json tonen én de server direct
+    // verse historie laten ophalen (history=true), i.p.v. wachten op de lus
+    loadAccuHistory();
+    forceAccuPoll(false, "SOC-historie toggle aan");
+  }
   render(); // lijn weg/erbij in de grafiek
 });
 
