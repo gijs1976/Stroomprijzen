@@ -22,7 +22,9 @@ from solaredge_token import acquire
 
 API_BASE = "https://monitoringapi.solaredge.com/v2"
 STATUS_FILE = "solaredge-status.json"
+HISTORY_FILE = "solaredge-history.json"
 TOKEN_FILE = "solaredge-token.txt"
+SITE_TZ = "Europe/Amsterdam"
 
 
 def sessie_uit_bestand():
@@ -108,6 +110,74 @@ def haal_power(token, site_id):
     return None
 
 
+def haal_energy_details(token, site_id, start, end):
+    """GET /v2/sites/{id}/energyDetails?meters=PRODUCTION&timeUnit=HOUR.
+
+    start/end als naive datetime in site-tijdzone ("yyyy-MM-dd HH:mm:ss").
+    Geeft (status, data) terug; data['energyDetails']['meters'][0]['values']
+    = [{"date": "yyyy-MM-dd HH:mm:ss", "value": <Wh>}, ...]
+    """
+    from urllib.parse import urlencode
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    params = urlencode({
+        "meters": "PRODUCTION",
+        "timeUnit": "HOUR",
+        "startTime": start.strftime("%Y-%m-%d %H:%M:%S"),
+        "endTime": end.strftime("%Y-%m-%d %H:%M:%S"),
+    })
+    return json_request(f"{API_BASE}/sites/{site_id}/energyDetails?{params}", headers=headers)
+
+
+def schrijf_history(token, site_id, uren=48):
+    """Laatste `uren` uur productie (Wh per uur) -> solaredge-history.json
+    als [[t_ms_utc, kWh], ...]. Alleen bij handmatige refresh (API-credits)."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo(SITE_TZ)
+    now_local = datetime.now(tz).replace(minute=0, second=0, microsecond=0)
+    end = now_local
+    start = now_local - timedelta(hours=uren)
+    status, data = haal_energy_details(token, site_id, start, end)
+    if status == 401:
+        print("energyDetails 401; token verversen en retry")
+        return False
+    if status != 200 or not isinstance(data, dict):
+        print(f"energyDetails ophalen mislukt: status {status}: {json.dumps(data)[:300]}")
+        return False
+    meters = _get(data, "energyDetails", "meters") or []
+    waarden = None
+    for meter in meters:
+        if isinstance(meter, dict) and str(meter.get("type", "")).upper() == "PRODUCTION":
+            waarden = meter.get("values")
+            break
+    if waarden is None and meters and isinstance(meters[0], dict):
+        waarden = meters[0].get("values")
+    if not waarden:
+        print("energyDetails: geen PRODUCTION-waarden gevonden")
+        return False
+    punten = []
+    for v in waarden:
+        try:
+            dt = datetime.strptime(v["date"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=tz)
+            wh = float(v.get("value") or 0)
+        except (KeyError, ValueError, TypeError):
+            continue
+        punten.append([int(dt.timestamp() * 1000), round(wh / 1000.0, 4)])
+    punten.sort(key=lambda p: p[0])
+    payload = {
+        "bron": "solaredge energyDetails HOUR (PRODUCTION)",
+        "site": site_id,
+        "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "uren": punten,  # [[t_ms_utc, kWh], ...]
+    }
+    with open(HISTORY_FILE, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=1)
+        handle.write("\n")
+    print(f"solaredge-history.json opgeslagen: {len(punten)} uur-punten "
+          f"(totaal {round(sum(p[1] for p in punten), 1)} kWh in window)")
+    return True
+
+
 def main():
     site_id = (os.environ.get("SOLAREDGE_SITE_ID") or "").strip()
     if not site_id:
@@ -154,6 +224,11 @@ def main():
         f"SolarEdge-status opgeslagen: site {site_id} "
         f"powerW={payload.get('powerW')} vandaagWh={payload.get('energyTodayWh')}"
     )
+    # Uurlijkse opbrengst afgelopen 48h (alleen bij handmatige refresh: credits)
+    try:
+        schrijf_history(token, site_id, uren=48)
+    except Exception as fout:  # noqa: BLE001
+        print(f"History wegschrijven mislukt (status blijft leidend): {fout}")
     return 0
 
 

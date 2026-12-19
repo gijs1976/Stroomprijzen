@@ -47,16 +47,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain solaredge-status.json)" ]; then
+          if [ -z "$(git status --porcelain solaredge-status.json solaredge-history.json)" ]; then
             echo "Status ongewijzigd; niets te committen"
             exit 0
           fi
           cp solaredge-status.json /tmp/
+          cp solaredge-history.json /tmp/ 2>/dev/null || true
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
             cp /tmp/solaredge-status.json .
-            git add solaredge-status.json
+            cp /tmp/solaredge-history.json . 2>/dev/null || true
+            git add solaredge-status.json; git add solaredge-history.json 2>/dev/null || true
             git commit -m "SolarEdge status update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"
