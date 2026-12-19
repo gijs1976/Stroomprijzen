@@ -46,7 +46,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Haal verwachte zon-opbrengst op (PVGIS) en publiceer solar-forecast.json
+      - name: Installeer pvlib (zonpositie + transpositie naar schuin dakvlak)
+        run: pip install pvlib
+
+      - name: Haal verwachte zon-opbrengst op (PVGIS + Open-Meteo) en publiceer solar-forecast.json
         env:
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}

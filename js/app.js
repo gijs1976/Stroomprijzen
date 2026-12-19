@@ -694,36 +694,65 @@ function renderChart() {
     }
   }
 
-  // Verwachte zon-opbrengst (PVGIS) als uurprognose-lijn: uurProfiel[24] van
-  // solar-forecast.json, wiederholt per dag; geschaald naar 0-100% van max uur
-  // (zelfde rechteras als de SOC-lijn = %)
+  // Verwachte zon-opbrengst als uurprognose-lijn (solar-forecast.json):
+  // binnen de weersverwachting (prognoseUren, Open-Meteo via pvlib) per uur de
+  // forecast-kW; daarbuiten het klimatologische maand-profiel (uurProfielMaand,
+  // PVGIS). Geschaald naar 0-100% van max uur (rechteras = %, zelfde als SOC-lijn).
   let solGetekend = false;
   const solTotaal = state.solarForecast && state.solarForecast.totaal;
-  if (solTotaal && Array.isArray(solTotaal.uurProfiel) && solTotaal.uurProfiel.length === 24 && totalSlots > 0) {
-    const maxUur = Math.max(...solTotaal.uurProfiel.map(Number), 0.0001);
-    const solPts = [];
-    for (let s = 0; s < totalSlots; s++) {
-      const kwh = Number(solTotaal.uurProfiel[s % 24]) || 0;
-      const pct = Math.max(0, Math.min(100, (kwh / maxUur) * 100));
-      solPts.push(`${s},${(100 - pct).toFixed(2)}`);
+  if (solTotaal && totalSlots > 0) {
+    const prog = new Map(); // uur-bucket (t/HOUR_MS) -> kW totaal
+    if (Array.isArray(solTotaal.prognoseUren)) {
+      for (const p of solTotaal.prognoseUren) {
+        if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[3])) {
+          prog.set(Math.floor(p[0] / HOUR_MS), p[3]);
+        }
+      }
     }
-    if (solPts.length > 1) {
-      const svgSol = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svgSol.setAttribute("class", "sol-line");
-      svgSol.setAttribute("viewBox", `0 0 ${totalSlots} 100`);
-      svgSol.setAttribute("preserveAspectRatio", "none");
-      const polySol = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-      polySol.setAttribute("points", solPts.join(" "));
-      svgSol.appendChild(polySol);
-      bars.appendChild(svgSol);
-      solGetekend = true;
+    const maandProfielen = Array.isArray(solTotaal.uurProfielMaand) && solTotaal.uurProfielMaand.length === 12
+      ? solTotaal.uurProfielMaand : null;
+    const fallback = Array.isArray(solTotaal.uurProfiel) && solTotaal.uurProfiel.length === 24
+      ? solTotaal.uurProfiel : null;
+    if (prog.size > 0 || maandProfielen || fallback) {
+      const baseMsSol = state.days.get(keys[0])[0].start;
+      const hourFmt = new Intl.DateTimeFormat("nl-NL", { timeZone: TZ, hour: "numeric", hourCycle: "h23" });
+      const bucket0 = Math.floor(baseMsSol / HOUR_MS);
+      const waarden = [];
+      for (let s = 0; s < totalSlots; s++) {
+        const t = baseMsSol + s * HOUR_MS;
+        let kwh = prog.get(bucket0 + s);
+        if (kwh === undefined) {
+          const uurVanDag = Number(hourFmt.format(new Date(t))) % 24;
+          const maandIdx = Number(localDateKey(t, TZ).slice(5, 7)) - 1;
+          if (maandProfielen) kwh = Number(maandProfielen[maandIdx][uurVanDag]) || 0;
+          else if (fallback) kwh = Number(fallback[uurVanDag]) || 0;
+          else kwh = 0;
+        }
+        waarden.push(kwh);
+      }
+      const maxUur = Math.max(...waarden, 0.0001);
+      const solPts = waarden.map((kwh, s) => {
+        const pct = Math.max(0, Math.min(100, (kwh / maxUur) * 100));
+        return `${s},${(100 - pct).toFixed(2)}`;
+      });
+      if (solPts.length > 1) {
+        const svgSol = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svgSol.setAttribute("class", "sol-line");
+        svgSol.setAttribute("viewBox", `0 0 ${totalSlots} 100`);
+        svgSol.setAttribute("preserveAspectRatio", "none");
+        const polySol = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        polySol.setAttribute("points", solPts.join(" "));
+        svgSol.appendChild(polySol);
+        bars.appendChild(svgSol);
+        solGetekend = true;
+      }
     }
   }
   // legenda onder de grafiek voor de getekende lijnen
   if (el.chartLegend) {
     const items = [];
     if (socGetekend) items.push('<span class="legend-dot" style="background:#b388ff"></span> accu SOC');
-    if (solGetekend) items.push('<span class="legend-dot" style="background:#ffca28"></span> zon prognose (PVGIS, % van max uur)');
+    if (solGetekend) items.push('<span class="legend-dot" style="background:#ffca28"></span> zon prognose (PVGIS/Open-Meteo, % van max uur)');
     el.chartLegend.innerHTML = items.join('<span class="legend-sep">·</span>');
     el.chartLegend.hidden = items.length === 0;
   }
@@ -1568,7 +1597,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v383";
+const APP_VERSION = "v384";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,

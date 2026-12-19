@@ -94,31 +94,38 @@ def pvgis_series(kwp, aspect, angle, loss, lat, lon, jaar, pogingen=2):
     raise RuntimeError(f"PVGIS lukte niet na {pogingen} pogingen: {laatste}")
 
 
-def verwerk_side(zijde, data, angle, loss, calibratie):
-    """Aggregeer de 8760 uurwaarden naar uurProfiel[24] + maandKwh[12] + jaarKwh."""
+def verwerk_side(zijde, data, angle, loss, calibratie, jaar):
+    """Aggregeer de uurwaarden naar uurProfiel[24], uurProfielMaand[12][24],
+    maandKwh[12] en jaarKwh (alles gecalibreerd)."""
     hourly = data.get("outputs", {}).get("hourly", [])
     if not hourly:
         raise RuntimeError(f"Geen uurwaarden in PVGIS-response voor {zijde['naam']}")
+    import calendar
+    dagen_per_maand = [calendar.monthrange(jaar, m)[1] for m in range(1, 13)]
     uur_profiel = [0.0] * 24
+    uur_per_maand = [[0.0] * 24 for _ in range(12)]
     maand = [0.0] * 12
     totaal = 0.0
     for punt in hourly:
-        # TMY-uren lopen vanaf 1 jan 00:00; "P" is AC-vermogen in W
+        # "P" is AC-vermogen in W; time = "yyyymmdd:HHMM"
         p_w = float(punt.get("P", 0) or 0)
         kwh = max(0.0, p_w) / 1000.0
         t = punt.get("time", "")
-        # time = "20160101:HHMM" (TMY, geen echte datum)
         try:
             uur = int(t[9:11])
             maand_idx = int(t[4:6]) - 1
         except (ValueError, IndexError):
             uur, maand_idx = 0, 0
         uur_profiel[uur] += kwh
+        uur_per_maand[maand_idx][uur] += kwh
         maand[maand_idx] += kwh
         totaal += kwh
-    # uurProfiel = gemiddelde per uur-van-de-dag over het opgevraagde jaar
     aantal_dagen = max(1, len(hourly) // 24)
     uur_gem = [uur_profiel[u] / aantal_dagen for u in range(24)]
+    uur_gem_maand = [
+        [uur_per_maand[m][u] / max(1, dagen_per_maand[m]) for u in range(24)]
+        for m in range(12)
+    ]
     k = calibratie
     return {
         "panelen": zijde["panelen"],
@@ -128,7 +135,57 @@ def verwerk_side(zijde, data, angle, loss, calibratie):
         "jaarKwh": round(totaal * k, 1),
         "maandKwh": [round(m * k, 1) for m in maand],
         "uurProfiel": [round(u, 4) for u in uur_gem],
+        "uurProfielMaand": [[round(v, 4) for v in rij] for rij in uur_gem_maand],
     }
+
+
+def open_meteo_prognose(zijden, lat, lon, angle, pr, dagen=7):
+    """Weersverwachting (Open-Meteo, gratis) via pvlib naar vermogen per dakzijde.
+
+    Open-Meteo geeft GHI/DNI/DHI per uur; pvlib doet de zonpositie en de
+    transpositie naar het schuine dakvlak (Perez). Vermogen = POA/1000 x kWp x PR,
+    met PR = (1 - loss/100) x calibratie (afgeleid uit de PVGIS-ijking).
+    Geeft [[t_ms, kw_oost, kw_west, kw_totaal], ...] terug.
+    """
+    import pandas as pd
+    from pvlib.solarposition import get_solarposition
+    from pvlib.irradiance import get_total_irradiance, get_extra_radiation
+
+    q = urllib.parse.urlencode(dict(
+        latitude=lat, longitude=lon,
+        hourly="shortwave_radiation,direct_normal_irradiance,diffuse_radiation",
+        forecast_days=dagen, timezone="Europe/Amsterdam",
+    ))
+    url = f"https://api.open-meteo.com/v1/forecast?{q}"
+    with urllib.request.urlopen(url, timeout=60) as resp:
+        data = json.load(resp)
+    h = data["hourly"]
+    idx = pd.date_range(h["time"][0], periods=len(h["time"]), freq="h", tz="Europe/Amsterdam")
+    wx = pd.DataFrame({
+        "ghi": h["shortwave_radiation"],
+        "dni": h["direct_normal_irradiance"],
+        "dhi": h["diffuse_radiation"],
+    }, index=idx)
+    solpos = get_solarposition(idx, lat, lon)
+    dni_extra = get_extra_radiation(idx)
+    vermogen = {}
+    for z in zijden:
+        kwp = z["panelen"] * z["wp"] / 1000.0
+        # pvlib surface_azimuth: 180 = zuid; PVGIS aspect: 0 = zuid
+        poa = get_total_irradiance(
+            angle, z["aspect"] + 180,
+            solpos["apparent_zenith"], solpos["azimuth"],
+            wx["dni"], wx["ghi"], wx["dhi"],
+            dni_extra=dni_extra, model="perez",
+        )
+        vermogen[z["naam"]] = poa["poa_global"].fillna(0).clip(lower=0) / 1000.0 * kwp * pr
+    namen = [z["naam"] for z in zijden]
+    prognose = []
+    for ts in idx:
+        t_ms = int(ts.timestamp() * 1000)
+        kws = [round(float(vermogen[n][ts]), 3) for n in namen]
+        prognose.append([t_ms] + kws + [round(sum(kws), 3)])
+    return prognose
 
 
 def main():
@@ -148,15 +205,31 @@ def main():
         print(f"PVGIS ophalen: {z['naam']} ({z['panelen']}x{z['wp']}Wp = {kwp:.2f} kWp, "
               f"aspect={z['aspect']}, angle={angle}, loss={loss})")
         data = pvgis_series(kwp, z["aspect"], angle, loss, lat, lon, jaar)
-        resultaat_zijden[z["naam"]] = verwerk_side(z, data, angle, loss, calibratie)
+        resultaat_zijden[z["naam"]] = verwerk_side(z, data, angle, loss, calibratie, jaar)
         print(f"  -> {z['naam']}: {resultaat_zijden[z['naam']]['jaarKwh']} kWh/jaar (gecalibreerd)")
 
     totaal = {
         "jaarKwh": round(sum(z["jaarKwh"] for z in resultaat_zijden.values()), 1),
         "maandKwh": [round(sum(z["maandKwh"][m] for z in resultaat_zijden.values()), 1) for m in range(12)],
         "uurProfiel": [round(sum(z["uurProfiel"][u] for z in resultaat_zijden.values()), 4) for u in range(24)],
+        "uurProfielMaand": [
+            [round(sum(z["uurProfielMaand"][m][u] for z in resultaat_zijden.values()), 4) for u in range(24)]
+            for m in range(12)
+        ],
     }
     totaal["maxUurKwh"] = round(max(totaal["uurProfiel"]), 4)
+
+    # Weersverwachting (Open-Meteo) voor de komende dagen, via pvlib naar
+    # het schuine vlak getransponeerd. PR = (1 - loss/100) x calibratie.
+    pr = (1 - loss / 100.0) * calibratie
+    try:
+        print(f"Open-Meteo prognose ophalen (pvlib Perez, PR={pr:.3f}) ...")
+        totaal["prognoseUren"] = open_meteo_prognose(zijden, lat, lon, angle, pr)
+        print(f"  -> {len(totaal['prognoseUren'])} uur prognose, "
+              f"vandaag {round(sum(r[-1] for r in totaal['prognoseUren'][:24]), 1)} kWh")
+    except Exception as fout:  # noqa: BLE001
+        print(f"Open-Meteo prognose mislukt (klimatologie blijft leidend): {fout}")
+        totaal["prognoseUren"] = []
 
     payload = {
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00"),
@@ -165,6 +238,7 @@ def main():
         "angle": angle,
         "loss": loss,
         "calibratie": calibratie,
+        "pr": round(pr, 4),
         "zijden": resultaat_zijden,
         "totaal": totaal,
     }
