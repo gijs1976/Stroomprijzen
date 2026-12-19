@@ -675,6 +675,7 @@ function renderChart() {
   }
 
   // SOC-historie van de thuisaccu als lijn door de staven (rechteras = 0-100% SOC)
+  let socGetekend = false;
   if (state.accuHistorieAan && state.accuHistory.length > 1 && totalSlots > 0) {
     const baseMs = state.days.get(keys[0])[0].start;
     const pts = state.accuHistory
@@ -689,7 +690,42 @@ function renderChart() {
       poly.setAttribute("points", pts.join(" "));
       svg.appendChild(poly);
       bars.appendChild(svg);
+      socGetekend = true;
     }
+  }
+
+  // Verwachte zon-opbrengst (PVGIS) als uurprognose-lijn: uurProfiel[24] van
+  // solar-forecast.json, wiederholt per dag; geschaald naar 0-100% van max uur
+  // (zelfde rechteras als de SOC-lijn = %)
+  let solGetekend = false;
+  const solTotaal = state.solarForecast && state.solarForecast.totaal;
+  if (solTotaal && Array.isArray(solTotaal.uurProfiel) && solTotaal.uurProfiel.length === 24 && totalSlots > 0) {
+    const maxUur = Math.max(...solTotaal.uurProfiel.map(Number), 0.0001);
+    const solPts = [];
+    for (let s = 0; s < totalSlots; s++) {
+      const kwh = Number(solTotaal.uurProfiel[s % 24]) || 0;
+      const pct = Math.max(0, Math.min(100, (kwh / maxUur) * 100));
+      solPts.push(`${s},${(100 - pct).toFixed(2)}`);
+    }
+    if (solPts.length > 1) {
+      const svgSol = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svgSol.setAttribute("class", "sol-line");
+      svgSol.setAttribute("viewBox", `0 0 ${totalSlots} 100`);
+      svgSol.setAttribute("preserveAspectRatio", "none");
+      const polySol = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+      polySol.setAttribute("points", solPts.join(" "));
+      svgSol.appendChild(polySol);
+      bars.appendChild(svgSol);
+      solGetekend = true;
+    }
+  }
+  // legenda onder de grafiek voor de getekende lijnen
+  if (el.chartLegend) {
+    const items = [];
+    if (socGetekend) items.push('<span class="legend-dot" style="background:#b388ff"></span> accu SOC');
+    if (solGetekend) items.push('<span class="legend-dot" style="background:#ffca28"></span> zon prognose (PVGIS, % van max uur)');
+    el.chartLegend.innerHTML = items.join('<span class="legend-sep">·</span>');
+    el.chartLegend.hidden = items.length === 0;
   }
   inner.append(bars, hours, days);
   scroller.appendChild(inner);
@@ -1532,7 +1568,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v382";
+const APP_VERSION = "v383";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1667,6 +1703,17 @@ async function loadAccuHistory() {
       state.accuHistory = data.filter(
         (p) => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
       );
+      render();
+    }
+  } catch {}
+}
+
+// Verwachte zon-opbrengst (PVGIS) uit solar-forecast.json; prognoselijn in de grafiek
+async function loadSolarForecast() {
+  try {
+    const data = await haalStatusBestand("solar-forecast.json");
+    if (data && data.totaal && Array.isArray(data.totaal.uurProfiel) && data.totaal.uurProfiel.length === 24) {
+      state.solarForecast = data;
       render();
     }
   } catch {}
@@ -3520,12 +3567,13 @@ setInterval(() => {
   loadTeslaStatus();
   loadAccuStatus();
   loadSolaredgeStatus();
+  loadSolarForecast();
   syncSlimCentraal();
 }, 60000);
 // stale-icoontjes worden gezet in de render-functies (elke 10-minuten read hierboven);
 // de accuwaarschuwing/prognose landen in loadAccuStatus() en de auto-renders.
 syncSlimCentraal()
-  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus()]))
+  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus(), loadSolarForecast()]))
   .then(() => verversAlleStatussen(true, true)); // app-start/refresh: alleen stale statussen dispatchen + knipperen
 
 let installPrompt = null;

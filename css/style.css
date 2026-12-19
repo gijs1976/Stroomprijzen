@@ -1430,6 +1430,44 @@ h1 {
   vector-effect: non-scaling-stroke;
   opacity: 0.9;
 }
+
+/* Verwachte zon-opbrengst (PVGIS) als uurprognose-lijn, geschaald naar % van max uur */
+.sol-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+.sol-line polyline {
+  fill: none;
+  stroke: #ffca28; /* amber/geel */
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.9;
+}
+
+/* legenda onder de grafiek voor de lijnen (SOC / zon prognose) */
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.chart-legend .legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.chart-legend .legend-sep {
+  color: var(--line);
+}
 .y-axis-right {
   /* idem: geen eigen 0-lijn buiten de grafiek */
 }

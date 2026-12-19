@@ -1,0 +1,81 @@
+name: Solar forecast
+
+on:
+  # PVGIS geeft een typical-meteorological-year: config wijzigt zelden,
+  # dus 1x per dag verversen is genoeg. Handmatig kan via workflow_dispatch
+  # (met andere inputs, bv. na dakwijziging).
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      zijden:
+        description: "Dakzijden: naam:panelenxWp:aspect, bv. oost:14x405:-110,west:16x405:70 (aspect: 0=zuid, -90=oost, +90=west)"
+        type: string
+        required: false
+        default: "oost:14x405:-110,west:16x405:70"
+      dakhoek:
+        description: "Dakhelling in graden vanaf horizontaal"
+        type: string
+        required: false
+        default: "60"
+      loss:
+        description: "PVGIS systeemverlies in %"
+        type: string
+        required: false
+        default: "14"
+      calibratie:
+        description: "Calibratiefactor op PVGIS-waarden (geijkt op werkelijke jaaropbrengst)"
+        type: string
+        required: false
+        default: "0.93"
+
+concurrency:
+  group: solar-forecast
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Haal verwachte zon-opbrengst op (PVGIS) en publiceer solar-forecast.json
+        env:
+          HOME_LAT: ${{ secrets.HOME_LAT }}
+          HOME_LON: ${{ secrets.HOME_LON }}
+          ZIJDEN: ${{ inputs.zijden || 'oost:14x405:-110,west:16x405:70' }}
+          DAKHOEK: ${{ inputs.dakhoek || '60' }}
+          LOSS: ${{ inputs.loss || '14' }}
+          CALIBRATIE: ${{ inputs.calibratie || '0.93' }}
+          JAAR: "2023"
+        run: python scripts/solar_forecast.py
+
+      - name: Publiceer forecast
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.githubusercontent.com"
+          if [ -z "$(git status --porcelain solar-forecast.json)" ]; then
+            echo "Forecast ongewijzigd; niets te committen"
+            exit 0
+          fi
+          cp solar-forecast.json /tmp/
+          for poging in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/solar-forecast.json .
+            git add solar-forecast.json
+            git commit -m "Solar forecast update" || true
+            if git push; then
+              echo "Gepubliceerd"
+              exit 0
+            fi
+            echo "Push afgewezen; poging $poging mislukt"
+          done
+          exit 1

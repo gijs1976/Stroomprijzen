@@ -1,11 +1,11 @@
-const CACHE = "stroomprijzen-v382";
+const CACHE = "stroomprijzen-v383";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json?v=4",
   "./favicon.svg?v=2",
-  "./css/style.css?v=382",
-  "./js/app.js?v=382",
+  "./css/style.css?v=383",
+  "./js/app.js?v=383",
   "./js/prices.js?v=28",
 ];
 
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith("/leap-status.json") || url.pathname.endsWith("/tesla-status.json") || url.pathname.endsWith("/slim-state.json") || url.pathname.endsWith("/solaredge-status.json") || url.pathname.endsWith("/accu-status.json") || url.pathname.endsWith("/accu-history.json")) return;
+  if (url.pathname.endsWith("/leap-status.json") || url.pathname.endsWith("/tesla-status.json") || url.pathname.endsWith("/slim-state.json") || url.pathname.endsWith("/solaredge-status.json") || url.pathname.endsWith("/accu-status.json") || url.pathname.endsWith("/accu-history.json") || url.pathname.endsWith("/solar-forecast.json")) return;
   // cache: "reload" -> HTTP-cache van GitHub Pages (max-age=600) wordt omzeild;
   // altijd de verse versie ophalen; de SW-cache is alleen offline-fallback
   if (request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname === "/") {
