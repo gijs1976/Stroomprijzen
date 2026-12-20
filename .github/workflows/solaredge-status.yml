@@ -68,3 +68,6 @@ jobs:
           done
           exit 1
 
+      - name: Trigger Solar forecast mee (Open-Meteo is gratis; prognose meteen vers)
+        run: gh workflow run "Solar forecast" --repo ${{ github.repository }}
+
