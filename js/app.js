@@ -1647,7 +1647,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v390";
+const APP_VERSION = "v391";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1794,6 +1794,7 @@ async function loadSolarForecast() {
     if (data && Array.isArray(data.prognoseUren) && data.prognoseUren.length > 1) {
       state.solarForecast = data;
       render();
+      if (lastSolaredgeData) renderSolaredgeStatus(lastSolaredgeData); // tegel: (verwacht …) mee-updaten
     }
   } catch {}
 }
@@ -1925,6 +1926,20 @@ function formatKwh(wh) {
   return `${kwh.toFixed(1).replace(".", ",")} kWh`;
 }
 
+// Verwachte opbrengst VANDAAG volgens het model (sum prognoseUren van vandaag; kW per uur = kWh)
+function verwachteVandaagKwh() {
+  const prog = state.solarForecast && state.solarForecast.prognoseUren;
+  if (!Array.isArray(prog) || prog.length === 0) return null;
+  const vandaagKey = localDateKey(Date.now(), TZ);
+  let som = 0;
+  let n = 0;
+  for (const p of prog) {
+    if (!Array.isArray(p) || !Number.isFinite(p[0]) || !Number.isFinite(p[3])) continue;
+    if (localDateKey(p[0], TZ) === vandaagKey) { som += p[3]; n++; }
+  }
+  return n > 0 ? som : null;
+}
+
 function renderSolaredgeStatus(data) {
   lastSolaredgeData = data;
   const parts = ["SolarEdge"];
@@ -1932,7 +1947,10 @@ function renderSolaredgeStatus(data) {
     parts.push(`${(Math.round(data.powerW * 10) / 10).toFixed(1).replace(".", ",")} kW`);
   }
   const vandaag = formatKwh(data.energyTodayWh);
-  if (vandaag) parts.push(`${vandaag} vandaag`);
+  if (vandaag) {
+    const verw = verwachteVandaagKwh();
+    parts.push(`${vandaag} vandaag${verw !== null ? ` (verwacht ${formatKwh(verw * 1000)})` : ""}`);
+  }
   const lifetime = formatKwh(data.lifetimeWh);
   if (lifetime) parts.push(lifetime);
   if (data.updatedAt) {
