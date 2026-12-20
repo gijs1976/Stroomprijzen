@@ -1564,8 +1564,11 @@ function renderLeapStatus(data) {
         : "";
       zetSlimMelding(el.leapSlimMsg, `Slimme laadsessie voltooid${kostenTekst}`, "slim-msg groen");
     } else {
-      // "opladen start rond xx:xx" gedekt door "SL om xx:xx" in de accubalk
-      zetSlimMelding(el.leapSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+      // Blok gevonden? dan geeft de accubalk (SL om xx:xx) al genoeg info: geen
+      // melding onder de tegel. Nog geen blok: wel melden dat er gezocht wordt.
+      const volgendeLeapWacht = volgendBlokStart("leap");
+      zetSlimMelding(el.leapSlimMsg, volgendeLeapWacht === null
+        ? "Slim laden is bezig — goedkoop blok aan het zoeken" : null, "slim-msg lichtgroen");
     }
   } else {
     zetSlimMelding(el.leapSlimMsg, null);
