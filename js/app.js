@@ -1647,7 +1647,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v389";
+const APP_VERSION = "v390";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1976,6 +1976,10 @@ function watchSolaredgeStatus(before, blink = true) {
         solaredgePolling = false;
         el.solaredgeDot.classList.remove("polling");
         loadSolaredgeStatus();
+        // de workflow publiceert solaredge-history.json tegelijk met de
+        // status: direct mee ophalen zodat de PV-lijn meteen tekent (render()
+        // zit al in loadSolaredgeHistory)
+        loadSolaredgeHistory();
         return;
       }
     } catch {}
