@@ -5,9 +5,9 @@
   "rangeKm": 193,
   "charging": false,
   "plugged": true,
-  "laadstaat": "Complete",
+  "laadstaat": "Stopped",
   "powerKw": 0.0,
-  "restLaadtijdUur": 0.0,
+  "restLaadtijdUur": 0.25,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -19,6 +19,6 @@
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "dataTimestamp": "2026-12-20T09:43:05+00:00",
-  "updatedAt": "2026-12-20T09:43:05+00:00"
+  "dataTimestamp": "2026-12-20T10:15:12+00:00",
+  "updatedAt": "2026-12-20T10:15:13+00:00"
 }
