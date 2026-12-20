@@ -1,8 +1,8 @@
 :root {
   color-scheme: light dark;
-  --bg: #0f1420;
-  --surface: #1a2233;
-  --surface-raised: #223047;
+  --bg: #050a18; /* donkerblauw nacht */
+  --surface: rgba(17, 29, 56, 0.55); /* doorzichtig, glas over de sterrenachtergrond */
+  --surface-raised: rgba(26, 40, 74, 0.6);
   --text: #e8edf5;
   --text-dim: #93a1b8;
   --accent: #4fc3f7;
@@ -33,6 +33,73 @@ body {
 .app {
   width: 100%;
   max-width: 960px;
+  position: relative;
+  z-index: 1; /* boven de sterlagen */
+}
+
+/* --- Donkere modus: nachtelijke donkerblauwe hemel met sterren en nevel --- */
+@media (prefers-color-scheme: dark) {
+  body {
+    background:
+      radial-gradient(1100px 700px at 85% -10%, rgba(70, 105, 190, 0.28), transparent 60%),
+      radial-gradient(900px 650px at 5% 110%, rgba(45, 70, 140, 0.25), transparent 60%),
+      radial-gradient(600px 400px at 50% 50%, rgba(30, 50, 110, 0.12), transparent 70%),
+      linear-gradient(180deg, #081026 0%, #050a18 55%, #030712 100%);
+    background-attachment: fixed;
+  }
+  /* twee sterlagen: verschillende tegelgrootte = parallax bij langzame drift */
+  body::before,
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-repeat: repeat;
+  }
+  body::before {
+    background-image:
+      radial-gradient(1px 1px at 22px 34px, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
+      radial-gradient(1px 1px at 78px 92px, rgba(255, 255, 255, 0.55) 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 130px 55px, rgba(190, 215, 255, 0.8) 50%, transparent 51%),
+      radial-gradient(1px 1px at 170px 140px, rgba(255, 255, 255, 0.45) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 45px 160px, rgba(210, 225, 255, 0.65) 50%, transparent 51%);
+    background-size: 220px 220px;
+    animation: starDrift 160s linear infinite, starTwinkle 5s ease-in-out infinite alternate;
+  }
+  body::after {
+    background-image:
+      radial-gradient(1.8px 1.8px at 60px 80px, rgba(255, 255, 255, 0.95) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 200px 40px, rgba(180, 205, 255, 0.7) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 320px 180px, rgba(255, 255, 255, 0.6) 50%, transparent 51%);
+    background-size: 380px 380px;
+    animation: starDrift 260s linear infinite reverse, starTwinkle 7s ease-in-out infinite alternate-reverse;
+  }
+}
+
+@keyframes starDrift {
+  from { background-position: 0 0; }
+  to { background-position: 220px 440px; }
+}
+@keyframes starTwinkle {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
+
+/* doorzichtige tegels met glas-effect (donker modus; licht thema houdt --surface wit) */
+@media (prefers-color-scheme: dark) {
+  .empty, .card, .card.highlight, .chart-wrap, .block-control, .now-price,
+  .leap-status, .solaredge-status, #accu-status, .leap-token, .doelen,
+  .header, footer {
+    backdrop-filter: blur(12px) saturate(1.25);
+    -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  }
 }
 
 .header {
