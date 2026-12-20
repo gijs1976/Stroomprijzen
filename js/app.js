@@ -30,6 +30,7 @@ const LEAP_PAT_KEY = "stroomprijzen.github-pat.v1";
 const LEAP_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-status.yml/dispatches";
 const ACCU_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/accu-status.yml/dispatches";
 const SOLAREDGE_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/solaredge-status.yml/dispatches";
+const SOLAR_FORECAST_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/solar-forecast.yml/dispatches";
 const TESLA_STATUS_DISPATCH_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-status.yml/dispatches";
 const TESLA_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/tesla-command.yml/dispatches";
 const LEAP_SLIM_KEY = "stroomprijzen.leap-slim.v1";
@@ -177,6 +178,7 @@ const el = {
   accuMarkerDoel: document.getElementById("accu-marker-doel"),
   solaredgeStatus: document.getElementById("solaredge-status"),
   solaredgeDot: document.getElementById("solaredge-dot"),
+  solaredgeSun: document.getElementById("solaredge-sun"),
   solaredgeText: document.getElementById("solaredge-text"),
   chart: document.getElementById("chart"),
   nowLabel: document.getElementById("now-label"),
@@ -1647,7 +1649,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v394";
+const APP_VERSION = "v395";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1793,6 +1795,7 @@ async function loadSolarForecast() {
     const data = await haalStatusBestand("solar-forecast.json");
     if (data && Array.isArray(data.prognoseUren) && data.prognoseUren.length > 1) {
       state.solarForecast = data;
+      lastSolarForecastUpdatedAt = data.updatedAt || lastSolarForecastUpdatedAt;
       render();
       if (lastSolaredgeData) renderSolaredgeStatus(lastSolaredgeData); // tegel: (verwacht …) mee-updaten
     }
@@ -1942,7 +1945,7 @@ function verwachteVandaagKwh() {
 
 function renderSolaredgeStatus(data) {
   lastSolaredgeData = data;
-  const parts = ["SolarEdge"];
+  const parts = ["PV"];
   if (typeof data.powerW === "number") {
     parts.push(`${(Math.round(data.powerW * 10) / 10).toFixed(1).replace(".", ",")} kW`);
   }
@@ -2041,6 +2044,60 @@ el.solaredgeDot.addEventListener("keydown", (event) => {
     forceSolaredgePoll();
   }
 });
+
+// --- Alleen PV-prognose verversen (zon-knop; gratis Open-Meteo, geen SolarEdge-credits) ---
+let solarForecastPolling = false;
+let solarForecastWatchTimer = null;
+let lastSolarForecastUpdatedAt = null;
+
+function watchSolarForecast(before) {
+  if (solarForecastWatchTimer) clearInterval(solarForecastWatchTimer);
+  solarForecastPolling = true;
+  el.solaredgeSun.classList.add("polling");
+  const deadline = Date.now() + 240000;
+  solarForecastWatchTimer = setInterval(async () => {
+    try {
+      const data = await haalStatusBestand("solar-forecast.json");
+      if (data && data.updatedAt && data.updatedAt !== before) {
+        clearInterval(solarForecastWatchTimer);
+        solarForecastWatchTimer = null;
+        solarForecastPolling = false;
+        el.solaredgeSun.classList.remove("polling");
+        lastSolarForecastUpdatedAt = data.updatedAt;
+        loadSolarForecast(); // render() tekent de prognoselijn direct
+        return;
+      }
+    } catch {}
+    if (Date.now() > deadline) {
+      clearInterval(solarForecastWatchTimer);
+      solarForecastWatchTimer = null;
+      solarForecastPolling = false;
+      el.solaredgeSun.classList.remove("polling");
+    }
+  }, 10000);
+}
+
+async function forceSolarForecastPoll() {
+  if (solarForecastPolling) return; // al bezig: klik is no-op
+  if (!readLeapPat()) {
+    el.leapToken.hidden = false;
+    el.leapPat.focus();
+    return;
+  }
+  const before = lastSolarForecastUpdatedAt;
+  try {
+    const response = await dispatchWorkflow(SOLAR_FORECAST_DISPATCH_URL);
+    if (response && !response.ok) {
+      console.warn(`Solar forecast starten mislukt: ${response.status}`);
+      return;
+    }
+  } catch {
+    return;
+  }
+  watchSolarForecast(before);
+}
+
+el.solaredgeSun.addEventListener("click", forceSolarForecastPoll);
 
 async function load() {
   el.error.hidden = true;

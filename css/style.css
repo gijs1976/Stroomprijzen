@@ -983,7 +983,8 @@ h1 {
 
 #leap-status::before,
 #tesla-status::before,
-#accu-status::before {
+#accu-status::before,
+#solaredge-status::before {
   content: "";
   position: absolute;
   left: 0;
@@ -1005,6 +1006,37 @@ h1 {
 /* accu-tegel: paars (zelfde kleur als de SOC-lijn in de grafiek) */
 #accu-status::before {
   background: #b388ff;
+}
+
+/* PV-tegel: amber (zelfde kleur als de zon-prognoselijn in de grafiek) */
+#solaredge-status::before {
+  background: #ffca28;
+}
+
+/* zon-knop rechts in de PV-tegel (zelfde plek als de slim-toggle bij de auto's);
+   triggert ALLEEN de solar-forecast workflow (gratis), niet SolarEdge */
+.solaredge-sun {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffca28; /* amber, matcht de prognoselijn */
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.solaredge-sun:hover {
+  background: rgba(255, 202, 40, 0.12);
+}
+.solaredge-sun.polling {
+  opacity: 0.4;
+  cursor: wait;
+  pointer-events: none;
+  animation: leap-pulse 1.2s ease-in-out infinite;
 }
 
 .leap-text {
