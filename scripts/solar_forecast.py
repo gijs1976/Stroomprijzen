@@ -14,9 +14,9 @@ Output solar-forecast.json:
 
 Environment:
   HOME_LAT, HOME_LON   locatie (secrets)
-  ZIJDEN               "oost:14x405:-110,west:16x405:70" (PVGIS aspect: 0=zuid, -90=oost, +90=west)
+  ZIJDEN               "oost:14x390:-110,west:16x390:70" (PVGIS aspect: 0=zuid, -90=oost, +90=west)
   DAKHOEK              dakhelling graden (default 60)
-  PR                   performance ratio (default 0.80)
+  PR                   performance ratio (default 0.79, geijkt op 7600 kWh/jaar bij 11,70 kWp)
   DAGEN                forecast-horizon in dagen (default 2)
 """
 
@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 
 OPEN_METEO = "https://api.open-meteo.com/v1/forecast"
 OUTPUT = "solar-forecast.json"
-DEFAULT_ZIJDEN = "oost:14x405:-110,west:16x405:70"
+DEFAULT_ZIJDEN = "oost:14x390:-110,west:16x390:70"
 
 
 def env_float(name, default):
@@ -110,7 +110,7 @@ def main():
     lat = env_float("HOME_LAT", 52.14)
     lon = env_float("HOME_LON", 5.24)
     angle = env_int("DAKHOEK", 60)
-    pr = env_float("PR", 0.80)
+    pr = env_float("PR", 0.79)
     dagen = env_int("DAGEN", 2)
     zijden = parse_zijden(os.environ.get("ZIJDEN", DEFAULT_ZIJDEN))
 

@@ -7,20 +7,20 @@ on:
   workflow_dispatch:
     inputs:
       zijden:
-        description: "Dakzijden: naam:panelenxWp:aspect, bv. oost:14x405:-110,west:16x405:70 (aspect: 0=zuid, -90=oost, +90=west)"
+        description: "Dakzijden: naam:panelenxWp:aspect, bv. oost:14x390:-110,west:16x390:70 (aspect: 0=zuid, -90=oost, +90=west)"
         type: string
         required: false
-        default: "oost:14x405:-110,west:16x405:70"
+        default: "oost:14x390:-110,west:16x390:70"
       dakhoek:
         description: "Dakhelling in graden vanaf horizontaal"
         type: string
         required: false
         default: "60"
       pr:
-        description: "Performance ratio (real-world, geijkt op gemeten jaaropbrengst)"
+        description: "Performance ratio (real-world, geijkt op 7600 kWh/jaar bij 11,70 kWp)"
         type: string
         required: false
-        default: "0.80"
+        default: "0.79"
       dagen:
         description: "Aantal dagen vooruit prognosis"
         type: string
@@ -51,9 +51,9 @@ jobs:
         env:
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}
-          ZIJDEN: ${{ inputs.zijden || 'oost:14x405:-110,west:16x405:70' }}
+          ZIJDEN: ${{ inputs.zijden || 'oost:14x390:-110,west:16x390:70' }}
           DAKHOEK: ${{ inputs.dakhoek || '60' }}
-          PR: ${{ inputs.pr || '0.80' }}
+          PR: ${{ inputs.pr || '0.79' }}
           DAGEN: ${{ inputs.dagen || '2' }}
         run: python scripts/solar_forecast.py
 
