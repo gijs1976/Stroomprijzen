@@ -971,14 +971,11 @@ h1 {
    net zo hoog als de tegel (thuisaccu/SolarEdge hebben geen blokje) */
 #leap-status,
 #tesla-status,
-#accu-status {
-  border-color: var(--line);
-  position: relative;
-  overflow: hidden; /* kleurblokje wordt exact door de ronde hoek van de tegel afgekapt */
-}
 #accu-status,
 #solaredge-status {
   border-color: var(--line);
+  position: relative;
+  overflow: hidden; /* kleurblokje wordt exact door de ronde hoek van de tegel afgekapt */
 }
 
 #leap-status::before,
