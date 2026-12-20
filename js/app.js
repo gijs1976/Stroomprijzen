@@ -71,7 +71,11 @@ const state = {
   accuHistorieAan: true,
   solarForecast: null, // solar-forecast.json (Open-Meteo/pvlib uurprognose zon)
   solaredgeHistory: [], // [[t_ms, kWh], ...] uit solaredge-history.json (gemeten PV per uur)
+  pvHistoryAan: true, // gemessen PV-lijn in grafiek
+  pvForecastAan: true, // prognoselijn in grafiek
 };
+const PV_HISTORY_KEY = "stroomprijzen.pv-history.v1";
+const PV_FORECAST_KEY = "stroomprijzen.pv-forecast.v1";
 const ACCU_HISTORIE_KEY = "stroomprijzen.accu-historie.v1";
 
 let pendingScrollDay = null;
@@ -180,6 +184,9 @@ const el = {
   solaredgeDot: document.getElementById("solaredge-dot"),
   solaredgeSun: document.getElementById("solaredge-sun"),
   solaredgeText: document.getElementById("solaredge-text"),
+  solaredgeForecastText: document.getElementById("solaredge-forecast-text"),
+  pvHistoryToggle: document.getElementById("pv-history-toggle"),
+  pvForecastToggle: document.getElementById("pv-forecast-toggle"),
   chart: document.getElementById("chart"),
   nowLabel: document.getElementById("now-label"),
   empty: document.getElementById("empty"),
@@ -723,7 +730,7 @@ function renderChart() {
   // een punt; geschaald naar 0-100% van pvMaxKw.
   let solGetekend = false;
   const prognoseUren = state.solarForecast && state.solarForecast.prognoseUren;
-  if (Array.isArray(prognoseUren) && prognoseUren.length > 1 && totalSlots > 0 && pvMaxKw !== null) {
+  if (state.pvForecastAan && Array.isArray(prognoseUren) && prognoseUren.length > 1 && totalSlots > 0 && pvMaxKw !== null) {
     const prog = new Map(); // uur-bucket (t/HOUR_MS) -> kW totaal
     for (const p of prognoseUren) {
       if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[3])) {
@@ -760,7 +767,7 @@ function renderChart() {
   // Gerealiseerde PV-opbrengst (solaredge-history.json, kWh per uur) als
   // groene lijn, op dezelfde kW-schaal als de prognose
   let pvGetekend = false;
-  if (Array.isArray(state.solaredgeHistory) && state.solaredgeHistory.length > 1 && totalSlots > 0 && pvMaxKw !== null) {
+  if (state.pvHistoryAan && Array.isArray(state.solaredgeHistory) && state.solaredgeHistory.length > 1 && totalSlots > 0 && pvMaxKw !== null) {
     const pvMap = new Map(); // uur-bucket -> kWh
     for (const p of state.solaredgeHistory) {
       if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
@@ -800,6 +807,9 @@ function renderChart() {
     el.chartLegend.innerHTML = items.join('<span class="legend-sep">·</span>');
     el.chartLegend.hidden = items.length === 0;
   }
+  // witte waas over de staven zodra minstens één lijn getekend is
+  // (SOC paars, PV gemeten groen, PV prognose geel)
+  el.chart.classList.toggle("historie-aan", socGetekend || solGetekend || pvGetekend);
   inner.append(bars, hours, days);
   scroller.appendChild(inner);
 
@@ -1652,7 +1662,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v397";
+const APP_VERSION = "v398";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1799,8 +1809,8 @@ async function loadSolarForecast() {
     if (data && Array.isArray(data.prognoseUren) && data.prognoseUren.length > 1) {
       state.solarForecast = data;
       lastSolarForecastUpdatedAt = data.updatedAt || lastSolarForecastUpdatedAt;
+      renderSolarForecastText();
       render();
-      if (lastSolaredgeData) renderSolaredgeStatus(lastSolaredgeData); // tegel: (verwacht …) mee-updaten
     }
   } catch {}
 }
@@ -1946,31 +1956,37 @@ function verwachteVandaagKwh() {
   return n > 0 ? som : null;
 }
 
+function tijdLabel(updatedAt) {
+  if (!updatedAt) return "";
+  return new Intl.DateTimeFormat("nl-NL", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(updatedAt));
+}
+
 function renderSolaredgeStatus(data) {
   lastSolaredgeData = data;
-  const parts = ["PV"];
-  if (typeof data.powerW === "number") {
-    parts.push(`${(Math.round(data.powerW * 10) / 10).toFixed(1).replace(".", ",")} kW`);
-  }
+  // rij 1 van de PV-tegel: "PV Opgewekt: xx,x kWh (HH:MM)"
   const vandaag = formatKwh(data.energyTodayWh);
-  if (vandaag) {
-    const verw = verwachteVandaagKwh();
-    parts.push(`${vandaag}${verw !== null ? ` (verwacht ${formatKwh(verw * 1000)})` : ""}`);
-  }
-  const lifetime = formatKwh(data.lifetimeWh);
-  if (lifetime) parts.push(lifetime);
-  if (data.updatedAt) {
-    parts.push(new Intl.DateTimeFormat("nl-NL", {
-      timeZone: TZ,
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date(data.updatedAt)));
-  }
+  const tijd = tijdLabel(data.updatedAt);
+  el.solaredgeText.textContent = `PV Opgewekt: ${vandaag ?? "?"}${tijd ? ` (${tijd})` : ""}`;
   lastSolaredgeUpdatedAt = data.updatedAt ?? null;
   el.solaredgeDot.classList.toggle("stale", statusTeOud(lastSolaredgeUpdatedAt, STATUS_STALE_MS));
-  el.solaredgeText.textContent = parts.join(" \u00b7 ");
   el.solaredgeStatus.hidden = false;
+}
+
+// rij 2 van de PV-tegel: "PV Verwacht: xx,x kWh (HH:MM)" uit de prognose van vandaag
+function renderSolarForecastText() {
+  const f = state.solarForecast;
+  if (!f) {
+    el.solaredgeForecastText.textContent = "PV Verwacht: ?";
+    return;
+  }
+  const verw = verwachteVandaagKwh();
+  const tijd = tijdLabel(f.updatedAt);
+  el.solaredgeForecastText.textContent = `PV Verwacht: ${verw !== null ? formatKwh(verw * 1000) : "?"}${tijd ? ` (${tijd})` : ""}`;
 }
 
 async function loadSolaredgeStatus() {
@@ -3503,6 +3519,22 @@ try {
   state.accuHistorieAan = localStorage.getItem(ACCU_HISTORIE_KEY) !== "0";
 } catch {}
 el.accuHistorie.checked = state.accuHistorieAan;
+// toggles in de PV-tegel: gemeten/opgewekt-lijn (groen) en prognoselijn (geel)
+try { state.pvHistoryAan = localStorage.getItem(PV_HISTORY_KEY) !== "0"; } catch {}
+try { state.pvForecastAan = localStorage.getItem(PV_FORECAST_KEY) !== "0"; } catch {}
+el.pvHistoryToggle.checked = state.pvHistoryAan;
+el.pvForecastToggle.checked = state.pvForecastAan;
+el.pvHistoryToggle.addEventListener("change", () => {
+  state.pvHistoryAan = el.pvHistoryToggle.checked;
+  try { localStorage.setItem(PV_HISTORY_KEY, state.pvHistoryAan ? "1" : "0"); } catch {}
+  render();
+});
+el.pvForecastToggle.addEventListener("change", () => {
+  state.pvForecastAan = el.pvForecastToggle.checked;
+  try { localStorage.setItem(PV_FORECAST_KEY, state.pvForecastAan ? "1" : "0"); } catch {}
+  render();
+});
+
 el.accuHistorie.addEventListener("change", () => {
   state.accuHistorieAan = el.accuHistorie.checked;
   try { localStorage.setItem(ACCU_HISTORIE_KEY, state.accuHistorieAan ? "1" : "0"); } catch {}

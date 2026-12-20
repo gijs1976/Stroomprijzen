@@ -1036,6 +1036,36 @@ h1 {
   animation: leap-pulse 1.2s ease-in-out infinite;
 }
 
+/* PV-tegel: twee rijen (opgewekt / verwacht), elk met eigen icoon + toggle rechts */
+.solaredge-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+.pv-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+}
+.pv-row .slim-toggle {
+  margin-left: 0;
+}
+
+/* PV-toggles: bij aan in de kleur van de bijbehorende lijn in de grafiek */
+.slim-toggle.pv-toggle input:checked + .slim-track {
+  background: var(--pv-kleur, #d99a5b);
+}
+.pv-toggle.groen { --pv-kleur: #66bb6a; } /* gemeten PV-lijn */
+.pv-toggle.geel { --pv-kleur: #ffca28; }  /* prognoselijn */
+
 .leap-text {
   white-space: nowrap;
   overflow: hidden;
