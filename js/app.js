@@ -1649,7 +1649,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v396";
+const APP_VERSION = "v397";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2303,8 +2303,11 @@ function renderTeslaStatus(data) {
         : "";
       zetSlimMelding(el.teslaSlimMsg, `Slimme laadsessie voltooid${kostenTekst}`, "slim-msg groen");
     } else {
-      // "opladen start rond xx:xx" gedekt door "SL om xx:xx" in de accubalk
-      zetSlimMelding(el.teslaSlimMsg, "Slim laden is bezig — wachten op goedkope stroom", "slim-msg lichtgroen");
+      // Blok gevonden? dan geeft de accubalk (SL om xx:xx) al genoeg info: geen
+      // melding onder de tegel. Nog geen blok: wel melden dat er gezocht wordt.
+      const volgendeTeslaWacht = volgendBlokStart("tesla");
+      zetSlimMelding(el.teslaSlimMsg, volgendeTeslaWacht === null
+        ? "Slim laden is bezig — goedkoop blok aan het zoeken" : null, "slim-msg lichtgroen");
     }
   } else {
     zetSlimMelding(el.teslaSlimMsg, null);
