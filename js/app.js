@@ -1647,7 +1647,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v391";
+const APP_VERSION = "v392";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1949,7 +1949,7 @@ function renderSolaredgeStatus(data) {
   const vandaag = formatKwh(data.energyTodayWh);
   if (vandaag) {
     const verw = verwachteVandaagKwh();
-    parts.push(`${vandaag} vandaag${verw !== null ? ` (verwacht ${formatKwh(verw * 1000)})` : ""}`);
+    parts.push(`${vandaag}${verw !== null ? ` (verwacht ${formatKwh(verw * 1000)})` : ""}`);
   }
   const lifetime = formatKwh(data.lifetimeWh);
   if (lifetime) parts.push(lifetime);
