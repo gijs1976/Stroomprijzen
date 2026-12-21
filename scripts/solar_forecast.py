@@ -120,6 +120,25 @@ def main():
     vandaag = sum(r[-1] for r in prognose[:24])
     print(f"  -> {len(prognose)} uur prognose, eerste 24u: {vandaag:.1f} kWh")
 
+    # Bewaar ook de voorspelling van de afgelopen dagen (chart toont ze dan
+    # nog bij terugkijken): merge met bestaand solar-forecast.json, nieuwe
+    # waarden winnen per uur-bucket; retentie 7 dagen.
+    if os.path.exists(OUTPUT):
+        try:
+            with open(OUTPUT, encoding="utf-8") as handle:
+                oud = json.load(handle)
+            oude_uren = oud.get("prognoseUren")
+            if isinstance(oude_uren, list):
+                samen = {int(r[0]): r for r in oude_uren
+                         if isinstance(r, list) and r and isinstance(r[0], (int, float))}
+                for r in prognose:
+                    samen[int(r[0])] = r
+                drempel = int(datetime.now(timezone.utc).timestamp() * 1000) - 7 * 24 * 3600 * 1000
+                prognose = [samen[t] for t in sorted(samen) if t >= drempel]
+                print(f"  -> gemerged met vorige forecast: {len(prognose)} uur (retentie 7d)")
+        except (OSError, ValueError, TypeError) as fout:
+            print(f"  -> merge met oude forecast mislukt ({fout}); alleen nieuwe uren")
+
     payload = {
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00"),
         "bron": f"Open-Meteo forecast {dagen}d + pvlib Perez transpositie",
