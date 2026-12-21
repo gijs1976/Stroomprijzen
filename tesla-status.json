@@ -1,13 +1,13 @@
 {
   "vehicle": "Max",
   "vin": "5YJSA3H19EFP29949",
-  "soc": 59,
-  "rangeKm": 202,
+  "soc": 61,
+  "rangeKm": 206,
   "charging": false,
   "plugged": true,
-  "laadstaat": "Stopped",
+  "laadstaat": "Complete",
   "powerKw": 0.0,
-  "restLaadtijdUur": 0.17,
+  "restLaadtijdUur": 0.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -18,7 +18,7 @@
   "cable": "IEC",
   "geplandAan": false,
   "geplandStart": null,
-  "asleep": true,
-  "dataTimestamp": "2026-12-20T21:01:39+00:00",
-  "updatedAt": "2026-12-21T09:08:38+00:00"
+  "asleep": false,
+  "dataTimestamp": "2026-12-21T10:07:14+00:00",
+  "updatedAt": "2026-12-21T10:07:14+00:00"
 }
