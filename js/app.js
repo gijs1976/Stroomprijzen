@@ -1664,7 +1664,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v409";
+const APP_VERSION = "v411";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2124,24 +2124,24 @@ async function load() {
   el.error.hidden = true;
   try {
     const today = localDateKey(Date.now(), TZ);
-    // De API geeft een rollend 72u-venster (nu-24u t/m nu+48u): "gisteren" is
-    // daardoor partieel. Haal daarom ook expliciet gisteren op en merge.
+    // EnergyZero accepteert alleen date=dd-mm-yyyy en geeft per call het venster
+    // [D-1 23:00 .. D 22:00] (24 punten; de 24e uur van een dag is niet opvraagbaar).
+    // Fetch daarom gisteren + vandaag + morgen en merge: gisteren en vandaag
+    // hebben dan elk 24 uur; morgen verschijnt zodra day-ahead is gepubliceerd.
     const allePunten = new Map();
-    for (const dag of [today, addDays(today, -1)]) {
+    for (const dag of [addDays(today, -1), today, addDays(today, 1)]) {
       try {
         for (const punt of await haalPubliekePrijzen(dag)) {
           allePunten.set(punt.readingDate, punt);
         }
       } catch (error) {
-        if (dag === today) throw error; // today moet lukken; gestern mag falen
-        console.warn("prijzen gisteren niet opgehaald:", error.message);
+        if (dag === today) throw error; // today moet lukken; andere dagen mogen falen (bv. morgen 404 vóór publicatie)
+        console.warn(`prijzen ${dag} niet opgehaald:`, error.message);
       }
     }
     state.days = groupByDay([...allePunten.values()], TZ);
-    // Complete dag = 24 uur. Toekomstige dagen (morgen) pas tonen bij 24 uur;
-    // verleden dagen (gisteren) mogen partieel zijn (rollend venster).
     for (const [key, list] of state.days) {
-      if (key >= today ? list.length < 24 : list.length === 0) state.days.delete(key);
+      if (list.length === 0) state.days.delete(key); // lege dag = (nog) niet gepubliceerd
     }
     state.selected = state.selected ?? today;
     if (!state.days.has(today) && state.days.size > 0) {
