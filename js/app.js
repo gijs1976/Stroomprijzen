@@ -1500,7 +1500,7 @@ function renderLeapStatus(data) {
     werkPlaatsBij("leap", data);
   } else if (data.parked) {
     // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
-    parts.push(thuis === true ? "Thuis" : plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
+    parts.push(thuis === true ? "P (Thuis)" : plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
     if (thuis !== true) werkPlaatsBij("leap", data);
   }
   // Toon de fetch-tijd (updatedAt): die verandert bij elke geslaagde status-update.
@@ -1664,7 +1664,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v411";
+const APP_VERSION = "v412";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2260,7 +2260,7 @@ function renderTeslaStatus(data) {
       werkPlaatsBij("tesla", data);
     } else if (data.parked) {
       // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
-      parts.push(thuis === true ? "Thuis" : plaatsen.tesla ? `P (${plaatsen.tesla})` : "Geparkeerd");
+      parts.push(thuis === true ? "P (Thuis)" : plaatsen.tesla ? `P (${plaatsen.tesla})` : "Geparkeerd");
       if (thuis !== true) werkPlaatsBij("tesla", data);
     }
   }
