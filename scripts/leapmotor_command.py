@@ -188,6 +188,7 @@ def main():
             time.sleep(2)
             client.lock_vehicle(vin)
             print("Wake uitgevoerd (unlock+lock)")
+            antwoord = {"wake": "ok"}  # tail logt/print dit; danach status-refresh
         elif actie == "charging-start":
             herstel = pak_herstel_limiet()
             if herstel is not None:
