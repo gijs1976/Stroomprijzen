@@ -1540,9 +1540,8 @@ function renderLeapStatus(data) {
     const volgendeWekLeap = leapOffline ? volgendBlokStart("leap") : null;
     // "niet thuis"/"locatie onbekend"/"niet aangesloten"/"offline" zijn gedekt door
     // de icoontjes in de balk (huisje met streep, stekker-kruisje, rood bolletje)
-    zetSlimMelding(el.leapSlimMsg, stopTekstLeap || (leapOffline && volgendeWekLeap !== null
-      ? `Slaapstand — auto wordt gewekt om ${formatClock(volgendeWekLeap)} uur om te laden`
-      : null), "slim-msg");
+    // wektijd staat al in de accubalk (SL om xx:xx) — geen melding onder de tegel
+    zetSlimMelding(el.leapSlimMsg, stopTekstLeap || null, "slim-msg");
   } else if (leapMinActief) {
     zetSlimMelding(el.leapSlimMsg, `Direct laden tot ${slimCentraal.minSoc.leap}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (leapView.charging === true && el.leapSlim.checked && thuis === true && data.plugged === true) {
@@ -1662,7 +1661,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v402";
+const APP_VERSION = "v403";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2288,9 +2287,8 @@ function renderTeslaStatus(data) {
     const volgendeWekTesla = teslaOffline ? volgendBlokStart("tesla") : null;
     // "niet thuis"/"locatie onbekend"/"niet aangesloten"/"offline" zijn gedekt door
     // de icoontjes in de balk (huisje met streep, stekker-kruisje, rood bolletje)
-    zetSlimMelding(el.teslaSlimMsg, stopTekstTesla || (teslaOffline && volgendeWekTesla !== null
-      ? `Slaapstand — auto wordt gewekt om ${formatClock(volgendeWekTesla)} uur om te laden`
-      : null), "slim-msg");
+    // wektijd staat al in de accubalk (SL om xx:xx) — geen melding onder de tegel
+    zetSlimMelding(el.teslaSlimMsg, stopTekstTesla || null, "slim-msg");
   } else if (teslaMinActief) {
     zetSlimMelding(el.teslaSlimMsg, `Direct laden tot ${slimCentraal.minSoc.tesla}% — daarna start slim laden`, "slim-msg lichtgroen");
   } else if (teslaView.charging === true && el.teslaSlim.checked && thuis === true && data.plugged === true) {
