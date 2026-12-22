@@ -1662,7 +1662,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v401";
+const APP_VERSION = "v402";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3227,7 +3227,6 @@ function setSlim(input, key, value, naam) {
 }
 
 const SESSIE_KEYS = { leap: "slimSessieLeap", tesla: "slimSessieTesla" };
-const RUST_SOC_KEYS = { leap: "rustSocLeap", tesla: "rustSocTesla" };
 
 function leesJsonOpslag(key) {
   try {
@@ -3252,20 +3251,14 @@ function werkSessieBij(naam, data) {
   }
   const key = SESSIE_KEYS[naam];
   if (data.charging !== true) {
-    const rust = leesJsonOpslag(RUST_SOC_KEYS[naam]);
-    if (!rust || rust.soc !== soc) {
-      schrijfJsonOpslag(RUST_SOC_KEYS[naam], { soc, tijd: Date.now() });
-    }
     if (data.plugged !== true) schrijfJsonOpslag(key, null);
     return leesJsonOpslag(key);
   }
   let sessie = leesJsonOpslag(key);
   if (!sessie) {
-    const rust = leesJsonOpslag(RUST_SOC_KEYS[naam]);
-    sessie = {
-      startSoc: rust && Number.isFinite(rust.soc) ? rust.soc : soc,
-      start: rust && Number.isFinite(rust.tijd) ? rust.tijd : Date.now(),
-    };
+    // referentie = de actuele SOC op het moment dat laden start; bij einde
+    // sessie is (soc - startSoc) de bijgeladen energie
+    sessie = { startSoc: soc, start: Date.now() };
     schrijfJsonOpslag(key, sessie);
   }
   return sessie;
