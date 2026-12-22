@@ -944,8 +944,10 @@ h1 {
 }
 
 /* slim-toggle helemaal rechts in de auto-tegels (na het laad-vakje) */
-.leap-status .charge-indicator {
-  order: 3;
+.leap-status .charge-indicator,
+.leap-status .wake-btn {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .leap-status .slim-toggle {
@@ -1004,12 +1006,7 @@ h1 {
   flex-shrink: 0;
 }
 
-/* bed-knop: zelfde plek als het laad-icoon (kolom 3), alleen zichtbaar als de auto slaapt */
-.leap-status .wake-btn {
-  order: 3;
-  grid-column: 3;
-  grid-row: 1;
-}
+/* bed-knop: zelfde cel als het laad-icoon, alleen zichtbaar als de auto slaapt */
 .wake-btn {
   width: 16px;
   height: 16px;
