@@ -150,6 +150,7 @@ const el = {
   teslaMeterFill: document.getElementById("tesla-meter-fill"),
   teslaSoc: document.getElementById("tesla-soc"),
   leapCharge: document.getElementById("leap-charge"),
+  leapWake: document.getElementById("leap-wake"),
   leapDoelNu: document.getElementById("leap-doel-nu"),
   leapDoelInput: document.getElementById("leap-doel-input"),
   leapDoelOpslaan: document.getElementById("leap-doel-opslaan"),
@@ -168,6 +169,7 @@ const el = {
   teslaBlokConflict: document.getElementById("tesla-blok-conflict"),
   grafiekInfo: document.getElementById("grafiek-info"),
   teslaCharge: document.getElementById("tesla-charge"),
+  teslaWake: document.getElementById("tesla-wake"),
   teslaStatus: document.getElementById("tesla-status"),
   teslaText: document.getElementById("tesla-text"),
   teslaDot: document.getElementById("tesla-dot"),
@@ -1583,6 +1585,7 @@ function renderLeapStatus(data) {
     zetSlimMelding(el.leapSlimMsg, null);
   }
   leapCharging = leapView.charging === true;
+  el.leapWake.hidden = data.asleep !== true;
   el.leapCharge.classList.toggle("on", leapCharging);
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
     verwerkDoelLimiet("leap", el.leapDoelNu, el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY, data.chargeLimit, data.updatedAt);
@@ -1661,7 +1664,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v403";
+const APP_VERSION = "v404";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2332,6 +2335,7 @@ function renderTeslaStatus(data) {
   teslaCharging = teslaView.charging === true;
   el.teslaCharge.classList.toggle("on", teslaCharging);
   teslaAsleep = data.asleep === true;
+  el.teslaWake.hidden = !teslaAsleep;
   el.teslaText.classList.toggle("wakeable", teslaAsleep);
   el.teslaText.title = teslaAsleep ? "Tik om Max te wekken" : "";
   if (data.chargeLimit !== null && data.chargeLimit !== undefined) {
@@ -2474,6 +2478,29 @@ async function forceTeslaPoll(dispatch = true, blink = true, reden = "tik op bol
   watchTeslaStatus(before, undefined, blink);
 }
 
+function bindWakeKnop(knopEl, naam) {
+  const klik = () => {
+    if (naam === "leap") {
+      if (leapBusy) return;
+      knopEl.classList.add("polling");
+      leapCommand("wake").finally(() => knopEl.classList.remove("polling"));
+    } else {
+      if (teslaBusy) return;
+      knopEl.classList.add("polling");
+      teslaCommand("wake").finally(() => knopEl.classList.remove("polling"));
+    }
+  };
+  knopEl.addEventListener("click", klik);
+  knopEl.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      klik();
+    }
+  });
+}
+bindWakeKnop(el.leapWake, "leap");
+bindWakeKnop(el.teslaWake, "tesla");
+
 async function teslaCommand(actie) {
   if (teslaBusy) return;
   if (!readLeapPat()) {
@@ -2601,6 +2628,10 @@ async function leapCommand(actie) {
         el.leapText.textContent = "Laden wordt gestopt\u2026";
         el.leapCharge.classList.remove("on");
         watchLeapStatus(lastLeapUpdatedAt, "stopped");
+      } else if (actie === "wake") {
+        el.leapText.textContent = "Wordt gewekt\u2026";
+        el.leapWake.classList.add("polling");
+        watchLeapStatus(lastLeapUpdatedAt);
       }
     } else {
       el.leapText.textContent = `Commando mislukt: GitHub antwoordde ${response ? response.status : "een fout"}.`;

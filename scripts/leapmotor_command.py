@@ -181,7 +181,14 @@ def main():
         vehicle = vehicles[0]
         vin = vehicle.vin
 
-        if actie == "charging-start":
+        if actie == "wake":
+            # C10 kent geen aparte wake; unlock+lock wekt de auto betrouwbaar
+            # (en laat hem vergrendeld)
+            client.unlock_vehicle(vin)
+            time.sleep(2)
+            client.lock_vehicle(vin)
+            print("Wake uitgevoerd (unlock+lock)")
+        elif actie == "charging-start":
             herstel = pak_herstel_limiet()
             if herstel is not None:
                 print(f"Laadlimiet herstellen naar {herstel}% ...")

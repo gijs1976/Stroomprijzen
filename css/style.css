@@ -1004,6 +1004,33 @@ h1 {
   flex-shrink: 0;
 }
 
+/* bed-knop: zelfde plek als het laad-icoon (kolom 3), alleen zichtbaar als de auto slaapt */
+.leap-status .wake-btn {
+  order: 3;
+  grid-column: 3;
+  grid-row: 1;
+}
+.wake-btn {
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.wake-btn:hover {
+  color: var(--accent);
+}
+.wake-btn.polling {
+  opacity: 0.4;
+  cursor: wait;
+  pointer-events: none;
+  animation: leap-pulse 1.2s ease-in-out infinite;
+}
+
 .charge-indicator.off {
   visibility: hidden;
 }
