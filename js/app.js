@@ -1386,6 +1386,13 @@ try {
 }
 const plaatsen = { leap: null, tesla: null };
 
+// synchrone cache-lookup zodat een refresh direct de plaats toont (de async
+// werkPlaatsBij-render kwam anders ná de buitenste render en schreef "Geparkeerd" eroverheen)
+function plaatsUitCache(data) {
+  if (data.lat === null || data.lat === undefined || data.lon === null || data.lon === undefined) return null;
+  return plaatsCache[`${Number(data.lat).toFixed(2)},${Number(data.lon).toFixed(2)}`] || null;
+}
+
 function herlaadPlaats(naam) {
   if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
   if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
@@ -1496,10 +1503,14 @@ function renderLeapStatus(data) {
     parts.push("Laden onverwacht gestopt");
   } else if (data.driving) {
     // net als bij geparkeerd: R (plaatsnaam) via de coördinaten uit de status
+    const cl = plaatsUitCache(data);
+    if (cl) plaatsen.leap = cl;
     parts.push(plaatsen.leap ? `R (${plaatsen.leap})` : "Rijden");
     werkPlaatsBij("leap", data);
   } else if (data.parked) {
     // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
+    const cl = plaatsUitCache(data);
+    if (cl) plaatsen.leap = cl;
     parts.push(thuis === true ? "P (Thuis)" : plaatsen.leap ? `P (${plaatsen.leap})` : "Geparkeerd");
     if (thuis !== true) werkPlaatsBij("leap", data);
   }
@@ -1664,7 +1675,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v412";
+const APP_VERSION = "v413";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2256,10 +2267,14 @@ function renderTeslaStatus(data) {
       parts.push("Laden onverwacht gestopt");
     } else if (data.driving) {
       // net als bij geparkeerd: R (plaatsnaam) via de coördinaten uit de status
+      const ct = plaatsUitCache(data);
+      if (ct) plaatsen.tesla = ct;
       parts.push(plaatsen.tesla ? `R (${plaatsen.tesla})` : "Rijden");
       werkPlaatsBij("tesla", data);
     } else if (data.parked) {
       // Thuis (bestaande thuis-detectie) wint boven de plaatsnaam
+      const ct = plaatsUitCache(data);
+      if (ct) plaatsen.tesla = ct;
       parts.push(thuis === true ? "P (Thuis)" : plaatsen.tesla ? `P (${plaatsen.tesla})` : "Geparkeerd");
       if (thuis !== true) werkPlaatsBij("tesla", data);
     }
