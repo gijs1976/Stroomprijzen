@@ -8,6 +8,7 @@ on:
         type: choice
         required: true
         options:
+          - wake
           - charging-start
           - charging-stop
           - set-charging-limit
