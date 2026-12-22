@@ -1664,7 +1664,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v408";
+const APP_VERSION = "v409";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2130,7 +2130,7 @@ async function load() {
     for (const dag of [today, addDays(today, -1)]) {
       try {
         for (const punt of await haalPubliekePrijzen(dag)) {
-          allePunten.set(punt.start, punt);
+          allePunten.set(punt.readingDate, punt);
         }
       } catch (error) {
         if (dag === today) throw error; // today moet lukken; gestern mag falen
