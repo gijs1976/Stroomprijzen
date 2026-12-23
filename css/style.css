@@ -138,10 +138,28 @@ body {
 
 .header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end; /* refresh-icoon rechts, waar eerst de titel stond */
   align-items: flex-start;
   gap: 16px;
   margin-bottom: 20px;
+}
+
+.app-refresh {
+  font-size: 1.8rem; /* zelfde grootte als de titel (h1) */
+  line-height: 1;
+  color: var(--text-dim); /* grijs */
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.app-refresh:hover {
+  color: var(--text);
+}
+.app-refresh svg {
+  width: 1em;
+  height: 1em;
+  display: block;
 }
 
 .install-knop {

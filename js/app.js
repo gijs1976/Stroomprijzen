@@ -131,6 +131,7 @@ const el = {
   nowPrice: document.getElementById("now-price"),
   error: document.getElementById("error"),
   installKnop: document.getElementById("install-knop"),
+  appRefresh: document.getElementById("app-refresh"),
   installHint: document.getElementById("install-hint"),
   leapStatus: document.getElementById("leap-status"),
   leapText: document.getElementById("leap-text"),
@@ -1676,7 +1677,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v415";
+const APP_VERSION = "v416";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3850,6 +3851,8 @@ window.addEventListener("beforeinstallprompt", (event) => {
   installPrompt = event;
   el.installKnop.hidden = false;
 });
+
+el.appRefresh.addEventListener("click", () => location.reload());
 
 el.installKnop.addEventListener("click", async () => {
   if (!installPrompt) return;
