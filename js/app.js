@@ -1603,7 +1603,8 @@ function renderLeapStatus(data) {
   } else {
     werkDoelKnopBij("leap", el.leapDoelInput, el.leapDoelOpslaan, LEAP_DOEL_KEY);
   }
-  el.leapCharge.classList.toggle("off", !(data.plugged || data.charging));
+  // bij slaapstand het bed-icoon tonen en de laadknop áltijd verbergen (ook als hij "aan" staat)
+  el.leapCharge.classList.toggle("off", data.asleep === true || !(data.plugged || data.charging));
   // idem: bij pending doel-wijziging (doelVerwacht) sowieso niet klaar
   const klaar = !leapCharging && data.plugged === true && !doelVerwacht.leap
     && data.soc !== null && data.soc !== undefined
@@ -1675,7 +1676,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v414";
+const APP_VERSION = "v415";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2370,7 +2371,8 @@ function renderTeslaStatus(data) {
   } else {
     werkDoelKnopBij("tesla", el.teslaDoelInput, el.teslaDoelOpslaan, TESLA_DOEL_KEY);
   }
-  el.teslaCharge.classList.toggle("off", !(data.plugged || teslaCharging));
+  // bij slaapstand het bed-icoon tonen en de laadknop áltijd verbergen (ook als hij "aan" staat)
+  el.teslaCharge.classList.toggle("off", teslaAsleep || !(data.plugged || teslaCharging));
   // Als soc én doel bekend zijn, beslist ALLEEN soc >= chargeLimit: de auto
   // rapporteert laadstaat "Complete" ook ná een nieuw hoger doel, tot hij
   // zelf weer start — dat mag het vinkje niet blijven tonen. Bij een pending
