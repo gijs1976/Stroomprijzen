@@ -1675,7 +1675,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v413";
+const APP_VERSION = "v414";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -3311,10 +3311,16 @@ function werkSessieBij(naam, data) {
     return leesJsonOpslag(key);
   }
   let sessie = leesJsonOpslag(key);
+  if (sessie && sessie.v !== 2) {
+    // sessie van vóór v402 (startSoc uit stale rust-SOC) -> weggooien; de
+    // voltooid-melding gaf anders een veel te hoge kWh (bv. 25 kWh bij 1-2%)
+    schrijfJsonOpslag(key, null);
+    sessie = null;
+  }
   if (!sessie) {
     // referentie = de actuele SOC op het moment dat laden start; bij einde
     // sessie is (soc - startSoc) de bijgeladen energie
-    sessie = { startSoc: soc, start: Date.now() };
+    sessie = { startSoc: soc, start: Date.now(), v: 2 };
     schrijfJsonOpslag(key, sessie);
   }
   return sessie;
