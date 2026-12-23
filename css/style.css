@@ -95,7 +95,7 @@ body {
 /* doorzichtige tegels met glas-effect (beide thema's) */
 .empty, .card, .card.highlight, .chart-wrap, .block-control, .now-price,
 .leap-status, .solaredge-status, #accu-status, .leap-token, .doelen,
-.header, footer {
+footer {
   backdrop-filter: blur(12px) saturate(1.25);
   -webkit-backdrop-filter: blur(12px) saturate(1.25);
 }
@@ -138,10 +138,11 @@ body {
 
 .header {
   display: flex;
-  justify-content: flex-end; /* refresh-icoon rechts, waar eerst de titel stond */
-  align-items: flex-start;
+  justify-content: space-between; /* titel links, refresh-icoon rechts */
+  align-items: center;
   gap: 16px;
   margin-bottom: 20px;
+  /* géén achtergrond/blur: de titel zweeft los boven de (sterren/wolken)achtergrond */
 }
 
 .app-refresh {
