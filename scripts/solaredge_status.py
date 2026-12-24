@@ -110,6 +110,19 @@ def haal_power(token, site_id):
     return None
 
 
+def haal_credits(token):
+    """Account credit balance (Basic Monitoring API 'Get account credit balance').
+    Probeert een paar kandidaat-paden; eerste 200 wint. Non-fatal: bij 404/403 -> None."""
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    for pad in ("/accounts/credits", "/accounts/credit-balance", "/account/credits",
+                "/accounts/creditBalance", "/credits"):
+        status, data = json_request(f"{API_BASE}{pad}", headers=headers)
+        print(f"credits probe {pad}: status {status}" + (f" raw: {json.dumps(data)[:300]}" if status != 200 else ""))
+        if status == 200:
+            return data
+    return None
+
+
 def _iso_utc(dt):
     """tz-aware datetime -> UTC ISO-8601 met Z (V2 accepteert geen naive timestamps)."""
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -254,10 +267,16 @@ def main():
         if pw is not None:
             waarden["powerW"] = pw
             print(f"Huidig vermogen via /power fallback: {pw} W")
+    credits = None
+    try:
+        credits = haal_credits(token)
+    except Exception as fout:  # noqa: BLE001
+        print(f"Credits ophalen mislukt (non-fatal): {fout}")
     payload = {
         "bron": "solaredge",
         "site": site_id,
         **{k: v for k, v in waarden.items() if v is not None},
+        "credits": credits,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     with open(STATUS_FILE, "w", encoding="utf-8") as handle:
