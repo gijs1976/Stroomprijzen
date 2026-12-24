@@ -1193,7 +1193,19 @@ h1 {
   font-size: 0.9rem;
   color: var(--text-dim);
 }
+.solaredge-credits {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 0;
+  font-size: 0.65rem;
+  line-height: 1;
+  color: var(--text-dim);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .pv-row {
+  position: relative; /* credits-label positioneert boven het bolletje */
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
