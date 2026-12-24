@@ -184,6 +184,7 @@ const el = {
   accuWaarschuwing: document.getElementById("accu-waarschuwing"),
   accuMarkerDoel: document.getElementById("accu-marker-doel"),
   solaredgeStatus: document.getElementById("solaredge-status"),
+  solaredgeWaarschuwing: document.getElementById("solaredge-waarschuwing"),
   solaredgeDot: document.getElementById("solaredge-dot"),
   solaredgeSun: document.getElementById("solaredge-sun"),
   solaredgeText: document.getElementById("solaredge-text"),
@@ -1677,7 +1678,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v417";
+const APP_VERSION = "v420";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1983,6 +1984,16 @@ function tijdLabel(updatedAt) {
 
 function renderSolaredgeStatus(data) {
   lastSolaredgeData = data;
+  // credit-waarschuwing onder de PV-tegel bij <100 resterend
+  const cr = data.credits;
+  if (cr && Number.isFinite(cr.remaining) && cr.remaining < 100) {
+    el.solaredgeWaarschuwing.textContent =
+      `SolarEdge API-credits bijna op: nog ${cr.remaining} van ${cr.allocated ?? "?"} over` +
+      (cr.cycleEnd ? ` (cyclus t/m ${String(cr.cycleEnd).slice(0, 10)})` : "");
+    el.solaredgeWaarschuwing.hidden = false;
+  } else {
+    el.solaredgeWaarschuwing.hidden = true;
+  }
   // rij 1 van de PV-tegel: "PV Opgewekt: xx,x kWh (HH:MM)"
   const vandaag = formatKwh(data.energyTodayWh);
   const tijd = tijdLabel(data.updatedAt);
