@@ -1195,7 +1195,7 @@ h1 {
 }
 .solaredge-credits {
   position: absolute;
-  bottom: calc(100% + 3px);
+  top: calc(100% + 3px); /* onder het bolletje */
   left: 0;
   font-size: 0.65rem;
   line-height: 1;
