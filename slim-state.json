@@ -21,7 +21,7 @@
   },
   "laatsteSoc": {
     "leap": 33,
-    "tesla": 58
+    "tesla": 59
   },
   "laatsteLimiet": {
     "leap": 100,
@@ -59,11 +59,11 @@
     },
     "tesla": {
       "uren": [
-        1798092000000
+        1798110000000
       ],
       "melding": "",
       "nodig": 1
     }
   },
-  "updatedAt": "2026-12-24T06:21:50+00:00"
+  "updatedAt": "2026-12-24T07:40:53+00:00"
 }
