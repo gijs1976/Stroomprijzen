@@ -1,7 +1,7 @@
 {
  "bron": "solaredge V2 /sites/{id}/energy resolution=HOUR (site productie)",
  "site": "3484952",
- "updatedAt": "2026-12-24T16:12:55+00:00",
+ "updatedAt": "2026-12-24T16:17:05+00:00",
  "uren": [
   [
    1797955200000,
