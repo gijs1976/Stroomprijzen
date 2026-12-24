@@ -184,6 +184,7 @@ const el = {
   accuWaarschuwing: document.getElementById("accu-waarschuwing"),
   accuMarkerDoel: document.getElementById("accu-marker-doel"),
   solaredgeStatus: document.getElementById("solaredge-status"),
+  solaredgeCredits: document.getElementById("solaredge-credits"),
   solaredgeWaarschuwing: document.getElementById("solaredge-waarschuwing"),
   solaredgeDot: document.getElementById("solaredge-dot"),
   solaredgeSun: document.getElementById("solaredge-sun"),
@@ -1678,7 +1679,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v420";
+const APP_VERSION = "v421";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1982,8 +1983,20 @@ function tijdLabel(updatedAt) {
   }).format(new Date(updatedAt));
 }
 
+function zetSolaredgeCreditsLabel() {
+  // tijdens statusupdate (polling) het resterende aantal API-credits boven het bolletje
+  const cr = lastSolaredgeData && lastSolaredgeData.credits;
+  if (solaredgePolling && cr && Number.isFinite(cr.remaining)) {
+    el.solaredgeCredits.textContent = `credits ${cr.remaining}`;
+    el.solaredgeCredits.hidden = false;
+  } else {
+    el.solaredgeCredits.hidden = true;
+  }
+}
+
 function renderSolaredgeStatus(data) {
   lastSolaredgeData = data;
+  zetSolaredgeCreditsLabel();
   // credit-waarschuwing onder de PV-tegel bij <100 resterend
   const cr = data.credits;
   if (cr && Number.isFinite(cr.remaining) && cr.remaining < 100) {
@@ -2031,6 +2044,7 @@ async function loadSolaredgeStatus() {
 function watchSolaredgeStatus(before, blink = true) {
   if (solaredgeWatchTimer) clearInterval(solaredgeWatchTimer);
   solaredgePolling = true;
+  zetSolaredgeCreditsLabel();
   if (blink) el.solaredgeDot.classList.add("polling");
   const deadline = Date.now() + 240000;
   solaredgeWatchTimer = setInterval(async () => {
@@ -2040,6 +2054,7 @@ function watchSolaredgeStatus(before, blink = true) {
         clearInterval(solaredgeWatchTimer);
         solaredgeWatchTimer = null;
         solaredgePolling = false;
+    zetSolaredgeCreditsLabel();
         el.solaredgeDot.classList.remove("polling");
         loadSolaredgeStatus();
         // de workflow publiceert solaredge-history.json tegelijk met de
