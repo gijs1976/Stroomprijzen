@@ -114,12 +114,12 @@ def haal_credits(token):
     """Account credit balance (Basic Monitoring API 'Get account credit balance').
     Probeert een paar kandidaat-paden; eerste 200 wint. Non-fatal: bij 404/403 -> None."""
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
-    for pad in ("/accounts/credits", "/accounts/credit-balance", "/account/credits",
-                "/accounts/creditBalance", "/credits"):
-        status, data = json_request(f"{API_BASE}{pad}", headers=headers)
-        print(f"credits probe {pad}: status {status}" + (f" raw: {json.dumps(data)[:300]}" if status != 200 else ""))
-        if status == 200:
-            return data
+    # geverifieerd pad (docs 'Get account credit balance', live 200 op 2026-12-24)
+    status, data = json_request(f"{API_BASE}/accounts/credits", headers=headers)
+    if status == 200:
+        print(f"credits: {json.dumps(data)[:300]}")
+        return data
+    print(f"credits /accounts/credits: status {status}: {json.dumps(data)[:200]}")
     return None
 
 
