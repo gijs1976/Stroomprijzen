@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Status-workflows pushen met GITHUB_TOKEN; die pushes triggeren géén
+  # workflow-runs, dus zonder cron zou de Pages-site dagen stale blijven.
+  schedule:
+    - cron: "*/10 * * * *"
 
 permissions:
   contents: read
