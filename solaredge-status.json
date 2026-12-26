@@ -1,19 +1,19 @@
 {
   "bron": "solaredge",
   "site": "3484952",
-  "energyTodayWh": 464.0,
+  "energyTodayWh": 594.0,
   "credits": {
     "tier": "FREE",
     "allocated": 2000,
-    "consumed": 105,
-    "remaining": 1895,
+    "consumed": 110,
+    "remaining": 1890,
     "overageEnabled": false,
     "overage": 0,
     "hardCap": 2000,
     "cycleStart": "2026-12-14T18:38:36.110558Z",
     "cycleEnd": "2027-01-14T18:38:36.110558Z",
-    "lastConsumptionDate": "2026-12-24",
-    "projectedDepletionDate": "2027-07-30"
+    "lastConsumptionDate": "2026-12-25",
+    "projectedDepletionDate": "2027-08-07"
   },
-  "updatedAt": "2026-12-25T16:32:26+00:00"
+  "updatedAt": "2026-12-26T16:29:56+00:00"
 }
