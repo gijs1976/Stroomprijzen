@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=426";
+} from "./prices.js?v=427";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -169,6 +169,7 @@ const el = {
   leapBlokConflict: document.getElementById("leap-blok-conflict"),
   teslaBlokConflict: document.getElementById("tesla-blok-conflict"),
   grafiekInfo: document.getElementById("grafiek-info"),
+  chartLegend: document.getElementById("chart-legend"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaWake: document.getElementById("tesla-wake"),
   teslaStatus: document.getElementById("tesla-status"),
@@ -1679,7 +1680,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v426";
+const APP_VERSION = "v427";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2168,14 +2169,23 @@ async function load() {
     // Fetch daarom gisteren + vandaag + morgen en merge: gisteren en vandaag
     // hebben dan elk 24 uur; morgen verschijnt zodra day-ahead is gepubliceerd.
     const allePunten = new Map();
-    for (const dag of [addDays(today, -1), today, addDays(today, 1)]) {
-      try {
-        for (const punt of await haalPubliekePrijzen(dag)) {
-          allePunten.set(punt.readingDate, punt);
-        }
-      } catch (error) {
+    const dagen = [addDays(today, -1), today, addDays(today, 1)];
+    const resultaten = await Promise.all(
+      dagen.map((dag) =>
+        haalPubliekePrijzen(dag).then(
+          (punten) => ({ dag, punten }),
+          (error) => ({ dag, error })
+        )
+      )
+    );
+    for (const { dag, punten, error } of resultaten) {
+      if (error) {
         if (dag === today) throw error; // today moet lukken; andere dagen mogen falen (bv. morgen 404 vóór publicatie)
         console.warn(`prijzen ${dag} niet opgehaald:`, error.message);
+        continue;
+      }
+      for (const punt of punten) {
+        allePunten.set(punt.readingDate, punt);
       }
     }
     state.days = groupByDay([...allePunten.values()], TZ);
@@ -2799,7 +2809,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=426", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=427", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3523,7 +3533,6 @@ function planSlimCentraal() {
 }
 
 async function controleerSlimBevestiging(naam, input, key, verwacht) {
-  await new Promise((resolve) => setTimeout(resolve, 120000));
   let data = null;
   try {
     data = await haalStatusBestand("slim-state.json");

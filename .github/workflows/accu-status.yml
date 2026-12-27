@@ -35,7 +35,6 @@ jobs:
         env:
           BALANS_EMAIL: ${{ secrets.BALANS_EMAIL }}
           BALANS_PASSWORD: ${{ secrets.BALANS_PASSWORD }}
-          ACCU_DEBUG: "1"
           ACCU_HISTORY: ${{ inputs.history }}
         run: python scripts/accu_status.py
 
