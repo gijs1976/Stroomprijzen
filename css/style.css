@@ -103,37 +103,9 @@ footer {
 /* --- Licht modus: blauwe lucht met kleine driftende wolkjes --- */
 @media (prefers-color-scheme: light) {
   body {
-    background: linear-gradient(180deg, #c7ccd4 0%, #dde1e7 45%, #eef0f3 100%);
+    background: linear-gradient(180deg, #d6dae0 0%, #e9ecf0 45%, #f6f7f9 100%);
     background-attachment: fixed;
   }
-  body::before,
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-repeat: repeat;
-  }
-  body::before {
-    background-image:
-      radial-gradient(55px 22px at 45px 32px, rgba(255, 255, 255, 0.30) 60%, transparent 61%),
-      radial-gradient(40px 18px at 85px 42px, rgba(255, 255, 255, 0.26) 60%, transparent 61%),
-      radial-gradient(48px 20px at 130px 26px, rgba(255, 255, 255, 0.22) 60%, transparent 61%);
-    background-size: 240px 110px;
-    animation: cloudDrift 90s linear infinite;
-  }
-  body::after {
-    background-image:
-      radial-gradient(80px 30px at 110px 70px, rgba(255, 255, 255, 0.20) 60%, transparent 61%),
-      radial-gradient(60px 24px at 230px 55px, rgba(255, 255, 255, 0.18) 60%, transparent 61%);
-    background-size: 420px 190px;
-    animation: cloudDrift 150s linear infinite reverse;
-  }
-}
-@keyframes cloudDrift {
-  from { background-position: 0 0; }
-  to { background-position: 420px 0; }
 }
 
 .header {
@@ -1598,9 +1570,9 @@ h1 {
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #dde1e7;
-    --surface: rgba(255, 255, 255, 0.5); /* doorzichtig wit, glas over de grijze achtergrond */
-    --surface-raised: rgba(230, 236, 245, 0.55);
+    --bg: #e9ecf0;
+    --surface: rgba(219, 234, 254, 0.55); /* lichtblauw glas: tegels een beetje blauwig */
+    --surface-raised: rgba(191, 219, 254, 0.55);
     --text: #16202f;
     --text-dim: #5c6b84;
     --accent: #0277bd;
