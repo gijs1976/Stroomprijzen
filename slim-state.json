@@ -25,15 +25,15 @@
   },
   "laatsteLimiet": {
     "leap": 100,
-    "tesla": 90
+    "tesla": 57
   },
   "laatsteSlimStop": {
     "leap": "2026-12-18T04:59:02+00:00",
-    "tesla": "2026-12-26T14:43:02+00:00"
+    "tesla": "2026-12-27T06:24:14+00:00"
   },
   "laatsteSlimStopSoc": {
     "leap": 50,
-    "tesla": 58
+    "tesla": 57
   },
   "limietHerstel": {
     "leap": 100,
@@ -41,7 +41,7 @@
   },
   "appLaden": {
     "leap": false,
-    "tesla": true
+    "tesla": false
   },
   "teLangzaam": {
     "leap": "",
@@ -58,12 +58,10 @@
       "nodig": null
     },
     "tesla": {
-      "uren": [
-        1798351200000
-      ],
-      "melding": "4 uur nodig; op eindtijd 08:00 opgeladen tot 67%",
-      "nodig": 4
+      "uren": [],
+      "melding": "",
+      "nodig": 0
     }
   },
-  "updatedAt": "2026-12-27T06:18:20+00:00"
+  "updatedAt": "2026-12-27T06:24:14+00:00"
 }
