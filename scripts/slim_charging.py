@@ -60,8 +60,9 @@ def save_json(path, data):
 
 
 def parse_publieke_prijzen(data, dagen=None):
-    # De publieke API negeert de date-parameter en geeft altijd een 72-uurs
-    # venster terug; filter daarom op de toegestane lokale dagen (None = alles).
+    # Filter op de toegestane lokale dagen (None = alles). De API geeft per
+    # date-parameter één lokale dag terug; haal_prijzen() vraagt daarom
+    # vandaag én morgen afzonderlijk op en merged de resultaten.
     punten = []
     for item in data.get("base") or []:
         try:
@@ -103,20 +104,33 @@ def _haal_venster(datum):
             time.sleep(5)
 
 
-def haal_prijzen():
-    nu = datetime.now(TZ)
+def haal_prijzen(nu=None):
+    """Haal uurprijzen op voor vandaag én morgen en voeg ze samen.
+
+    De publieke API geeft per date-parameter exact één lokale dag terug
+    (24 uurpunten; geverifieerd tegen de live API). Vraag daarom beide dagen
+    afzonderlijk op: met alleen 'morgen' zou de rest van vandaag onzichtbaar
+    zijn voor blok_voor_auto/beslis (een ladende auto zou dan ten onrechte
+    "buiten de slimme uren" stoppen). Een 404 (dag nog niet gepubliceerd,
+    typisch morgen vóór ~13:00 NL) slaan we per dag over.
+    """
+    nu = (nu or datetime.now(timezone.utc)).astimezone(TZ)
     vandaag = nu.strftime("%d-%m-%Y")
     morgen = (nu + timedelta(days=1)).strftime("%d-%m-%Y")
-    try:
-        data = _haal_venster(morgen)
-    except urllib.error.HTTPError as fout:
-        # Vóór publicatie (~13:00 NL) geeft de API 404 voor morgen; val dan
-        # terug op het venster rond vandaag (vannacht is immers al gepubliceerd).
-        if fout.code != 404:
-            raise
-        print(f"Day-ahead voor {morgen} nog niet gepubliceerd (404); gebruik venster rond vandaag")
-        data = _haal_venster(vandaag)
-    punten = parse_publieke_prijzen(data, {vandaag, morgen})
+    dagen = {vandaag, morgen}
+    punten = []
+    for datum in (vandaag, morgen):
+        try:
+            data = _haal_venster(datum)
+        except urllib.error.HTTPError as fout:
+            if fout.code != 404:
+                raise
+            print(f"Day-ahead voor {datum} nog niet gepubliceerd (404); die dag overslaan")
+            continue
+        punten.extend(parse_publieke_prijzen(data, dagen))
+    # Dedupe op start (vensters kunnen overlappen) en sorteer op tijd.
+    uniek = {p["start"]: p for p in punten}
+    punten = sorted(uniek.values(), key=lambda p: p["start"])
     if not punten:
         raise ValueError(f"Geen publieke prijzen ontvangen voor {vandaag}/{morgen}")
     return punten
