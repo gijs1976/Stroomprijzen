@@ -163,6 +163,25 @@ Node-testrunner:
 node --test
 ```
 
+### Versiebeheer
+
+De app-versie heeft één bron van waarheid: het bestand `VERSION` in de
+repo-root (nu `v425`). Verhoog de versie met één commando:
+
+```bash
+python3 scripts/bump_version.py        # verhoog met 1
+python3 scripts/bump_version.py v430   # of zet expliciet een versie
+```
+
+Dat werkt `VERSION` bij én alle verwijzingen erin: de footer-versie in
+`js/app.js`, de service-worker-cache in `sw.js` en alle `?v=`-cache-busters
+in `js/app.js`, `sw.js`, `index.html` en `manifest.json`. Controleer daarna
+dat alles consistent is:
+
+```bash
+python3 test/test_version_consistency.py
+```
+
 ## SolarEdge-koppeling
 
 De tegel "SolarEdge" toont huidig vermogen, energie van vandaag en lifetime
