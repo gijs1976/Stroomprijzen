@@ -8,13 +8,13 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=436";
+} from "./prices.js?v=437";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
 // Stale-drempel van de bolletjes: synchroon met de slim-laden cron (elke 15 min)
 const STATUS_STALE_MS = 15 * 60 * 1000;
-const CHART_HEIGHT = 180; // moet gelijk zijn aan .bars/.y-axis hoogte in css (nu ~kwart lager)
+const CHART_HEIGHT = 162; // moet gelijk zijn aan .bars/.y-axis hoogte in css (10% lager dan 180px)
 const ZOOM_LEVELS = [6, 12, 24, 48, 72]; // zichtbare uren per zoomstap (x-as schaal)
 const VISIBLE_HOURS_KEY = "stroomprijzen.zoom-hours.v1";
 let visibleHours = 24;
@@ -1668,7 +1668,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v436";
+const APP_VERSION = "v437";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2808,7 +2808,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=436", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=437", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
