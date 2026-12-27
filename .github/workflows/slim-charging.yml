@@ -80,14 +80,26 @@ jobs:
             echo "token OK uit cache"
             exit 0
           fi
-          echo "Token ontbreekt/verlopen; start tesla-token.yml"
+          echo "Token ontbreekt/verlopen; start tesla-token.yml en wacht op die specifieke run"
+          voor=$(gh run list --workflow tesla-token.yml --repo gijs1976/Stroomprijzen --limit 1 --json databaseId --jq '.[0].databaseId // 0' 2>/dev/null || echo 0)
           gh workflow run tesla-token.yml --repo gijs1976/Stroomprijzen --ref main
-          for i in $(seq 1 40); do
-            s=$(gh run list --workflow tesla-token.yml --repo gijs1976/Stroomprijzen --limit 1 --json status --jq '.[0].status' 2>/dev/null || echo "")
-            [ "$s" = "completed" ] && break
-            sleep 15
+          run_id="$voor"
+          for i in $(seq 1 12); do
+            sleep 5
+            run_id=$(gh run list --workflow tesla-token.yml --repo gijs1976/Stroomprijzen --limit 1 --json databaseId --jq '.[0].databaseId // 0' 2>/dev/null || echo "$voor")
+            [ "$run_id" != "$voor" ] && break
           done
-          echo "refresh=ja" >> "$GITHUB_OUTPUT"
+          if [ "$run_id" = "$voor" ]; then
+            echo "Geen nieuwe tesla-token-run verschenen; refresh niet gestart"
+            exit 1
+          fi
+          echo "Wachten op tesla-token-run $run_id (max 6 minuten)"
+          if timeout 360 gh run watch "$run_id" --repo gijs1976/Stroomprijzen --exit-status --interval 10; then
+            echo "refresh=ja" >> "$GITHUB_OUTPUT"
+          else
+            echo "Token-refresh mislukt of timeout (run $run_id); workflow stopt met fout"
+            exit 1
+          fi
 
       - name: Herstel token opnieuw uit cache na refresh
         if: steps.token-check.outputs.refresh == 'ja'

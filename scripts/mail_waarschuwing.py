@@ -82,6 +82,8 @@ def laadt_buiten_slim(naam, status, state, uur_start_ms):
     """True als de auto laadt en dat niet binnen een slim laadblok valt."""
     if not (status or {}).get("charging"):
         return False
+    if (status or {}).get("asleep"):
+        return False
     slim_aan = (state.get("slim") or {}).get(naam) is True
     blokken = ((state.get("laadblokken") or {}).get(naam) or {}).get("uren") or []
     in_blok = slim_aan and uur_start_ms in blokken

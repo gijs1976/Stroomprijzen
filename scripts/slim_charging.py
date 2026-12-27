@@ -480,7 +480,7 @@ def main():
     schijf = load_json(STATE_FILE) or {}
     state["limietHerstel"] = {
         "leap": (schijf.get("limietHerstel") or {}).get("leap"),
-        "tesla": None,
+        "tesla": (schijf.get("limietHerstel") or {}).get("tesla"),
     }
     if gewijzigde_status or acties_gedaan or opgeslagen.get("laadblokken") != state.get("laadblokken"):
         state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
