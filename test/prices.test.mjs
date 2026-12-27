@@ -4,15 +4,12 @@ import assert from "node:assert/strict";
 import {
   TZ,
   addDays,
-  apiDateRange,
   cheapestBlock,
-  dayStats,
   groupByDay,
   hourLabel,
   localDateKey,
   mapPubliekePrijzen,
   niceScale,
-  withSurcharge,
   zonedTimeToUtcMs,
 } from "../js/prices.js";
 
@@ -100,30 +97,6 @@ test("mapPubliekePrijzen voedt groupByDay zonder wijzigingen", () => {
   assert.equal(mapPubliekePrijzen(null).length, 0);
 });
 
-test("apiDateRange bouwt geldige ISO-tijdstempels", () => {
-  const from = Date.parse("2026-11-26T23:00:00Z");
-  const till = Date.parse("2026-11-28T22:59:59.999Z");
-  const range = apiDateRange(from, till);
-  assert.equal(range.fromDate, "2026-11-26T23:00:00.000Z");
-  assert.equal(range.tillDate, "2026-11-28T22:59:59.999Z");
-  assert.match(range.fromDate, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-  assert.match(range.tillDate, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-});
-
-test("dayStats berekent minimum, maximum en gemiddelde", () => {
-  const prices = [
-    { start: 0, price: 0.3 },
-    { start: 3600000, price: 0.1 },
-    { start: 7200000, price: 0.4 },
-    { start: 10800000, price: 0.2 },
-  ];
-  const stats = dayStats(prices);
-  assert.equal(stats.min.price, 0.1);
-  assert.equal(stats.max.price, 0.4);
-  assert.equal(stats.avg, 0.25);
-  assert.equal(dayStats([]), null);
-});
-
 test("cheapestBlock vindt het goedkoopste aaneengesloten 4-uurs blok", () => {
   const prices = [0.4, 0.3, 0.1, 0.1, 0.5, 0.1, 0.9, 0.1].map((price, i) => ({
     start: i * 3600000,
@@ -160,22 +133,22 @@ test("cheapestBlock werkt met een variabele blokduur", () => {
   assert.equal(cheapestBlock(prices, 5), null);
 });
 
-test("withSurcharge telt de opslag (incl. btw) direct op", () => {
-  const prices = [
-    { start: 0, price: 0.2327193 },
-    { start: 3600000, price: 0.189152494 },
-  ];
-  const adjusted = withSurcharge(prices, 0.13413);
-  assert.ok(Math.abs(adjusted[0].price - 0.3668493) < 1e-9);
-  assert.ok(Math.abs(adjusted[1].price - 0.323282494) < 1e-9);
-  assert.equal(adjusted[0].start, 0);
-  assert.equal(withSurcharge(prices, 0), prices);
-});
-
 test("niceScale kiest een nette y-as boven het maximum", () => {
   assert.deepEqual(niceScale(0.29), { yMax: 0.3, step: 0.1 });
   assert.deepEqual(niceScale(0.51), { yMax: 0.6, step: 0.2 });
   assert.deepEqual(niceScale(0.03), { yMax: 0.04, step: 0.02 });
   assert.deepEqual(niceScale(1.2), { yMax: 1.25, step: 0.25 });
   assert.deepEqual(niceScale(4.5), { yMax: 5, step: 1 });
+});
+
+test("localDateKey, hourLabel en zonedTimeToUtcMs respecteren een abweichende tijdzone", () => {
+  const ms = Date.parse("2026-11-27T23:30:00Z");
+  assert.equal(localDateKey(ms, "UTC"), "2026-11-27");
+  assert.equal(localDateKey(ms, TZ), "2026-11-28");
+  assert.equal(hourLabel(ms, "UTC"), "23:30");
+  assert.equal(hourLabel(ms, TZ), "00:30");
+  assert.equal(
+    zonedTimeToUtcMs("2026-11-27T00:00:00", "UTC"),
+    Date.parse("2026-11-27T00:00:00Z")
+  );
 });

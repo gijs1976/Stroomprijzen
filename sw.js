@@ -1,12 +1,12 @@
-const CACHE = "stroomprijzen-v427";
+const CACHE = "stroomprijzen-v428";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json?v=427",
-  "./favicon.svg?v=427",
-  "./css/style.css?v=427",
-  "./js/app.js?v=427",
-  "./js/prices.js?v=427",
+  "./manifest.json?v=428",
+  "./favicon.svg?v=428",
+  "./css/style.css?v=428",
+  "./js/app.js?v=428",
+  "./js/prices.js?v=428",
 ];
 
 self.addEventListener("install", (event) => {
@@ -35,9 +35,9 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname === "/") {
     event.respondWith(
       fetch(request, { cache: "reload" })
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        .then(async (response) => {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
           return response;
         })
         .catch(() =>
@@ -48,10 +48,10 @@ self.addEventListener("fetch", (event) => {
   }
   event.respondWith(
     fetch(request, { cache: "reload" })
-      .then((response) => {
+      .then(async (response) => {
         if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
         }
         return response;
       })

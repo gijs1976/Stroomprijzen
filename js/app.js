@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=427";
+} from "./prices.js?v=428";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -166,8 +166,6 @@ const el = {
   minSocTeslaOpslaan: document.getElementById("min-soc-tesla-opslaan"),
   minSocLeapDefault: document.getElementById("min-soc-leap-default"),
   minSocTeslaDefault: document.getElementById("min-soc-tesla-default"),
-  leapBlokConflict: document.getElementById("leap-blok-conflict"),
-  teslaBlokConflict: document.getElementById("tesla-blok-conflict"),
   grafiekInfo: document.getElementById("grafiek-info"),
   chartLegend: document.getElementById("chart-legend"),
   teslaCharge: document.getElementById("tesla-charge"),
@@ -359,35 +357,6 @@ function goedkopeUren(reeks, aantal) {
     .sort((a, b) => a - b);
 }
 
-// AANEENGESLOTEN blok van `aantal` uur waarvan het EINDE zo dicht mogelijk bij
-// eindMs (gewenste eindtijd) ligt; bij gelijke afwijking: goedkoopst
-function aaneengeslotenBlok(reeks, aantal, eindMs = null) {
-  if (aantal <= 0 || reeks.length === 0) return [];
-  const gesorteerd = reeks.slice().sort((a, b) => a.start - b.start);
-  const startSet = new Set(gesorteerd.map((p) => p.start));
-  const prijs = new Map(gesorteerd.map((p) => [p.start, p.price]));
-  const n = Math.min(aantal, reeks.length);
-  let beste = null;
-  let besteSleutel = null;
-  for (const p of gesorteerd) {
-    const blok = [];
-    let s = p.start;
-    for (let k = 0; k < n; k++) {
-      if (startSet.has(s)) blok.push(s);
-      s += HOUR_MS;
-    }
-    if (blok.length < n) continue;
-    const kosten = blok.reduce((sum, st) => sum + (prijs.get(st) ?? 0), 0);
-    const einde = blok[blok.length - 1] + HOUR_MS;
-    const afwijking = eindMs !== null ? Math.abs(einde - eindMs) : 0;
-    if (besteSleutel === null || afwijking < besteSleutel[0] || (afwijking === besteSleutel[0] && kosten < besteSleutel[1])) {
-      besteSleutel = [afwijking, kosten];
-      beste = blok;
-    }
-  }
-  return beste ? beste.sort((a, b) => a - b) : [];
-}
-
 function blokVoorAuto(naam) {
   if (!slimCentraal.slim?.[naam]) {
     return { uren: [], duur: 0, nodigUur: benodigdeUur(naam), conflict: false, eindTijd: slimCentraal.eindtijd?.[naam] || "", serverMelding: "", vanServer: false };
@@ -548,7 +517,6 @@ function renderChart() {
   if (keys.length === 0) {
     laadBlokken.leap = null;
     laadBlokken.tesla = null;
-    updateBlokMelding();
     el.grafiekInfo.hidden = true;
     return;
   }
@@ -557,7 +525,6 @@ function renderChart() {
   const teslaBlokInfo = blokVoorAuto("tesla");
   laadBlokken.leap = leapBlokInfo;
   laadBlokken.tesla = teslaBlokInfo;
-  updateBlokMelding();
   updateGrafiekInfo(leapBlokInfo, teslaBlokInfo);
 
   const nuUur = Math.floor(Date.now() / HOUR_MS);
@@ -1697,7 +1664,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v427";
+const APP_VERSION = "v428";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2829,7 +2796,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=427", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=428", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3119,7 +3086,7 @@ async function doelZet(naam, waarde) {
         loadLeapStatus();
         loadTeslaStatus();
       }, DOEL_BEVESTIG_MS + 20000);
-      // NB: geen auto-retry hier — commando-runs propia in eigen concurrency-groep,
+      // NB: geen auto-retry hier — commando-runs draaien in een eigen concurrency-groep,
       // los van de frequente status-runs (anders worden ze geannuleerd).
     } else {
       doelVerwacht[naam] = null;
@@ -3769,15 +3736,6 @@ el.minSocLeapOpslaan.addEventListener("click", () => minSocOpslaan("leap"));
 el.minSocTeslaOpslaan.addEventListener("click", () => minSocOpslaan("tesla"));
 werkMinSocKnopBij("leap");
 werkMinSocKnopBij("tesla");
-
-function updateBlokMelding() {
-  // Conflict-keuze (eindtijd/laadtijd voorrang) is weg: de gebruiker kiest zelf
-  // een andere eindtijd. De groene slim-melding toont het verwachte SOC.
-  el.leapBlokConflict.hidden = true;
-  el.leapBlokConflict.innerHTML = "";
-  el.teslaBlokConflict.hidden = true;
-  el.teslaBlokConflict.innerHTML = "";
-}
 
 // Tijdveld: NIET meteen opslaan bij invoeren, maar als 'pending' markeren
 // (save-icoon wordt zichtbaar); pas echt opslaan bij de opslaan-knop.

@@ -45,7 +45,15 @@ Tesla Fleet API. Eenmalige setup:
 3. **Secrets**: `TESLA_CLIENT_ID`, `TESLA_CLIENT_SECRET`,
    `TESLA_REFRESH_TOKEN` en `TESLA_GH_PAT` (classic PAT met repo-scope, zodat
    geroteerde refresh-tokens automatisch teruggezet worden in het secret). Voor de Leapmotor-commando's is daarnaast `LEAPMOTOR_PIN` nodig
-   (het voertuig-PIN uit de Leapmotor-app; required voor remote-commando's).
+   (het voertuig-PIN uit de Leapmotor-app; vereist voor remote-commando's).
+
+**Beveiliging van het app-token:** het GitHub-token dat je in de app plakt
+(voor workflow-dispatches en het lezen van status-JSON's) wordt bewaard in
+`localStorage` van je browser. Dat is een bewuste keuze (er is geen server
+nodig), maar het betekent dat een XSS-kwetsbaarheid in de pagina het token
+zou kunnen uitlezen. Gebruik daarom een fine-grained PAT met alleen toegang
+tot deze repository en alleen de benodigde permissies (Actions: read and
+write, Contents: read).
 
 De status-workflows "Tesla status" (`tesla-status.yml`) en "Leapmotor status"
 (`leapmotor-status.yml`) draaien alleen op handmatige trigger
@@ -57,7 +65,7 @@ automatisch mee. "Tesla commando" (`tesla-command.yml`) en "Leapmotor commando"
 (`leapmotor-command.yml`) versturen `charging-start`,
 `charging-stop` of `set-charging-limit`; bij Tesla via de REST Fleet API (de Model S is
 een legacy-voertuig en ondersteunt het ondertekende commandoprotocol niet).
-## Tesla token (refresh-serIALisatie)
+## Tesla token (refresh-serialisatie)
 
 "Tesla token" (`tesla-token.yml`, groep `tesla-token`) is de énige workflow die
 het refresh-token gebruikt/roteert; draait elke 6 uur + handmatig en slaat het
@@ -106,7 +114,7 @@ teruggeschreven (`powerGemeten`) als kalibratie.
 ## E-mailwaarschuwing
 
 De workflow "Mail waarschuwing" (`mail-waarschuwing.yml`, elke 15 minuten) stuurt een e-mail als **alle**
-onderstaande条件 gelden:
+onderstaande voorwaarden gelden:
 
 - een auto (C10 of Max) is aan het laden **buiten een slimme laadsessie** om;
 - het huidige uur is duurder dan **dagminimum + 10%**;
@@ -128,7 +136,7 @@ ontvangers komen uit repo-secrets:
 - `MAIL_FROM` (afzender) en `MAIL_TO` (kommagescheiden privé-adressen, bijv. `jij@voorbeeld.nl,partner@voorbeeld.nl`)
 
 Voorbeeld (Gmail): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` = je
-Gmail-adres, `SMTP_PASS` = een app-wachtwoord (niet jegewone wachtwoord), `MAIL_FROM` = je Gmail-adres.
+Gmail-adres, `SMTP_PASS` = een app-wachtwoord (niet je gewone wachtwoord), `MAIL_FROM` = je Gmail-adres.
 
 ## Gebruik
 

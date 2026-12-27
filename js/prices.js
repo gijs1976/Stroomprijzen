@@ -1,41 +1,47 @@
 export const TZ = "Europe/Amsterdam";
 
-const DATE_KEY_FORMAT = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TZ,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+// Formatters per tijdzone cachen: de tz-parameter van localDateKey, hourLabel
+// en zonedTimeToUtcMs werd voorheen genegeerd (alles was hardcoded op TZ).
+const FORMAT_CACHE = new Map();
 
-const HOUR_LABEL_FORMAT = new Intl.DateTimeFormat("nl-NL", {
-  timeZone: TZ,
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-const OFFSET_FORMAT = new Intl.DateTimeFormat("en-US", {
-  timeZone: TZ,
-  hourCycle: "h23",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
+function cachedFormatter(key, locale, options) {
+  if (!FORMAT_CACHE.has(key)) {
+    FORMAT_CACHE.set(key, new Intl.DateTimeFormat(locale, options));
+  }
+  return FORMAT_CACHE.get(key);
+}
 
 export function localDateKey(utcMs, tz = TZ) {
-  return DATE_KEY_FORMAT.format(new Date(utcMs));
+  return cachedFormatter(`date|${tz}`, "en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(utcMs));
 }
 
 export function hourLabel(utcMs, tz = TZ) {
-  return HOUR_LABEL_FORMAT.format(new Date(utcMs));
+  return cachedFormatter(`hour|${tz}`, "nl-NL", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(utcMs));
 }
 
 function offsetMinutes(utcMs, tz) {
   const parts = {};
-  for (const part of OFFSET_FORMAT.formatToParts(new Date(utcMs))) {
+  const format = cachedFormatter(`offset|${tz}`, "en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  for (const part of format.formatToParts(new Date(utcMs))) {
     parts[part.type] = part.value;
   }
   const asUtc = Date.UTC(
@@ -73,13 +79,6 @@ export function niceScale(maxValue) {
   return { yMax: divisions * step, step };
 }
 
-export function apiDateRange(fromMs, tillMs) {
-  return {
-    fromDate: new Date(fromMs).toISOString(),
-    tillDate: new Date(tillMs).toISOString().replace(/000Z$/, "999Z"),
-  };
-}
-
 export function addDays(dateKey, days) {
   const [year, month, day] = dateKey.split("-").map(Number);
   const shifted = new Date(Date.UTC(year, month - 1, day + days));
@@ -112,27 +111,6 @@ export function mapPubliekePrijzen(data) {
       price: Number(item.price.value) * BTW_FACTOR,
     }))
     .filter((entry) => Number.isFinite(entry.price));
-}
-
-export function withSurcharge(prices, surcharge) {
-  if (!surcharge) return prices;
-  return prices.map((point) => ({
-    ...point,
-    price: point.price + surcharge,
-  }));
-}
-
-export function dayStats(prices) {
-  if (prices.length === 0) return null;
-  let min = prices[0];
-  let max = prices[0];
-  let total = 0;
-  for (const point of prices) {
-    if (point.price < min.price) min = point;
-    if (point.price > max.price) max = point;
-    total += point.price;
-  }
-  return { min, max, avg: total / prices.length };
 }
 
 export function cheapestBlock(prices, blockHours = 4) {

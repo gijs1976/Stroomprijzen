@@ -281,7 +281,7 @@ def main():
             # de actie als mislukt logt, laatsteSlimStop NIET zet en de volgende
             # run automatisch opnieuw charging-stop stuurt (auto laadt nog steeds
             # buiten het blok).
-            print("charging-stop niet bevestigd; exit 1 -> wordt automatisch wiederholt")
+            print("charging-stop niet bevestigd; exit 1 -> wordt automatisch herhaald")
             return 1
     finally:
         client.close()
