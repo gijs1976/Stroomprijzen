@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=429";
+} from "./prices.js?v=430";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1664,7 +1664,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v429";
+const APP_VERSION = "v430";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2804,7 +2804,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=429", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=430", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3834,7 +3834,7 @@ function verversAlleStatussen(blink = false, handmatig = false) {
   if ((handmatig && accuStale) || (!handmatig && slimHelemaalUit)) forceAccuPoll(blink);
 }
 load();
-loadAccuStatus();
+const accuStatusLoaded = loadAccuStatus();
 loadSolaredgeStatus();
 // Terwijl de app open is: elke 10 minuten alle statussen verversen (workflow-run
 // starten; de watch-lus leest daarna de JSON) én de JSONs direct lezen.
@@ -3862,7 +3862,7 @@ setInterval(() => {
 // stale-icoontjes worden gezet in de render-functies (elke 10-minuten read hierboven);
 // de accuwaarschuwing/prognose landen in loadAccuStatus() en de auto-renders.
 syncSlimCentraal()
-  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus(), loadSolarForecast(), loadSolaredgeHistory()]))
+  .then(() => Promise.all([loadLeapStatus(), loadTeslaStatus(), loadSolaredgeStatus(), loadSolarForecast(), loadSolaredgeHistory(), accuStatusLoaded]))
   .then(() => verversAlleStatussen(true, true)); // app-start/refresh: alleen stale statussen dispatchen + knipperen
 
 let installPrompt = null;
