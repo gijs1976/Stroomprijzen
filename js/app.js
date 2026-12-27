@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=428";
+} from "./prices.js?v=429";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1664,7 +1664,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v428";
+const APP_VERSION = "v429";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -1878,12 +1878,20 @@ async function loadAccuStatus() {
   }
 }
 
+// Pollt direct één keer en daarna elke `ms` milliseconden; geeft de interval-timer terug.
+// Zo detecteert de app een zojuist gepubliceerde status-JSON direct in plaats van
+// pas na de eerste interval-periode.
+function pollEvery(fn, ms) {
+  fn();
+  return setInterval(fn, ms);
+}
+
 function watchAccuStatus(before, blink = true) {
   if (accuWatchTimer) clearInterval(accuWatchTimer);
   accuPolling = true;
   if (blink) el.accuDot.classList.add("polling");
   const deadline = Date.now() + 240000;
-  accuWatchTimer = setInterval(async () => {
+  accuWatchTimer = pollEvery(async () => {
     try {
       const data = await haalStatusBestand("accu-status.json");
       if (data && data.updatedAt && data.updatedAt !== before) {
@@ -1901,7 +1909,7 @@ function watchAccuStatus(before, blink = true) {
       accuPolling = false;
       el.accuDot.classList.remove("polling");
     }
-  }, 10000);
+  }, 5000);
 }
 
 async function forceAccuPoll(blink = true, reden = "tik op bolletje") {
@@ -2032,7 +2040,7 @@ function watchSolaredgeStatus(before, blink = true) {
   zetSolaredgeCreditsLabel();
   if (blink) el.solaredgeDot.classList.add("polling");
   const deadline = Date.now() + 240000;
-  solaredgeWatchTimer = setInterval(async () => {
+  solaredgeWatchTimer = pollEvery(async () => {
     try {
       const data = await haalStatusBestand("solaredge-status.json");
       if (data && data.updatedAt && data.updatedAt !== before) {
@@ -2055,7 +2063,7 @@ function watchSolaredgeStatus(before, blink = true) {
       solaredgePolling = false;
       el.solaredgeDot.classList.remove("polling");
     }
-  }, 10000);
+  }, 5000);
 }
 
 async function forceSolaredgePoll(blink = true, reden = "tik op bolletje") {
@@ -2100,7 +2108,7 @@ function watchSolarForecast(before) {
   solarForecastPolling = true;
   el.solaredgeSun.classList.add("polling");
   const deadline = Date.now() + 240000;
-  solarForecastWatchTimer = setInterval(async () => {
+  solarForecastWatchTimer = pollEvery(async () => {
     try {
       const data = await haalStatusBestand("solar-forecast.json");
       if (data && data.updatedAt && data.updatedAt !== before) {
@@ -2119,7 +2127,7 @@ function watchSolarForecast(before) {
       solarForecastPolling = false;
       el.solaredgeSun.classList.remove("polling");
     }
-  }, 10000);
+  }, 5000);
 }
 
 async function forceSolarForecastPoll() {
@@ -2455,7 +2463,7 @@ function watchTeslaStatus(before, verwachting, blink = true) {
     teslaWatchStop = null;
   };
   teslaWatchStop = stop;
-  teslaWatchTimer = setInterval(async () => {
+  teslaWatchTimer = pollEvery(async () => {
     try {
       const data = await haalStatusBestand("tesla-status.json");
       if (data) {
@@ -2494,7 +2502,7 @@ function watchTeslaStatus(before, verwachting, blink = true) {
         await loadTeslaStatus();
       }
     } catch {}
-  }, 10000); // gelijk aan de C10-lus; lezen is gratis, alleen de dispatch-cadentie verschilt
+  }, 5000); // gelijk aan de C10-lus; lezen is gratis, alleen de dispatch-cadentie verschilt
 }
 
 async function forceTeslaPoll(dispatch = true, blink = true, reden = "tik op bolletje") {
@@ -2611,7 +2619,7 @@ function watchLeapStatus(before, verwachting, blink = true) {
     leapWatchStop = null;
   };
   leapWatchStop = stop;
-  leapWatchTimer = setInterval(async () => {
+  leapWatchTimer = pollEvery(async () => {
     try {
       const data = await haalStatusBestand("leap-status.json");
       if (data) {
@@ -2651,7 +2659,7 @@ function watchLeapStatus(before, verwachting, blink = true) {
         await loadLeapStatus();
       }
     } catch {}
-  }, 10000);
+  }, 5000);
 }
 
 async function leapCommand(actie) {
@@ -2796,7 +2804,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=428", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=429", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
