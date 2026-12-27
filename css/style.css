@@ -100,11 +100,10 @@ footer {
   -webkit-backdrop-filter: blur(12px) saturate(1.25);
 }
 
-/* --- Licht modus: blauwe lucht met kleine driftende wolkjes --- */
+/* --- Licht modus: witte achtergrond --- */
 @media (prefers-color-scheme: light) {
   body {
-    background: linear-gradient(180deg, #e3e6ea 0%, #f1f3f6 45%, #fbfcfd 100%);
-    background-attachment: fixed;
+    background: #ffffff;
   }
 }
 
@@ -1570,7 +1569,7 @@ h1 {
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f1f3f6;
+    --bg: #ffffff;
     --surface: rgba(191, 219, 254, 0.65); /* blauwiger glas: tegels iets meer blauw */
     --surface-raised: rgba(147, 197, 253, 0.6);
     --text: #16202f;
