@@ -1585,11 +1585,13 @@ h1 {
     color: #3a4354;
   }
 
-  /* Tegelomkadering in dezelfde blauwtoon als de tegel zelf */
+  /* Geen kader rond de tegels in light mode. Uitzonderingen met eigen
+     prijsgekleurde rand in de basis-CSS: .now-price ("actueel") en
+     .card.highlight ("goedkoopste") — die blijven bewust behouden. */
   .leap-status,
   .solaredge-status,
   .doelen {
-    border-color: #93c5fd;
+    border: none;
   }
 
   .nav-arrow:active:not(:disabled) {
