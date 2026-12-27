@@ -1717,3 +1717,97 @@ h1 {
 #accu-status .slim-toggle input:checked + .slim-track {
   background: #b388ff;
 }
+
+/* --- Instellingen-dialoog (tandwiel in de header) --- */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.instellingen {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(82vh, 760px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.instellingen::backdrop {
+  background: rgba(3, 7, 18, 0.55);
+  backdrop-filter: blur(3px);
+}
+.instellingen[open] {
+  animation: instellingen-in 0.18s ease-out;
+}
+@keyframes instellingen-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.instellingen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 1;
+}
+.instellingen-header h2 {
+  font-size: 1.05rem;
+}
+.instellingen-sluit {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+.instellingen-sluit:hover {
+  color: var(--text);
+}
+.instellingen-sluit svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.instellingen-body {
+  padding: 16px;
+  overflow-y: auto;
+  max-height: calc(82vh - 120px);
+}
+.instellingen-klaar {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  background: none;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.instellingen-klaar:hover {
+  background: var(--surface-raised);
+}
+
+/* Mobiel: bottom-sheet in plaats van gecentreerde kaart */
+@media (max-width: 600px) {
+  .instellingen {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 88vh;
+    margin: auto auto 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    border-bottom: none;
+  }
+  .instellingen-body {
+    max-height: calc(88vh - 120px);
+  }
+}

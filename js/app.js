@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=430";
+} from "./prices.js?v=431";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -168,6 +168,10 @@ const el = {
   minSocTeslaDefault: document.getElementById("min-soc-tesla-default"),
   grafiekInfo: document.getElementById("grafiek-info"),
   chartLegend: document.getElementById("chart-legend"),
+  settingsKnop: document.getElementById("settings-knop"),
+  instellingenDialog: document.getElementById("instellingen-dialog"),
+  instellingenSluit: document.getElementById("instellingen-sluit"),
+  instellingenKlaar: document.getElementById("instellingen-klaar"),
   teslaCharge: document.getElementById("tesla-charge"),
   teslaWake: document.getElementById("tesla-wake"),
   teslaStatus: document.getElementById("tesla-status"),
@@ -1664,7 +1668,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v430";
+const APP_VERSION = "v431";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2804,7 +2808,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=430", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=431", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3874,6 +3878,17 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 
 el.appRefresh.addEventListener("click", () => location.reload());
+
+el.settingsKnop.addEventListener("click", () => el.instellingenDialog.showModal());
+el.instellingenSluit.addEventListener("click", () => el.instellingenDialog.close());
+el.instellingenKlaar.addEventListener("click", () => el.instellingenDialog.close());
+// Klik op de backdrop (buiten het dialoog) sluit het ook; Escape doet dat native al.
+el.instellingenDialog.addEventListener("click", (event) => {
+  const rect = el.instellingenDialog.getBoundingClientRect();
+  const buiten = event.clientX < rect.left || event.clientX > rect.right
+    || event.clientY < rect.top || event.clientY > rect.bottom;
+  if (buiten) el.instellingenDialog.close();
+});
 
 el.installKnop.addEventListener("click", async () => {
   if (!installPrompt) return;

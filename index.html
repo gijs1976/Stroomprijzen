@@ -6,18 +6,23 @@
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f5fa">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1420">
   <title>SlimLaden</title>
-  <link rel="manifest" href="manifest.json?v=430">
+  <link rel="manifest" href="manifest.json?v=431">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=430">
-  <link rel="stylesheet" href="css/style.css?v=430">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=431">
+  <link rel="stylesheet" href="css/style.css?v=431">
 </head>
 <body>
   <main class="app">
     <header class="header">
       <h1>SlimLaden</h1>
-      <button id="app-refresh" class="app-refresh" type="button" aria-label="App verversen" title="App verversen (zelfde als F5)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-      </button>
+      <div class="header-actions">
+        <button id="settings-knop" class="app-refresh" type="button" aria-label="Instellingen" title="Instellingen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="app-refresh" class="app-refresh" type="button" aria-label="App verversen" title="App verversen (zelfde als F5)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
     </header>
 
     <button id="install-knop" class="install-knop" hidden>App installeren</button>
@@ -119,86 +124,97 @@
 
     <p id="empty" class="empty" hidden></p>
 
-    <section class="doelen">
-      <p class="doelen-titel">Opladen tot</p>
-      <div class="doel-rij">
-        <span class="doel-naam">C10</span>
-        <span id="leap-doel-nu" class="doel-nu"></span>
-        <span class="doel-invoer">
-          <input id="leap-doel-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Nieuwe laadlimiet C10">
-          <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
-          <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
-        </span>
-        <span class="doel-pct">%</span>
-        <input id="leap-doel-tijd" class="doel-tijd" type="time" lang="nl-NL" aria-label="Gewenste eindtijd C10" title="Gewenste eindtijd: klaar om">
-        <button id="leap-doel-opslaan" class="doel-opslaan" type="button" aria-label="Opslaan C10" title="Opslaan">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+    <dialog id="instellingen-dialog" class="instellingen" aria-labelledby="instellingen-titel">
+      <div class="instellingen-header">
+        <h2 id="instellingen-titel">Instellingen</h2>
+        <button id="instellingen-sluit" class="instellingen-sluit" type="button" aria-label="Sluiten" title="Sluiten">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <div class="doel-rij">
-        <span class="doel-naam">Max</span>
-        <span id="tesla-doel-nu" class="doel-nu"></span>
-        <span class="doel-invoer">
-          <input id="tesla-doel-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Nieuwe laadlimiet Max">
-          <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
-          <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
-        </span>
-        <span class="doel-pct">%</span>
-        <input id="tesla-doel-tijd" class="doel-tijd" type="time" lang="nl-NL" aria-label="Gewenste eindtijd Max" title="Gewenste eindtijd: klaar om">
-        <button id="tesla-doel-opslaan" class="doel-opslaan" type="button" aria-label="Opslaan Max" title="Opslaan">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
-        </button>
-      </div>
-    </section>
+      <div class="instellingen-body">
+        <section class="doelen">
+          <p class="doelen-titel">Opladen tot</p>
+          <div class="doel-rij">
+            <span class="doel-naam">C10</span>
+            <span id="leap-doel-nu" class="doel-nu"></span>
+            <span class="doel-invoer">
+              <input id="leap-doel-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Nieuwe laadlimiet C10">
+              <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
+              <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
+            </span>
+            <span class="doel-pct">%</span>
+            <input id="leap-doel-tijd" class="doel-tijd" type="time" lang="nl-NL" aria-label="Gewenste eindtijd C10" title="Gewenste eindtijd: klaar om">
+            <button id="leap-doel-opslaan" class="doel-opslaan" type="button" aria-label="Opslaan C10" title="Opslaan">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+            </button>
+          </div>
+          <div class="doel-rij">
+            <span class="doel-naam">Max</span>
+            <span id="tesla-doel-nu" class="doel-nu"></span>
+            <span class="doel-invoer">
+              <input id="tesla-doel-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Nieuwe laadlimiet Max">
+              <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
+              <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
+            </span>
+            <span class="doel-pct">%</span>
+            <input id="tesla-doel-tijd" class="doel-tijd" type="time" lang="nl-NL" aria-label="Gewenste eindtijd Max" title="Gewenste eindtijd: klaar om">
+            <button id="tesla-doel-opslaan" class="doel-opslaan" type="button" aria-label="Opslaan Max" title="Opslaan">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+            </button>
+          </div>
+        </section>
 
-    <section class="doelen">
-      <p class="doelen-titel">Direct opladen tot</p>
-      <div class="doel-rij">
-        <span class="doel-naam">C10</span>
-        <span class="doel-invoer">
-          <input id="min-soc-leap-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Direct opladen tot C10 (min. 50%)">
-          <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
-          <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
-        </span>
-        <span class="doel-pct">%</span>
-        <button id="min-soc-leap-default" class="doel-default" type="button" title="Standaard (50%)">default</button>
-        <button id="min-soc-leap-opslaan" class="doel-opslaan" type="button" aria-label="Direct opladen tot C10 opslaan" title="Opslaan">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
-        </button>
-      </div>
-      <div class="doel-rij">
-        <span class="doel-naam">Max</span>
-        <span class="doel-invoer">
-          <input id="min-soc-tesla-input" class="doel-input" type="number" min="5" max="100" inputmode="numeric" aria-label="Direct opladen tot Max">
-          <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
-          <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
-        </span>
-        <span class="doel-pct">%</span>
-        <button id="min-soc-tesla-default" class="doel-default" type="button" title="Standaard (20%)">default</button>
-        <button id="min-soc-tesla-opslaan" class="doel-opslaan" type="button" aria-label="Direct opladen tot Max opslaan" title="Opslaan">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
-        </button>
-      </div>
-    </section>
+        <section class="doelen">
+          <p class="doelen-titel">Direct opladen tot</p>
+          <div class="doel-rij">
+            <span class="doel-naam">C10</span>
+            <span class="doel-invoer">
+              <input id="min-soc-leap-input" class="doel-input" type="number" min="50" max="100" inputmode="numeric" aria-label="Direct opladen tot C10 (min. 50%)">
+              <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
+              <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
+            </span>
+            <span class="doel-pct">%</span>
+            <button id="min-soc-leap-default" class="doel-default" type="button" title="Standaard (50%)">default</button>
+            <button id="min-soc-leap-opslaan" class="doel-opslaan" type="button" aria-label="Direct opladen tot C10 opslaan" title="Opslaan">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+            </button>
+          </div>
+          <div class="doel-rij">
+            <span class="doel-naam">Max</span>
+            <span class="doel-invoer">
+              <input id="min-soc-tesla-input" class="doel-input" type="number" min="5" max="100" inputmode="numeric" aria-label="Direct opladen tot Max">
+              <button type="button" class="doel-pijl omhoog" tabindex="-1" aria-label="Verhogen">▲</button>
+              <button type="button" class="doel-pijl omlaag" tabindex="-1" aria-label="Verlagen">▼</button>
+            </span>
+            <span class="doel-pct">%</span>
+            <button id="min-soc-tesla-default" class="doel-default" type="button" title="Standaard (20%)">default</button>
+            <button id="min-soc-tesla-opslaan" class="doel-opslaan" type="button" aria-label="Direct opladen tot Max opslaan" title="Opslaan">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+            </button>
+          </div>
+        </section>
 
-    <div class="block-control surcharge-control">
-      <div id="ebt-veld" class="surcharge-field">
-        <input id="ebt-aan" class="surcharge-check" type="checkbox" checked aria-label="Energiebelasting meerekenen">
-        <label for="energiebelasting">Energiebelasting (€/kWh incl. btw)</label>
-        <input id="energiebelasting" type="number" step="0.00001" min="0" max="1.5" value="0.11085" title="Energiebelasting per kWh inclusief 21% btw">
+        <div class="block-control surcharge-control">
+          <div id="ebt-veld" class="surcharge-field">
+            <input id="ebt-aan" class="surcharge-check" type="checkbox" checked aria-label="Energiebelasting meerekenen">
+            <label for="energiebelasting">Energiebelasting (€/kWh incl. btw)</label>
+            <input id="energiebelasting" type="number" step="0.00001" min="0" max="1.5" value="0.11085" title="Energiebelasting per kWh inclusief 21% btw">
+          </div>
+          <div id="opslag-veld" class="surcharge-field">
+            <input id="opslag-aan" class="surcharge-check" type="checkbox" checked aria-label="Opslag leverancier meerekenen">
+            <label for="opslag">Opslag leverancier (€/kWh incl. btw)</label>
+            <input id="opslag" type="number" step="0.00001" min="-2" max="5" value="0.02" title="Opslag of korting van je leverancier per kWh inclusief 21% btw; kan negatief">
+          </div>
+        </div>
+        <button id="instellingen-klaar" class="instellingen-klaar" type="button">Klaar</button>
       </div>
-      <div id="opslag-veld" class="surcharge-field">
-        <input id="opslag-aan" class="surcharge-check" type="checkbox" checked aria-label="Opslag leverancier meerekenen">
-        <label for="opslag">Opslag leverancier (€/kWh incl. btw)</label>
-        <input id="opslag" type="number" step="0.00001" min="-2" max="5" value="0.02" title="Opslag of korting van je leverancier per kWh inclusief 21% btw; kan negatief">
-      </div>
-    </div>
+    </dialog>
 
     <footer class="footer">
       <span>Bron: EnergyZero · €/kWh inclusief btw</span>
       <span id="updated"></span>
     </footer>
   </main>
-  <script type="module" src="js/app.js?v=430"></script>
+  <script type="module" src="js/app.js?v=431"></script>
 </body>
 </html>
