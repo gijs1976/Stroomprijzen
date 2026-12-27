@@ -5,15 +5,15 @@
   "credits": {
     "tier": "FREE",
     "allocated": 2000,
-    "consumed": 113,
-    "remaining": 1887,
+    "consumed": 117,
+    "remaining": 1883,
     "overageEnabled": false,
     "overage": 0,
     "hardCap": 2000,
     "cycleStart": "2026-12-14T18:38:36.110558Z",
     "cycleEnd": "2027-01-14T18:38:36.110558Z",
-    "lastConsumptionDate": "2026-12-26",
-    "projectedDepletionDate": "2027-08-18"
+    "lastConsumptionDate": "2026-12-27",
+    "projectedDepletionDate": "2027-08-10"
   },
-  "updatedAt": "2026-12-27T16:13:38+00:00"
+  "updatedAt": "2026-12-27T17:24:41+00:00"
 }
