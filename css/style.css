@@ -103,7 +103,7 @@ footer {
 /* --- Licht modus: blauwe lucht met kleine driftende wolkjes --- */
 @media (prefers-color-scheme: light) {
   body {
-    background: linear-gradient(180deg, #6fbdf5 0%, #a5d6f9 45%, #d9eefc 100%);
+    background: linear-gradient(180deg, #c7ccd4 0%, #dde1e7 45%, #eef0f3 100%);
     background-attachment: fixed;
   }
   body::before,
@@ -117,16 +117,16 @@ footer {
   }
   body::before {
     background-image:
-      radial-gradient(55px 22px at 45px 32px, rgba(255, 255, 255, 0.95) 60%, transparent 61%),
-      radial-gradient(40px 18px at 85px 42px, rgba(255, 255, 255, 0.9) 60%, transparent 61%),
-      radial-gradient(48px 20px at 130px 26px, rgba(255, 255, 255, 0.85) 60%, transparent 61%);
+      radial-gradient(55px 22px at 45px 32px, rgba(255, 255, 255, 0.30) 60%, transparent 61%),
+      radial-gradient(40px 18px at 85px 42px, rgba(255, 255, 255, 0.26) 60%, transparent 61%),
+      radial-gradient(48px 20px at 130px 26px, rgba(255, 255, 255, 0.22) 60%, transparent 61%);
     background-size: 240px 110px;
     animation: cloudDrift 90s linear infinite;
   }
   body::after {
     background-image:
-      radial-gradient(80px 30px at 110px 70px, rgba(255, 255, 255, 0.75) 60%, transparent 61%),
-      radial-gradient(60px 24px at 230px 55px, rgba(255, 255, 255, 0.7) 60%, transparent 61%);
+      radial-gradient(80px 30px at 110px 70px, rgba(255, 255, 255, 0.20) 60%, transparent 61%),
+      radial-gradient(60px 24px at 230px 55px, rgba(255, 255, 255, 0.18) 60%, transparent 61%);
     background-size: 420px 190px;
     animation: cloudDrift 150s linear infinite reverse;
   }
@@ -1598,19 +1598,19 @@ h1 {
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #a5d6f9;
-    --surface: rgba(255, 255, 255, 0.5); /* doorzichtig wit, glas over de wolkenlucht */
+    --bg: #dde1e7;
+    --surface: rgba(255, 255, 255, 0.5); /* doorzichtig wit, glas over de grijze achtergrond */
     --surface-raised: rgba(230, 236, 245, 0.55);
     --text: #16202f;
     --text-dim: #5c6b84;
     --accent: #0277bd;
     --block: #7e57c2;
-    --line: #c9d3e2;
+    --line: #c3c8d0;
   }
 
   .date-chip {
-    background: #bbdefb; /* vakje vandaag/gisteren/morgen wat lichter blauw */
-    color: #0d3350;
+    background: #e4e7ec; /* vakje vandaag/gisteren/morgen, neutraal grijs */
+    color: #3a4354;
   }
 
   .nav-arrow:active:not(:disabled) {
