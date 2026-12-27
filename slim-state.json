@@ -36,7 +36,7 @@
     "tesla": 57
   },
   "limietHerstel": {
-    "leap": 100,
+    "leap": null,
     "tesla": null
   },
   "appLaden": {
@@ -63,5 +63,5 @@
       "nodig": 0
     }
   },
-  "updatedAt": "2026-12-27T06:54:42+00:00"
+  "updatedAt": "2026-12-27T06:55:54+00:00"
 }
