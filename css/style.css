@@ -1708,6 +1708,10 @@ h1 {
 .y-axis-right .kw-label {
   color: #ffca28; /* amber, matcht de zon-prognoselijn */
 }
+.y-axis:not(.y-axis-right) .gridline-label {
+  color: #66bb6a; /* groen voor de prijs-as (linker y-as); rechter SOC-as blijft paars */
+}
+
 .y-axis-right .gridline-label {
   color: #b388ff;
   left: calc(100% + 2px); /* rechts van de as */
