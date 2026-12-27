@@ -103,7 +103,7 @@ footer {
 /* --- Licht modus: blauwe lucht met kleine driftende wolkjes --- */
 @media (prefers-color-scheme: light) {
   body {
-    background: linear-gradient(180deg, #d6dae0 0%, #e9ecf0 45%, #f6f7f9 100%);
+    background: linear-gradient(180deg, #e3e6ea 0%, #f1f3f6 45%, #fbfcfd 100%);
     background-attachment: fixed;
   }
 }
@@ -1570,9 +1570,9 @@ h1 {
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #e9ecf0;
-    --surface: rgba(219, 234, 254, 0.55); /* lichtblauw glas: tegels een beetje blauwig */
-    --surface-raised: rgba(191, 219, 254, 0.55);
+    --bg: #f1f3f6;
+    --surface: rgba(191, 219, 254, 0.65); /* blauwiger glas: tegels iets meer blauw */
+    --surface-raised: rgba(147, 197, 253, 0.6);
     --text: #16202f;
     --text-dim: #5c6b84;
     --accent: #0277bd;
@@ -1583,6 +1583,13 @@ h1 {
   .date-chip {
     background: #e4e7ec; /* vakje vandaag/gisteren/morgen, neutraal grijs */
     color: #3a4354;
+  }
+
+  /* Tegelomkadering in dezelfde blauwtoon als de tegel zelf */
+  .leap-status,
+  .solaredge-status,
+  .doelen {
+    border-color: #93c5fd;
   }
 
   .nav-arrow:active:not(:disabled) {
