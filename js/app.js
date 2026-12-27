@@ -1464,6 +1464,23 @@ async function werkPlaatsBij(naam, data) {
   }
 }
 
+// renderLeapStatus (C10) en renderTeslaStatus (Max) zijn bewust bijna-kopieen.
+// De duplicatie is een bewuste keuze: de verschillen zijn essentiële domeinlogica
+// per auto en mogen niet "weggerefactord" worden. Bij wijzigingen in de gedeelde
+// logica altijd BEIDE varianten aanpassen. De bewuste verschillen:
+// 1. Range: Max valt terug op soc x 3.4 km als rangeKm ontbreekt; de C10 toont
+//    alleen de door de auto gerapporteerde rangeKm.
+// 2. "Klaar"-detectie: Max accepteert laadstaat "Complete" als fallback wanneer
+//    soc/chargeLimit onbekend zijn; de C10 vereist soc én chargeLimit.
+// 3. Watch-deadlines (watchLeapStatus/watchTeslaStatus): C10 "stopped" 60 s,
+//    anders 240 s; Max 240 s met verwachting, anders 180 s.
+// 4. Asleep-check in de charging-verwachting: Max negeert slapende statussen
+//    (!data.asleep); de C10-variant heeft die check niet (bekende drift).
+// 5. Commando-verschillen (C10 stopt via SOC-limiet >= 50% en kent geen
+//    stop-commando; Max via de Fleet API) zitten in scripts/leapmotor_command.py
+//    vs scripts/tesla_command.py, niet in deze render-functies.
+// 6. Het gedeelde PAT-invoerveld (el.leapToken) wordt alleen in de C10-render
+//    verborgen.
 function renderLeapStatus(data) {
   lastLeapData = data;
   beheerAppLaden("leap", LEAP_APPLADEN_KEY, data);
@@ -2257,6 +2274,9 @@ async function dispatchWorkflow(url, inputs) {
   return response;
 }
 
+// Zie het documentatieblok boven renderLeapStatus: deze functie is een bewuste
+// bijna-kopie met per-auto verschillen (range-fallback, klaar-logica, deadlines,
+// asleep-check). Bij wijzigingen in de gedeelde logica ook renderLeapStatus aanpassen.
 function renderTeslaStatus(data) {
   lastTeslaData = data;
   beheerAppLaden("tesla", TESLA_APPLADEN_KEY, data);
