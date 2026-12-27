@@ -10,11 +10,11 @@
   "socSetting": 100,
   "driving": true,
   "parked": false,
-  "speedKmh": 115.987,
+  "speedKmh": 118.912,
   "thuis": false,
   "lat": 51.29,
-  "lon": 7.57,
-  "dataTimestamp": "2026-12-27T17:54:35+00:00",
+  "lon": 7.55,
+  "dataTimestamp": "2026-12-27T17:55:14+00:00",
   "asleep": false,
-  "updatedAt": "2026-12-27T17:54:57+00:00"
+  "updatedAt": "2026-12-27T17:55:15+00:00"
 }
