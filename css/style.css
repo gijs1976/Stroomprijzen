@@ -100,10 +100,10 @@ footer {
   -webkit-backdrop-filter: blur(12px) saturate(1.25);
 }
 
-/* --- Licht modus: witte achtergrond --- */
+/* --- Licht modus: lichtgrijze achtergrond --- */
 @media (prefers-color-scheme: light) {
   body {
-    background: #ffffff;
+    background: #f1f3f6;
   }
 }
 
@@ -1571,8 +1571,8 @@ h1 {
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #ffffff;
-    --surface: rgba(191, 219, 254, 0.65); /* blauwiger glas: tegels iets meer blauw */
-    --surface-raised: rgba(147, 197, 253, 0.6);
+    --surface: #ffffff; /* witte tegels */
+    --surface-raised: #ffffff;
     --text: #16202f;
     --text-dim: #5c6b84;
     --accent: #0277bd;
