@@ -100,10 +100,10 @@ footer {
   -webkit-backdrop-filter: blur(12px) saturate(1.25);
 }
 
-/* --- Licht modus: lichtgrijze achtergrond --- */
+/* --- Licht modus: licht blauwgrijze achtergrond --- */
 @media (prefers-color-scheme: light) {
   body {
-    background: #f1f3f6;
+    background: #e6edf4;
   }
 }
 
