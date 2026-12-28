@@ -1,5 +1,7 @@
 name: Leapmotor commando
 
+run-name: ${{ inputs.clientId || 'Leapmotor commando' }}
+
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +16,10 @@ on:
           - set-charging-limit
       percentage:
         description: "Laadlimiet in % (alleen bij set-charging-limit)"
+        required: false
+        default: ""
+      clientId:
+        description: "Unieke client-ID voor het volgen van de run"
         required: false
         default: ""
 

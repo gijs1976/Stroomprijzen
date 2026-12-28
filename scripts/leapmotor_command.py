@@ -137,6 +137,21 @@ def zet_laadplan(client, vin, waarde):
         return client.set_charge_limit(vin, w)
 
 
+def is_token_fout(fout):
+    return "token is invalid" in str(fout).lower()
+
+
+def zet_laadplan_met_retry(client, vin, waarde):
+    try:
+        return zet_laadplan(client, vin, waarde)
+    except Exception as fout:
+        if not is_token_fout(fout):
+            raise
+        print("Leapmotor-token ongeldig; opnieuw inloggen en één keer opnieuw proberen")
+        client.login()
+        return zet_laadplan(client, vin, waarde)
+
+
 def bewaar_herstel_limiet_eenmalig(client, vin):
     """Sla het raw plan-doel (chargesoc) op als herstel, maar alleen als er nog
     geen pending herstel is - de status-payload toont tijdens een stop nl. al
@@ -193,7 +208,7 @@ def main():
             herstel = pak_herstel_limiet()
             if herstel is not None:
                 print(f"Laadlimiet herstellen naar {herstel}% ...")
-                limiet_antwoord = zet_laadplan(client, vin, herstel)
+                limiet_antwoord = zet_laadplan_met_retry(client, vin, herstel)
                 if isinstance(limiet_antwoord, dict):
                     print("Serverantwoord (limiet): " + json.dumps(limiet_antwoord, default=str)[:400])
             else:
@@ -227,7 +242,7 @@ def main():
             # bij SOC <= 50 laadt hij door tot 50 en stopt daar.
             limiet = min(100, max(50, int(soc) - 1))
             print(f"Laadlimiet (chargesoc) op {limiet}% zetten (SOC {int(soc)}%; min. 50%)")
-            antwoord = zet_laadplan(client, vin, limiet)
+            antwoord = zet_laadplan_met_retry(client, vin, limiet)
         elif actie == "cap-limit":
             # Preventief: buiten een slim uur de limiet op de actuele SOC zetten
             # zodat de auto niet uit zichzelf kan starten met laden.
@@ -254,7 +269,7 @@ def main():
                 return 0
             bewaar_herstel_limiet_eenmalig(client, vin)
             print(f"Laadlimiet preventief op {doel}% gezet (buiten slim uur)")
-            antwoord = zet_laadplan(client, vin, doel)
+            antwoord = zet_laadplan_met_retry(client, vin, doel)
         elif actie == "set-charging-limit":
             if not percentage:
                 print("Percentage ontbreekt voor set-charging-limit")
@@ -263,7 +278,7 @@ def main():
             if not 50 <= waarde <= 100:
                 print(f"Ongeldig percentage: {waarde} (toegestaan 50-100)")
                 return 1
-            antwoord = zet_laadplan(client, vin, waarde)
+            antwoord = zet_laadplan_met_retry(client, vin, waarde)
             # De nieuwe limiet is nu het echte doel: een eventueel lopende
             # limiet-stop vervalt, de status-check ziet direct de nieuwe
             # waarde, en een latere start herstelt niet meer naar een oude.
