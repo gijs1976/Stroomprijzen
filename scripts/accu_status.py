@@ -153,12 +153,12 @@ def _haal_historie_venster(opener, installatie, start, end):
 
 
 def haal_soc_historie(opener, installatie, nu_ms):
-    """SOC-historie over gisteren+vandaag (48h). Strategie: steeds zo groot mogelijk venster,
-    met pauzes tussen calls (de API rate-limit op 429 bij burst). 48h in 1 call wordt
-    geweigerd (400) -> probeer 24h-vensters (2 calls) -> fallback 6u-chunks (8 calls)."""
-    start = nu_ms - HISTORY_RETENTIE_MS
+    """SOC-historie over gisteren+vandaag (48h) in twee 24h-vensters, met pauzes
+    tussen calls (de API rate-limit op 429 bij burst). Bij een 400 volgt fallback
+    naar 6u-chunks."""
     end = nu_ms + 60_000
-    for venster_ms, pauze in ((HISTORY_RETENTIE_MS, 3), (24 * 3600 * 1000, 3), (6 * 3600 * 1000, 2)):
+    start = end - HISTORY_RETENTIE_MS
+    for venster_ms, pauze in ((24 * 3600 * 1000, 3), (6 * 3600 * 1000, 2)):
         punten = []
         ok = True
         chunk_start = start
