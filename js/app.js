@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=442";
+} from "./prices.js?v=443";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1668,7 +1668,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v442";
+const APP_VERSION = "v443";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2555,10 +2555,10 @@ async function wachtOpTeslaCommand(clientId, token) {
   throw new Error("Time-out bij ophalen van de Tesla-commando-uitslag");
 }
 
-function dispatchTeslaCommand(inputs) {
+function dispatchTeslaCommand(inputs, behoudWatch = false) {
   const clientId = `slimladen-tesla-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const voerUit = async () => {
-    stopTeslaWatch();
+    if (!behoudWatch) stopTeslaWatch();
     try {
       const token = readLeapPat();
       if (!token) return await dispatchWorkflow(TESLA_COMMAND_URL, inputs);
@@ -2567,7 +2567,7 @@ function dispatchTeslaCommand(inputs) {
       await wachtOpTeslaCommand(clientId, token);
       return response;
     } catch (error) {
-      stopTeslaWatch();
+      if (!behoudWatch) stopTeslaWatch();
       throw error;
     }
   };
@@ -2781,10 +2781,10 @@ async function wachtOpLeapCommand(clientId, token) {
   throw new Error("Time-out bij ophalen van de Leapmotor-commando-uitslag");
 }
 
-function dispatchLeapCommand(inputs) {
+function dispatchLeapCommand(inputs, behoudWatch = false) {
   const clientId = `slimladen-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const voerUit = async () => {
-    stopLeapWatch();
+    if (!behoudWatch) stopLeapWatch();
     try {
       const token = readLeapPat();
       if (!token) return await dispatchWorkflow(LEAP_COMMAND_URL, inputs);
@@ -2793,7 +2793,7 @@ function dispatchLeapCommand(inputs) {
       await wachtOpLeapCommand(clientId, token);
       return response;
     } catch (error) {
-      stopLeapWatch();
+      if (!behoudWatch) stopLeapWatch();
       throw error;
     }
   };
@@ -2946,7 +2946,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=442", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=443", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3168,14 +3168,27 @@ const DOEL_CFG = {
   tesla: { nuEl: () => el.teslaDoelNu, inputEl: () => el.teslaDoelInput, knopEl: () => el.teslaDoelOpslaan, url: TESLA_COMMAND_URL, key: TESLA_DOEL_KEY, tijdKey: TESLA_TIJD_KEY },
 };
 
-function dispatchDoelCommando(naam, waarde) {
+function dispatchDoelCommando(naam, waarde, behoudWatch = false) {
   const inputs = { actie: "set-charging-limit", percentage: String(waarde) };
-  return naam === "leap" ? dispatchLeapCommand(inputs) : dispatchTeslaCommand(inputs);
+  return naam === "leap"
+    ? dispatchLeapCommand(inputs, behoudWatch)
+    : dispatchTeslaCommand(inputs, behoudWatch);
 }
 
 function stopDoelWatch(naam) {
   if (naam === "leap") stopLeapWatch();
   else stopTeslaWatch();
+}
+
+function startDoelWatch(naam) {
+  if (naam === "leap") forceLeapPoll(false, true, "doel-wijziging");
+  else forceTeslaPoll(false, true, "doel-wijziging");
+}
+
+function verversDoelStatus(naam) {
+  if (doelVerwacht[naam]) startDoelWatch(naam);
+  else if (naam === "leap") loadLeapStatus();
+  else loadTeslaStatus();
 }
 
 function isActueleDoelGeneratie(naam, generatie) {
@@ -3227,7 +3240,8 @@ async function doelZet(naam, waarde) {
   if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
   if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
   try {
-    const response = await dispatchDoelCommando(naam, waarde);
+    startDoelWatch(naam);
+    const response = await dispatchDoelCommando(naam, waarde, true);
     if (!isActueleDoelGeneratie(naam, generatie)) return;
     if (response && response.ok) {
       setDoel(cfg.nuEl(), cfg.inputEl(), cfg.key, waarde);
@@ -3236,14 +3250,7 @@ async function doelZet(naam, waarde) {
       // meteen re-render zodat het bolletje direct 'pending' (licht) wordt
       if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
       if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
-      if (naam === "leap") {
-        if (doelVerwacht.leap) forceLeapPoll(false, true, "doel-wijziging");
-        else loadLeapStatus();
-      } else if (doelVerwacht.tesla) {
-        forceTeslaPoll(false, true, "doel-wijziging");
-      } else {
-        loadTeslaStatus();
-      }
+      verversDoelStatus(naam);
       // Nieuw doel = andere laadblokken: server-blokken ongeldig maken zodat
       // de grafiek meteen lokaal met het nieuwe doel rekent (blokVoorAuto-
       // fallback). Zodra de slim-keten de nieuwe blokken heeft (cron of sync)

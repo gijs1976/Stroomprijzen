@@ -112,6 +112,7 @@ jobs:
         run: python scripts/tesla_command.py
 
       - name: Publiceer status
+        if: always()
         id: publiceer
         run: |
           git config user.name "github-actions[bot]"

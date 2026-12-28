@@ -16,6 +16,7 @@ with patch.dict(sys.modules, {"leapmotor_api": fake_api}):
     import leapmotor_status
 
 import tesla_token
+import tesla_command
 
 
 class LeapmotorRetryTest(unittest.TestCase):
@@ -160,6 +161,61 @@ class LeapmotorDoelMainTest(unittest.TestCase):
 
         self.assertEqual(resultaat, 1)
         bewaar_herstel.assert_not_called()
+
+
+class TeslaDoelBevestigingTest(unittest.TestCase):
+    def voer_status_uit(self, limiet):
+        status_json = {"chargeLimit": limiet, "soc": 50, "charging": False}
+        with (
+            patch.object(
+                tesla_command,
+                "lees_voertuigdata",
+                return_value=(200, {"response": {"charge_state": {}}}),
+            ),
+            patch.object(tesla_command, "build_status", return_value=status_json),
+            patch.object(tesla_command, "BEVESTIG_TIMEOUT", 0),
+            patch("builtins.open", mock_open(read_data='{"vehicle":"Tesla","vin":"test-vin"}')),
+        ):
+            resultaat = tesla_command.schrijf_status_na_commando(
+                "token", "id", "set-charging-limit", "95"
+            )
+        return resultaat
+
+    def test_bevestigde_tesla_limiet_geeft_succes(self):
+        self.assertTrue(self.voer_status_uit(95))
+
+    def test_niet_bevestigde_tesla_limiet_geeft_fout(self):
+        self.assertFalse(self.voer_status_uit(90))
+
+    def voer_main_uit(self, bevestigd):
+        with (
+            patch.dict(os.environ, {"ACTIE": "set-charging-limit", "PERCENTAGE": "95"}),
+            patch.object(
+                tesla_command,
+                "read_file",
+                side_effect=lambda name: {
+                    "tesla-token.txt": "token",
+                    "tesla-id.txt": "id",
+                }.get(name, ""),
+            ),
+            patch.object(
+                tesla_command,
+                "verstuur_met_wake",
+                return_value=(200, {"response": {"result": True, "reason": "ok"}}),
+            ),
+            patch.object(
+                tesla_command,
+                "schrijf_status_na_commando",
+                return_value=bevestigd,
+            ),
+        ):
+            return tesla_command.main()
+
+    def test_tesla_main_geeft_succes_bij_bevestigd_doel(self):
+        self.assertEqual(self.voer_main_uit(True), 0)
+
+    def test_tesla_main_geeft_fout_bij_niet_bevestigd_doel(self):
+        self.assertEqual(self.voer_main_uit(False), 1)
 
 
 class TeslaTokenCheckTest(unittest.TestCase):
