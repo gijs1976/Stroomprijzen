@@ -65,6 +65,7 @@ jobs:
         run: python scripts/leapmotor_command.py
 
       - name: Publiceer status
+        if: always()
         id: publiceer
         run: |
           git config user.name "github-actions[bot]"
@@ -92,6 +93,7 @@ jobs:
 
 
       - name: Status verversen
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run "Leapmotor status" --repo gijs1976/Stroomprijzen --ref main

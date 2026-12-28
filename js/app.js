@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=441";
+} from "./prices.js?v=442";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1668,7 +1668,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v441";
+const APP_VERSION = "v442";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2946,7 +2946,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=441", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=442", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3111,9 +3111,8 @@ function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet, updatedAt) 
   const verwacht = doelVerwacht[naam];
   if (verwacht) {
     // Bevestig alleen bij een match van een status die ná het versturen van het
-    // commando is opgehaald (updatedAt >= gestart). De lokale mutatie in doelZet
-    // (data.chargeLimit = waarde) heeft de OUDE updatedAt en mag zichzelf niet
-    // bevestigen - anders is de pending weg vóór de echte status binnen is.
+    // commando is opgehaald (updatedAt >= gestart). Een oude status mag de
+    // pending waarde niet bevestigen.
     const echt = !updatedAt || !verwacht.gestart || Date.parse(updatedAt) >= verwacht.gestart - 10000;
     if (echt && Number(limiet) === Number(verwacht.waarde)) {
       doelVerwacht[naam] = null;
@@ -3232,8 +3231,6 @@ async function doelZet(naam, waarde) {
     if (!isActueleDoelGeneratie(naam, generatie)) return;
     if (response && response.ok) {
       setDoel(cfg.nuEl(), cfg.inputEl(), cfg.key, waarde);
-      const data = naam === "leap" ? lastLeapData : lastTeslaData;
-      if (data) data.chargeLimit = waarde;
       doelDesync[naam] = null;
       werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
       // meteen re-render zodat het bolletje direct 'pending' (licht) wordt
@@ -3241,8 +3238,11 @@ async function doelZet(naam, waarde) {
       if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
       if (naam === "leap") {
         if (doelVerwacht.leap) forceLeapPoll(false, true, "doel-wijziging");
+        else loadLeapStatus();
       } else if (doelVerwacht.tesla) {
         forceTeslaPoll(false, true, "doel-wijziging");
+      } else {
+        loadTeslaStatus();
       }
       // Nieuw doel = andere laadblokken: server-blokken ongeldig maken zodat
       // de grafiek meteen lokaal met het nieuwe doel rekent (blokVoorAuto-

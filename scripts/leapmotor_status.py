@@ -140,6 +140,7 @@ def verzamel_status(client, vehicle=None):
         "powerKw": getattr(battery, "charging_power_kw", None),
         "restLaadtijdMin": getattr(battery, "charge_remain_time", None),
         "chargeLimit": (schedule or {}).get("chargesoc"),
+        "rawChargeLimit": (schedule or {}).get("chargesoc"),
         "socSetting": (
             getattr(battery, "soc_setting", None)
             or (raw_config3 or {}).get("chargesocSetting")
