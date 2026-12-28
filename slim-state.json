@@ -28,7 +28,7 @@
     "tesla": 57
   },
   "laatsteSlimStop": {
-    "leap": "2026-12-28T23:11:55+00:00",
+    "leap": "2026-12-28T23:52:28+00:00",
     "tesla": "2026-12-27T06:25:24+00:00"
   },
   "laatsteSlimStopSoc": {
@@ -36,7 +36,7 @@
     "tesla": 57
   },
   "limietHerstel": {
-    "leap": 95,
+    "leap": 92,
     "tesla": null
   },
   "appLaden": {
@@ -65,5 +65,5 @@
       "nodig": null
     }
   },
-  "updatedAt": "2026-12-28T23:11:57+00:00"
+  "updatedAt": "2026-12-28T23:52:30+00:00"
 }
