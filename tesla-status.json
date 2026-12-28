@@ -7,7 +7,7 @@
   "plugged": true,
   "laadstaat": "Charging",
   "powerKw": 7.0,
-  "restLaadtijdUur": 2.92,
+  "restLaadtijdUur": 3.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -19,6 +19,6 @@
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "dataTimestamp": "2026-12-28T09:42:48+00:00",
-  "updatedAt": "2026-12-28T09:42:48+00:00"
+  "dataTimestamp": "2026-12-28T09:43:53+00:00",
+  "updatedAt": "2026-12-28T09:43:53+00:00"
 }
