@@ -6,7 +6,7 @@
   "plugged": true,
   "powerKw": 0.0,
   "restLaadtijdMin": null,
-  "chargeLimit": 94,
+  "chargeLimit": 97,
   "rawChargeLimit": 94,
   "socSetting": 94,
   "driving": false,
@@ -16,9 +16,10 @@
   "lat": 52.14,
   "lon": 5.24,
   "asleep": false,
+  "limietVerlaagd": true,
   "car": "c10",
-  "statusVersion": 7,
-  "sourceRunId": "52521256981",
+  "statusVersion": 8,
+  "sourceRunId": "52524124285",
   "dataTimestamp": "2026-12-29T12:31:12+00:00",
-  "updatedAt": "2026-12-29T12:32:31+00:00"
+  "updatedAt": "2026-12-29T12:49:42+00:00"
 }
