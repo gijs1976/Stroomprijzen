@@ -2,84 +2,78 @@
 
 ## Status en scope
 
-Dit document beschrijft de echte **backend-slice voor C10-status en handmatig
-doel-SOC** via GitHub Actions:
+Dit document beschrijft de volledige C10-route via GitHub Actions:
 
-- `scripts/c10_adapter.py` bevat de Leapmotor-adapter en beveiligde sessiecache;
-- `scripts/c10_driver.py` leest remote state, reconcilieert en publiceert actual;
-- `scripts/c10_goal.py` bevat het desired/actual-model en de fake adapter;
-- `.github/workflows/c10-driver.yml` pollt en reconcilieert;
-- `.github/workflows/c10-desired.yml` persisteert een nieuw doel en dispatcht daarna.
+- `scripts/c10_adapter.py` bevat de Leapmotor-adapter, alle auto-acties en de beveiligde sessiecache;
+- `scripts/c10_driver.py` leest remote state, publiceert observaties en voert commando's geserialiseerd uit;
+- `scripts/c10_goal.py` bevat het desired/actual-model en de actie-specifieke bevestigingsregels;
+- `scripts/c10_slim.py` berekent de C10-slimbeslissing met de bestaande prijs- en SOC-logica;
+- `.github/workflows/c10-driver.yml` draait elke 15 minuten en op handmatige trigger;
+- `.github/workflows/c10-desired.yml` persisteert een nieuwe actie vóór de driver start.
 
-De app is gekoppeld voor C10-status en doel-SOC. `js/app.js` importeert
-`js/car-state.js`, leest `actual/c10.json` en `desired/c10.json` samen en
-bevestigt een doel via de commandostaat. Het statusbolletje dispatcht
-`c10-driver.yml`; een doelwijziging dispatcht `c10-desired.yml`.
+De app gebruikt deze route voor C10-status, doel-SOC, wekken, handmatig laden en
+slim laden. De oude Leapmotor-status- en commando-workflows zijn verwijderd.
+`slim-charging.yml` is alleen nog voor Tesla. Tesla gebruikt nog het model uit
+`command-status-model.md`.
 
-Tesla en de C10-acties wekken, handmatig laden en slim laden gebruiken tijdelijk
-de oude workflows. Deze bridge dispatcht na de oude actie ook de nieuwe driver,
-zodat de app niet langer `leap-status.json` leest en er één C10-statusbron is.
-Voor de doelweergave leest de driver tijdens de bridge de actuele slim-toggle uit
-`slim-state.json`; die overschrijft de bij initialisatie vastgelegde desired-waarde.
-De oude Leapmotor-status- en commando-workflows delen de concurrency-groep
-`c10-driver`; `slim-charging.yml` heeft nog een eigen groep.
+**Beide C10-workflows kunnen echte auto-commando's veroorzaken.** `c10-driver.yml`
+is niet read-only wanneer slim aan staat of een desired-commando openstaat.
+Gebruik voor lokale tests de fake adapter, niet een productierun.
 
-## Geïmplementeerde architectuur
+## Architectuur
 
 ```text
-Handmatige Actions-dispatch
-  └─ c10-desired.yml
-       ├─ valideer en commit desired/c10.json
-       ├─ push desired vóór dispatch
-       └─ dispatch c10-driver.yml
-                              │
-Schedule elke 15 min of handmatige dispatch
-                              ▼
-                       c10-driver.yml
-       concurrency: c10-driver; cancel-in-progress: false
-                              │
-              ┌───────────────┴────────────────┐
-              ▼                                ▼
-     Actions-cache buiten de repo       actual/c10.json
-     tokens + accountcertificaten       enige writer binnen dit model
-              │                                │
-              └──────── C10-adapter ───────────┘
-                              │
-                    raw GitHub / de PWA
+App of schedule
+  ├─ c10-desired.yml: valideer + commit desired/c10.json
+  │                    └─ dispatch c10-driver.yml
+  └─ c10-driver.yml (concurrency: c10-driver, cancel-in-progress: false)
+       ├─ lees desired, actual en instellingen uit slim-state.json
+       ├─ meet de auto en publiceer actual/c10.json
+       ├─ bereken zo nodig een slim-actie
+       ├─ commit die actie eerst als nieuwe desired-versie
+       ├─ publiceer running vóór het auto-commando
+       ├─ voer de actie uit met dezelfde adapter/sessie
+       └─ publiceer confirmed of failed na een verse readback
+
+actual/c10.json
+  ├─ volledige C10-status en commandouitslag
+  └─ slimDecision: laadblokken, SOC/limiet en reden voor de app
 ```
 
-Een geannuleerde desired-run laat hoogstens een al gecommitte desired-staat achter.
-Een latere scheduled run reconcilieert die staat. Een mislukte dispatch na de
-desired-push is daarom niet het einde van de aanvraag.
+Een geannuleerde desired-run laat hoogstens een al gecommitte desired-staat
+achter. Een latere run reconcilieert die staat. Een mislukte desired-publicatie
+blokkeert het auto-commando.
 
 ## Workflows
 
 ### `c10-driver.yml`
 
-Draait elke 15 minuten en handmatig. Zonder pending doel voert hij een read-only
-statusmeting uit. Met een pending handmatig doel reconcilieert hij dat doel.
+De driver voert één serialized proces uit:
 
-Voor een read-only livetest dispatch je alleen deze workflow. Er is daarvoor geen
-`goalSoc` of commando-input nodig.
+1. Lees desired, actual en de actuele instellingen.
+2. Bij een openstaand commando: reconcilieer dat commando.
+3. Anders: meet de auto en publiceer een nieuwe observatie.
+4. Bij slim aan en geen openstaand commando: bereken de slimbeslissing.
+5. Als die beslissing een actie vraagt: commit eerst desired en voer daarna pas uit.
+
+De workflow heeft een optionele boolean `forceLogin`. Die is uitsluitend bedoeld
+voor een expliciete eenmalige volledige login en sessievervanging. Zonder deze
+optie volgt na een tokenfout hoogstens één refresh, geen automatische volledige login.
 
 ### `c10-desired.yml`
 
-Deze handmatige workflow accepteert:
+De workflow accepteert:
 
 - `commandId`: uniek ID, of leeg voor automatische generatie;
-- `goalSoc`: integer 50 t/m 100;
+- `action`: `set-goal`, `wake`, `charging-start`, `charging-stop` of `cap-limit`;
+- `goalSoc`: integer 50 t/m 100, verplicht bij `set-goal`;
+- `capSoc` en `baseChargeLimit`: bij `cap-limit`;
+- `commandSource`: `manual` of `slim`;
 - `requestedAt`: ISO-tijd, of leeg voor nu.
 
-**Deze workflow kan een echt doel-SOC-commando naar de C10 versturen.** Hij wordt
-niet gebruikt voor read-only tests. De volgorde is verplicht:
-
-1. desired valideren en lokaal schrijven;
-2. desired committen en naar `main` pushen;
-3. pas daarna `c10-driver.yml` dispatchen.
-
-De desired-workflow heeft eigen concurrency `c10-desired`. Bij een afgewezen push
-volgt fetch en rebase, maximaal drie pushpogingen. Een conflict stopt de workflow
-in plaats van een andere desired-staat stilzwijgend te overschrijven.
+De volgorde is verplicht: desired valideren en committen, pushen, en pas daarna
+de driver dispatchen. De desired-workflow heeft eigen concurrency `c10-desired`.
+Push-conflicten stoppen de run in plaats van een andere desired-staat te overschrijven.
 
 ## Sessie en geheimen
 
@@ -87,31 +81,23 @@ De adapter gebruikt `leapmotor-api==0.6.0`. Het certificaatarchief `v1.0.0.zip`
 wordt gecontroleerd met SHA-256:
 `8aa7fa9a56ca3d53e21301a57604b450bee75b3aafd06cd3492ee09dfc87b6cc`.
 
-De Actions-cache staat op het runner-bestandssysteem in:
+De Actions-cache staat buiten de repository in:
 
 - `/tmp/stroomprijzen-c10-session` voor de cache;
 - `/tmp/stroomprijzen-c10-work` voor tijdelijke werkkopieën;
 - `/tmp/stroomprijzen-c10-certs` voor de statische app-certificaten.
 
 De cache bevat access- en refresh-tokens, sign-materiaal en het accountcertificaat
-met privésleutel. Deze bestanden:
+met privésleutel. Deze bestanden staan buiten Git en Pages, hebben modus `600`
+en worden niet in status-JSON of logs geprint.
 
-- staan buiten de repository en worden niet gecommit;
-- komen niet in GitHub Pages of status-JSON;
-- hebben modus `600`;
-- worden nooit in logs geprint.
-
-Cachekeys bevatten `github.run_id` en `github.run_attempt`; restore gebruikt de
-prefix `c10-session-`. Bij een geldige cache herstelt de adapter token,
-device-id, sign-materiaal en accountcertificaat zonder volledige login. De
-bibliotheek kan bij tokenverloop de refresh-token gebruiken. Bij een doelcommando
-volgt na een tokenfout één expliciete refresh en één nieuwe poging; een mislukte
-refresh wordt niet door een blind loginretry gemaskeerd.
-
-Een beschadigde of onvolledige cache wordt niet gebruikt en kan een nieuwe login
-vereisen. De oude workflows gebruiken deze cache niet. Die kunnen de sessie nog
-steeds verstoren en `slim-charging.yml` kan nog overlappen; volledige
-sessieserialisatie voor alle C10-verkeer is pas na de latere migratie bereikt.
+Bij een geldige cache herstelt de adapter token, device-id, sign-materiaal en
+accountcertificaat. Een tokenfout geeft één expliciete refresh en één nieuwe
+poging. Een mislukte refresh wordt niet door een blind loginretry gemaskeerd.
+Alleen een ontbrekende/ongeldige cache of expliciete `forceLogin` start een
+volledige login. Een driver-crash overschrijft de laatste goede cache niet;
+de workflow slaat de sessie alleen op na een afgerond driver-proces zonder exception
+en zonder `failed`- of `stale`-resultaat.
 
 ## Gegevensmodel
 
@@ -120,193 +106,178 @@ sessieserialisatie voor alle C10-verkeer is pas na de latere migratie bereikt.
 ```json
 {
   "car": "c10",
-  "desiredVersion": 1,
+  "desiredVersion": 2,
   "target": {
-    "goalSoc": 100,
+    "goalSoc": 97,
     "source": "manual",
-    "updatedAt": "2026-12-29T11:59:00+00:00"
+    "updatedAt": "2026-12-29T12:00:00+00:00"
   },
   "manual": {
-    "commandId": "manual-100",
-    "goalSoc": 100,
-    "requestedAt": "2026-12-29T11:59:00+00:00",
-    "source": "manual",
-    "baseStatusVersion": 4
+    "commandId": "slim-cap-1",
+    "action": "cap-limit",
+    "capSoc": 94,
+    "baseChargeLimit": 97,
+    "requestedAt": "2026-12-29T12:05:00+00:00",
+    "source": "slim",
+    "baseStatusVersion": 8
   },
-  "slim": {}
+  "slim": {
+    "enabled": true
+  }
 }
 ```
 
-- `target` is het persistente doel en blijft ook na commando-afronding bestaan.
-  Bij initialisatie zonder commando is `manual` leeg; er wordt dan geen nepcommando
-  bevestigd.
-- `manual` bevat het actuele commando. `completedDesiredVersion` in actual voorkomt
-  dat een afgerond commando bij iedere poll opnieuw wordt uitgevoerd.
-- `commandId` is uniek. Een exacte retry is idempotent; hergebruik voor een ander
-  doel wordt geweigerd.
-- `goalSoc` is een integer van 50 t/m 100.
-- `desiredVersion` stijgt bij elke nieuwe handmatige aanvraag.
-- Een oudere `requestedAt` wordt geweigerd.
+- `target` is het persistente doel en verandert alleen bij `set-goal`.
+- `manual` bevat het actieve commando. Na afronding blijft het als historie staan;
+  `completedDesiredVersion` voorkomt opnieuw uitvoeren.
+- Bij oude doelcommando's zonder `action` geldt `set-goal` als default.
+- `commandId` is uniek. Een exacte retry is idempotent; hergebruik voor een andere
+  actie of waarde wordt geweigerd.
+- `desiredVersion` stijgt per nieuwe aanvraag; een oudere `requestedAt` wordt geweigerd.
 - `baseStatusVersion` is de actual-versie waarop de aanvraag is gebaseerd.
-- `select_goal()` kiest `target`, daarna een nog actief handmatig doel en pas daarna
-  slim. De bridge voor oude slim-runs gebruikt dezelfde keuze.
+- `select_goal()` kiest `target`, daarna een handmatig doel en pas daarna slim.
 
 ### Actual
 
+Naast de volledige statuspayload bevat actual onder andere:
+
 ```json
 {
-  "car": "c10",
-  "statusVersion": 6,
+  "statusVersion": 10,
   "sourceRunId": "123456789",
-  "lastCommandId": "manual-100",
+  "lastCommandId": "slim-cap-1",
   "commandStatus": "confirmed",
-  "completedDesiredVersion": 1,
-  "lastCommand": {
-    "commandId": "manual-100",
+  "commandAction": "cap-limit",
+  "completedDesiredVersion": 2,
+  "chargeLimit": 97,
+  "rawChargeLimit": 94,
+  "slimDecision": {
+    "enabled": true,
+    "updatedAt": "2026-12-29T12:05:10+00:00",
+    "laadblokken": { "uren": [1735032000000], "melding": "", "nodig": 1 },
+    "action": "cap-limit",
+    "reason": "limiet preventief op 95% (buiten slim uur)",
+    "commandId": "slim-cap-1",
     "commandStatus": "confirmed"
-  },
-  "chargeLimit": 100,
-  "rawChargeLimit": 100,
-  "soc": 90,
-  "charging": false,
-  "plugged": true,
-  "dataTimestamp": "2026-12-29T12:00:05+00:00",
-  "updatedAt": "2026-12-29T12:00:06+00:00"
+  }
 }
 ```
 
-Naast de protocolvelden bewaart actual de volledige statuspayload, zoals SOC,
-laadstatus, vermogen, bereik en slaapstatus. `dataTimestamp` is de meettijd van de
-auto en kan bij cached of slapende data oud zijn. `updatedAt` is de tijdaanduiding
-van de geslaagde status-readback; zonder die tijd valt de driver terug op de
-run-tijd. `statusVersion` is monotoon en `sourceRunId` maakt de writer traceerbaar.
-`rawChargeLimit` is altijd de ruwe autolimiet en wordt voor goalbevestiging gebruikt.
-`chargeLimit` mag daarnaast de doelweergave voor de app zijn; die twee waarden
-worden nooit door elkaar gehaald.
+`rawChargeLimit` is altijd de ruwe autowaarde en wordt voor bevestiging gebruikt.
+`chargeLimit` mag de persistente doelweergave zijn. `dataTimestamp` is de meettijd
+van de auto; `updatedAt` is de readback-tijd. `statusVersion` is monotoon en
+`sourceRunId` maakt de writer traceerbaar.
 
-`lastCommandId`, `commandStatus` en `error` zijn optioneel. Bij een terminale
-observatie verhuizen ze naar `lastCommand` en wordt `completedDesiredVersion` gezet.
-Daarna is de commandostaat `idle`, terwijl `target` en de historische uitslag
-bewaard blijven. Een nieuwe `desiredVersion` start een nieuw commando.
+`slimDecision` is de enige bron voor dynamische C10-laadblokken in de app.
+`slim-state.json` blijft de bron voor toggles, eindtijden, prioriteiten, min-SOC,
+capaciteit en vermogen. De Tesla-workflow schrijft die dynamische C10-velden niet meer.
 
-Bij een adapterfout wordt alleen de exception-klassenaam opgeslagen, niet de ruwe
-foutmelding. `merge_actual()` weigert lagere/gelijke versies, oudere meettijden en
-oudere readback-tijden.
+Bij een terminale observatie verhuizen actieve commandovelden naar `lastCommand`
+en wordt `completedDesiredVersion` gezet. `merge_actual()` weigert lagere/gelijke
+versies en oudere meet- of readback-tijden. Bij een adapterfout wordt alleen de
+exception-klassenaam opgeslagen.
 
-## Commandostaat
+## Commandostaat en bevestiging
 
 Python en JavaScript gebruiken dezelfde kernregels:
 
 | Situatie | Resultaat |
 | --- | --- |
-| Geen handmatig doel | `idle` |
-| `completedDesiredVersion >= desiredVersion` | `idle` |
+| Geen actief commando of afgeronde desired-versie | `idle` |
 | Actual-versie is niet nieuwer dan `baseStatusVersion` | `pending` |
 | Passend command-ID met `running` | `pending` |
 | Passend command-ID met `failed` | `failed` |
-| Passend command-ID, `confirmed`, verse readback en juiste limiet | `confirmed` |
-| Passend command-ID, `confirmed`, verse readback en afwijkende limiet | `failed` |
-| Passende bevestiging met oude of ontbrekende readback-tijd | `pending` |
-| Ander command-ID, nieuwere versie en verse auto-meting met juiste limiet | `confirmed` |
-| Ander command-ID met afwijkende limiet of oude auto-meting | `pending` |
+| Passend command-ID, `confirmed`, verse readback en passende actiestatus | `confirmed` |
+| Passend command-ID, `confirmed`, verse readback en afwijkende actiestatus | `failed` |
+| Oude of ontbrekende readback-tijd | `pending` |
+| Onafhankelijke verse meting met passende actiestatus | `confirmed` |
+| Onafhankelijke meting met afwijkende of oude status | `pending` |
+
+De actiestatus is:
+
+| Actie | Bevestigd wanneer |
+| --- | --- |
+| `set-goal` | `rawChargeLimit == goalSoc` |
+| `cap-limit` | `rawChargeLimit == capSoc` |
+| `charging-start` | `charging == true` |
+| `charging-stop` | `charging == false` |
+| `wake` | `asleep == false` |
 
 Voor een passend command-ID is de readback vers als `updatedAt >= requestedAt`.
-Die tijd komt uit de geslaagde statusreadback ná `set_goal()`, niet uit de mogelijk
-oude `collectTime` van de auto. Voor een onafhankelijke meting zonder passend
-command-ID blijft de regel `dataTimestamp >= requestedAt`. Zo bevestigt cached
-auto-data een expliciet commando niet op basis van haar oude meettijd, maar kan
-een geslaagde readback dat commando wél bevestigen. Voor iedere bevestiging of
-fout moet `statusVersion > baseStatusVersion` gelden. Dispatch, HTTP-succes en
-Pages zijn geen voertuigbevestiging.
+Voor een onafhankelijke meting geldt `dataTimestamp >= requestedAt`. Dispatch,
+HTTP-succes en Pages zijn geen voertuigbevestiging.
 
 ## Driver- en publicatievolgorde
 
-De driver leest desired en actual via `git ls-tree` en `git show` van `origin/main`.
-Alleen een werkelijk ontbrekend bestand krijgt een lege default; een Git- of
-JSON-fout stopt de run.
-
-Bij een pending doel:
+Bij een openstaand commando:
 
 1. Controleer de remote desired-versie.
 2. Lees de auto en maak `running`.
-3. Controleer desired opnieuw.
-4. **Commit en push `running` vóór `set_goal()`.** Als dit mislukt, volgt geen
-   autocommando.
-5. Zet het doel en lees de auto opnieuw.
-6. Controleer desired nogmaals; een wijziging geeft `stale` en geen eindbevestiging.
-7. Publiceer `confirmed` alleen bij een bevestigende meting, anders `failed`.
+3. Bij `cap-limit`: controleer opnieuw de basislimiet én de uit SOC afgeleide cap.
+   Bij een wijziging publiceert de driver een verse `failed` actual met `cap stale`;
+   er gaat geen auto-commando uit en een latere observatie kan opnieuw beslissen.
+4. Controleer desired opnieuw.
+5. **Commit en push `running` vóór het auto-commando.** Als dit mislukt, volgt geen commando.
+6. Voer de actie uit en poll tot bevestiging of de actie-time-out.
+7. Controleer desired nogmaals; een wijziging geeft `stale` en geen eindbevestiging.
+8. Publiceer `confirmed` alleen bij een bevestigende meting, anders `failed`.
 
-De running-publicatie voorkomt dat een cancel direct tot een dubbel commando leidt.
-Een volgende run ziet `running` en wacht; na 900 seconden is herstel mogelijk. Die
-timeout is geen bewijs dat een oude run gestopt is, daarom blijft concurrency nodig.
+De time-out is 30 seconden voor goal, wake, start en cap, en 360 seconden voor stop.
+De running-time-out voor herstel is 900 seconden; concurrency blijft daarvoor nodig.
 
-Zonder pending commando—of na een eerdere bevestiging/fout—voert de driver een
-read-only observatie uit. `ActualPublisher` commit en pusht actual met fetch/rebase
-bij een afgewezen push. De nieuwe concurrency-groep en het enkele actual-bestand
-vormen de writer-grens; externe handmatige wijzigingen vallen buiten dat contract.
+Bij een slimbeslissing publiceert de driver eerst de observatie. Daarna commit hij
+eventueel een nieuwe desired-versie vóór `running` en het commando. `ActualPublisher`
+gebruikt fetch/rebase bij een afgewezen push. `DesiredPublisher` en `c10-desired.yml`
+controleren eerst de remote `desiredVersion`: een tussentijdse desired-wijziging stopt de
+publicatie; rebase is alleen toegestaan als die basis ongewijzigd is.
 
-## Tests
+## Tests en live validatie
 
 ```bash
 python3 test/test_c10_goal.py
 python3 test/test_c10_adapter.py
 python3 test/test_c10_driver.py
-python3 test/test_c10_bridge.py
+python3 test/test_c10_slim.py
+python3 test/race_goal_vs_slim.py
 node --test test/car-state.test.mjs
 node --test test/c10-app-state.test.mjs
 ```
 
 De tests gebruiken fake clients en adapters. Ze dekken onder andere:
 
-- sessiesave/-restore zonder nieuwe login en met bestandsmodus 600;
-- geen wachtwoord of PIN in de cache en geen secrets in de summary;
-- tokenrefresh zonder blind loginretry;
-- read-only observaties en behoud van een eerdere commandouitslag;
-- remote desired-guards en weigering van late status;
-- verse readback bij oude auto-data en weigering van een oude readback;
-- persistent target, commando-afronding en raw/display-scheiding;
-- running-publicatie vóór het commando en blokkade bij een mislukte push;
-- desired-commit vóór dispatch en gedeelde concurrency met oude C10-runs;
-- app-overgangen pending/confirmed/failed/idle, raw-weergave bij een fout en
-  het wachten op verse actual na wekken.
+- sessiesave/-restore, modus 600 en geen secrets in summary of status;
+- één refresh zonder blind loginretry en geen cache-save na een crash, failed of stale;
+- alle acties en hun eigen bevestigingsvoorwaarde;
+- cap-weigering bij een gewijzigde basislimiet of SOC;
+- observatie en desired-publicatie vóór ieder auto-commando;
+- remote guards, monotone versies en weigering van late status;
+- slimbeslissingen voor cap, start, stop en slim uit;
+- app-overgangen pending/confirmed/failed/idle en `slimDecision` in de laadblokken.
 
-De bestaande fake-CLI blijft beschikbaar:
+Eerder is een echt doel-SOC-commando via deze route live bevestigd, inclusief
+running-publicatie en sessiehergebruik. De nieuw toegevoegde wake/start/stop/cap-
+acties en de driver-slimketen zijn tot nu toe met fakes getest en vragen nog
+een gecontroleerde live validatie vóór ze als bewezen productieroute gelden.
 
-```bash
-python3 scripts/c10_goal.py desired \
-  --desired-file /tmp/c10-desired.json \
-  --actual-file /tmp/c10-actual.json \
-  --command-id manual-100 \
-  --goal-soc 100 \
-  --requested-at 2026-12-29T11:59:00Z
-
-python3 scripts/c10_goal.py run \
-  --desired-file /tmp/c10-desired.json \
-  --actual-file /tmp/c10-actual.json \
-  --source-run-id fake-run
-```
-
-## Invarianten en huidige grenzen
+## Huidige invarianten
 
 | Invariant | Status |
 | --- | --- |
-| Desired vóór dispatch persisteren | Geïmplementeerd in `c10-desired.yml` |
-| Desired-updates serialiseren | Eigen concurrency plus push/rebase; conflicten stoppen |
-| Handmatig vóór slim | Desired-target en active-command guard actief; oude slim-bridge blijft |
-| Eén driver per auto | Nieuwe driver voor status/doel; overige C10-acties vormen een tijdelijke bridge |
-| Alle C10-verkeer serialiseren | Nog niet: slim heeft een eigen groep |
-| Sessie en device-id hergebruiken | Geïmplementeerd voor de nieuwe driver |
-| Geen login per poll | Nieuwe driver herstelt de cache; oude workflows doen nog volledige logins |
+| Desired vóór ieder auto-commando | Verplicht en getest |
+| Alle auto-communicatie via één driver | Geïmplementeerd; oude C10-workflows verwijderd |
+| C10-verkeer serialiseren | Concurrency `c10-driver`, geen cancel-in-progress |
+| Handmatig vóór slim | Openstaand commando blokkeert een nieuwe slimbeslissing |
+| Sessie en device-id hergebruiken | Geïmplementeerd en eerder live bewezen |
+| Geen blind loginretry | Eén refresh; volledige login alleen expliciet |
 | Eén actual-writer | `actual/c10.json` alleen via `c10-driver.yml` |
-| Monotone versie en traceerbare bron | Aanwezig en getest |
+| C10-slimstatus zonder gedeelde-schrijfrace | `slimDecision` in actual |
 | Running vóór commando publiceren | Verplicht en getest |
 | Late status wint niet | Merge, versies, meettijden en remote guards |
-| Echte doelcommando's | Via `c10-desired.yml` live bevestigd, inclusief sessiehergebruik |
-| Bestaande app gebruiken | C10-status en doel gekoppeld; overige acties via de bridge |
+| Bestaande app gebruiken | Alle C10-acties gekoppeld |
+| Nieuwe acties live bewezen | Nog niet: gecontroleerde validatie blijft nodig |
 
 ## Vervolg
 
-De volgende stap is migratie van de overige C10-acties en slim laden naar de
-nieuwe driver. Pas daarna kunnen de oude C10-workflows en bridge worden
-verwijderd; Tesla volgt afzonderlijk. `docs/command-status-model.md` beschrijft
-het oude model en de tijdelijke bridge.
+Valideer wake, start, stop, cap en de slimketen gecontroleerd met expliciete
+actie- en slim-keuze. Migreer daarna Tesla afzonderlijk. `command-status-model.md`
+blijft het legacy-model voor Tesla en de historie van de C10-fasen beschrijven.

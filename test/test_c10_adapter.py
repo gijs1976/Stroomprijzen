@@ -20,6 +20,7 @@ class FakeBaseClient:
 
 
 fake_api.LeapmotorApiClient = FakeBaseClient
+fake_api.LeapmotorApiError = type("LeapmotorApiError", (Exception,), {})
 with patch.dict(sys.modules, {"leapmotor_api": fake_api}):
     import c10_adapter
 
@@ -42,6 +43,7 @@ class FakeClient:
         self.login_calls = 0
         self.refresh_calls = 0
         self.closed = False
+        self.calls = []
 
     def _write_login_files(self):
         self.login_dir.mkdir(parents=True, exist_ok=True)
@@ -67,6 +69,18 @@ class FakeClient:
     def get_vehicle_list(self):
         return self.vehicles
 
+    def unlock_vehicle(self, vin):
+        self.calls.append(("unlock", vin))
+        return {"ok": True}
+
+    def lock_vehicle(self, vin):
+        self.calls.append(("lock", vin))
+        return {"ok": True}
+
+    def start_charging(self, vin):
+        self.calls.append(("start", vin))
+        return {"ok": True}
+
     def close(self):
         self.closed = True
         for file_name in (self.account_cert_file, self.account_key_file):
@@ -75,7 +89,7 @@ class FakeClient:
 
 
 class AdapterTest(unittest.TestCase):
-    def maak_adapter(self, root, work_name="work", vehicles=None, pin=None):
+    def maak_adapter(self, root, work_name="work", vehicles=None, pin=None, force_login=False):
         login_dir = Path(root) / "login"
 
         def factory(**kwargs):
@@ -90,6 +104,7 @@ class AdapterTest(unittest.TestCase):
             "app-cert",
             "app-key",
             client_factory=factory,
+            force_login=force_login,
         )
 
     def test_sessie_wordt_beveiligd_opgeslagen_en_zonder_login_hersteld(self):
@@ -226,6 +241,95 @@ class AdapterTest(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     adapter.set_goal(100, "command-1")
             zet.assert_not_called()
+
+
+    def test_tokenretry_ververst_eenmaal_zonder_volledige_login(self):
+        client = object.__new__(c10_adapter.C10ApiClient)
+        client.token_refresh = Mock()
+        func = Mock(side_effect=[fake_api.LeapmotorApiError("Token is invalid"), "ok"])
+        self.assertEqual(client._retry_on_token_expiry(func), "ok")
+        client.token_refresh.assert_called_once_with()
+        self.assertEqual(func.call_count, 2)
+
+    def test_resterende_acties_gebruiken_dezelfde_client(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = self.maak_adapter(root, pin="1234")
+            adapter.client = FakeClient(Path(root) / "login")
+            adapter.vehicle = types.SimpleNamespace(vin="c10-vin", car_type="C10")
+            adapter.target_soc = 97
+            with (
+                patch.object(adapter, "_wait_for_confirmation", return_value={"ok": True}),
+                patch.object(adapter, "_zet_laadplan") as plan,
+                patch.object(c10_adapter.time, "sleep"),
+            ):
+                adapter.execute_command({"action": "wake", "commandId": "wake-1"}, {})
+                self.assertEqual(
+                    adapter.client.calls,
+                    [("unlock", "c10-vin"), ("lock", "c10-vin")],
+                )
+                adapter.execute_command({"action": "charging-start", "commandId": "start-1"}, {})
+                plan.assert_called_with("c10-vin", 97)
+                self.assertIn(("start", "c10-vin"), adapter.client.calls)
+                adapter.execute_command(
+                    {"action": "charging-stop", "commandId": "stop-1"},
+                    {"soc": 95},
+                )
+                plan.assert_called_with("c10-vin", 94)
+                with self.assertRaises(RuntimeError):
+                    adapter.execute_command(
+                        {
+                            "action": "cap-limit",
+                            "commandId": "cap-1",
+                            "capSoc": 94,
+                            "baseChargeLimit": 97,
+                        },
+                        {"soc": 95, "rawChargeLimit": 94},
+                    )
+
+    def test_wachten_pollt_tot_de_actie_is_bevestigd(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = self.maak_adapter(root, pin="1234")
+            manual = {
+                "action": "charging-stop",
+                "requestedAt": "2026-12-29T12:00:00+00:00",
+            }
+            statussen = [
+                {"charging": True, "updatedAt": "2026-12-29T12:00:01+00:00"},
+                {"charging": False, "updatedAt": "2026-12-29T12:00:06+00:00"},
+            ]
+            with (
+                patch.object(adapter, "read_status", side_effect=statussen) as lees,
+                patch.object(c10_adapter.time, "monotonic", side_effect=[0, 1]),
+                patch.object(c10_adapter.time, "sleep") as sleep,
+            ):
+                resultaat = adapter._wait_for_confirmation(manual)
+            self.assertEqual(resultaat, statussen[1])
+            self.assertEqual(lees.call_count, 2)
+            sleep.assert_called_once_with(5)
+
+    def test_force_login_is_een_expliciete_nieuwe_login_met_dezelfde_device_id(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = self.maak_adapter(root)
+            with patch.object(c10_adapter, "verzamel_status", return_value={"soc": 90}):
+                adapter.read_status()
+            adapter.close()
+            forced = self.maak_adapter(root, work_name="work-2", force_login=True)
+            with patch.object(c10_adapter, "verzamel_status", return_value={"soc": 90}):
+                forced.read_status()
+            self.assertEqual(forced.session_state, "login")
+            self.assertEqual(forced.auth_summary()["logins"], 1)
+            self.assertEqual(forced.client.device_id, "stable-device")
+            forced.close()
+
+    def test_close_zonder_save_overschrijft_de_cache_niet(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = self.maak_adapter(root)
+            adapter.client = FakeClient(Path(root) / "login")
+            adapter.client.token = "token-secret"
+            adapter.session_store.save = Mock()
+            adapter.close(save=False)
+            adapter.session_store.save.assert_not_called()
+            self.assertTrue(adapter.client is None)
 
 
 if __name__ == "__main__":

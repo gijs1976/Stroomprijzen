@@ -16,12 +16,12 @@ import command_queue
 TZ = ZoneInfo("Europe/Amsterdam")
 PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices"
 STATE_FILE = "slim-state.json"
-STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}
+STATUS_FILES = {"tesla": "tesla-status.json"}
 STATUS_SCRIPTS = {
-    "leap": "scripts/leapmotor_status.py",
     "tesla": "scripts/tesla_status.py",
 }
 CARS = ("leap", "tesla")
+LEGACY_CARS = ("tesla",)
 DEFAULTS = {
     "slim": {"leap": False, "tesla": False},
     "eindtijd": {"leap": "", "tesla": ""},
@@ -246,7 +246,7 @@ def te_langzaam_melding(naam, status, state, nu):
     )
 
 
-def beslis(naam, status, state, uren, nu):
+def beslis(naam, status, state, uren, nu, c10_doel=None):
     if not (state.get("slim") or {}).get(naam):
         return None, "slim uit"
     if not status:
@@ -286,7 +286,7 @@ def beslis(naam, status, state, uren, nu):
         return "charging-start", "slim uur is begonnen"
     if status.get("charging"):
         return "charging-stop", "buiten de slimme uren"
-    if naam == "leap" and c10_bridge.doel_uit_bestanden() is not None:
+    if naam == "leap" and c10_doel is not None:
         raw = status.get("rawChargeLimit", status.get("chargeLimit"))
         if (
             isinstance(raw, (int, float))
@@ -332,14 +332,13 @@ def ververs_status(naam):
     return load_json(STATUS_FILES[naam])
 
 
-def main():
+def maak_state(opgeslagen):
     state = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
-    opgeslagen = load_json(STATE_FILE) or {}
     for sleutel in ("slim", "powerKw", "capKwh", "eindtijd", "prioriteit", "laatsteSoc", "laatsteLimiet", "laatsteSlimStop", "laatsteSlimStopSoc", "limietHerstel", "appLaden", "teLangzaam", "laadblokken"):
         if isinstance(opgeslagen.get(sleutel), dict):
             state[sleutel] = {**state[sleutel], **opgeslagen[sleutel]}
     if isinstance(opgeslagen.get("minSoc"), dict):
-        for naam in ("leap", "tesla"):
+        for naam in CARS:
             w = opgeslagen["minSoc"].get(naam)
             ondergrens = 50 if naam == "leap" else 5
             if isinstance(w, (int, float)) and not isinstance(w, bool) and ondergrens <= w <= 100:
@@ -348,13 +347,18 @@ def main():
         oud = opgeslagen["minSoc"]
         if 5 <= oud <= 100:
             state["minSoc"] = {"leap": 50, "tesla": int(oud)}
+    return state
 
-    actieve_autos = [naam for naam in CARS if (state.get("slim") or {}).get(naam)]
-    for naam in CARS:
+
+def main():
+    opgeslagen = load_json(STATE_FILE) or {}
+    state = maak_state(opgeslagen)
+    actieve_autos = [naam for naam in LEGACY_CARS if (state.get("slim") or {}).get(naam)]
+    for naam in LEGACY_CARS:
         if naam not in actieve_autos:
             state.setdefault("laadblokken", {})[naam] = {"uren": [], "melding": "", "nodig": None}
     if not actieve_autos:
-        print("Slim laden staat voor beide auto's uit; niets te doen")
+        print("Slim laden staat voor Tesla uit; geen legacy-actie nodig")
         if opgeslagen.get("laadblokken") != state.get("laadblokken"):
             state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             save_json(STATE_FILE, state)
@@ -396,7 +400,8 @@ def main():
                 f"{label}: laaduren {tekst} "
                 f"({len(uren_lijst)} uur, gem. {gem:.4f} EUR/kWh)"
             )
-        actie, reden = beslis(naam, status, state, uren_lijst, nu)
+        c10_doel = c10_bridge.doel_uit_bestanden() if naam == "leap" else None
+        actie, reden = beslis(naam, status, state, uren_lijst, nu, c10_doel=c10_doel)
         print(f"{label}: {reden}")
         if status:
             if status.get("soc") is not None:

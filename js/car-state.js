@@ -2,6 +2,20 @@ function actualGoalValue(actual) {
   return actual?.rawChargeLimit ?? actual?.chargeLimit;
 }
 
+function commandAction(manual) {
+  return manual?.action || "set-goal";
+}
+
+export function commandMatches(manual, actual) {
+  const action = commandAction(manual);
+  if (action === "set-goal") return actualGoalValue(actual) === manual?.goalSoc;
+  if (action === "cap-limit") return actualGoalValue(actual) === manual?.capSoc;
+  if (action === "charging-start") return actual?.charging === true;
+  if (action === "charging-stop") return actual?.charging === false;
+  if (action === "wake") return actual?.asleep === false;
+  return false;
+}
+
 export function goalTarget(desired) {
   if (desired?.target?.goalSoc !== null && desired?.target?.goalSoc !== undefined) {
     return desired.target.goalSoc;
@@ -15,7 +29,7 @@ export function goalTarget(desired) {
   return null;
 }
 
-export function goalCommandState(desired, actual) {
+export function commandState(desired, actual) {
   const manual = desired?.manual;
   if (!manual || Object.keys(manual).length === 0) return "idle";
   const current = actual || {};
@@ -34,9 +48,14 @@ export function goalCommandState(desired, actual) {
     const readback = Number.isFinite(parsedReadback) ? parsedReadback : measured;
     const fresh = Number.isFinite(readback) && Number.isFinite(requested) && readback >= requested;
     if (current.commandStatus !== "confirmed" || !fresh) return "pending";
-    return actualGoalValue(current) === manual.goalSoc ? "confirmed" : "failed";
+    return commandMatches(manual, current) ? "confirmed" : "failed";
   }
   const fresh = Number.isFinite(measured) && Number.isFinite(requested) && measured >= requested;
   if (!fresh) return "pending";
-  return actualGoalValue(current) === manual.goalSoc ? "confirmed" : "pending";
+  return commandMatches(manual, current) ? "confirmed" : "pending";
+}
+
+export function goalCommandState(desired, actual) {
+  if (commandAction(desired?.manual) !== "set-goal") return "idle";
+  return commandState(desired, actual);
 }

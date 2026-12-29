@@ -140,6 +140,40 @@ class DesiredTest(unittest.TestCase):
                 )
 
 
+    def test_andere_acties_behouden_het_target_en_valideren_hun_velden(self):
+        huidig = {
+            "desiredVersion": 2,
+            "target": {"goalSoc": 97, "source": "manual"},
+            "manual": {},
+            "slim": {"enabled": True},
+        }
+        wake = c10_goal.new_desired(
+            huidig, {"statusVersion": 7}, "slim-wake", None, tijd(T0),
+            action="wake", source="slim",
+        )
+        self.assertEqual(wake["target"], huidig["target"])
+        self.assertEqual(wake["manual"]["action"], "wake")
+        self.assertEqual(wake["manual"]["source"], "slim")
+        self.assertNotIn("goalSoc", wake["manual"])
+        cap = c10_goal.new_desired(
+            huidig, {"statusVersion": 7}, "slim-cap", None, tijd(T0),
+            action="cap-limit", cap_soc=94, base_charge_limit=97, source="slim",
+        )
+        self.assertEqual(cap["manual"]["capSoc"], 94)
+        self.assertEqual(cap["manual"]["baseChargeLimit"], 97)
+        for kwargs in (
+            {"action": "onbekend"},
+            {"action": "wake", "goal_soc": 97},
+            {"action": "cap-limit"},
+            {"action": "cap-limit", "cap_soc": 49},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                goal = kwargs.pop("goal_soc", None)
+                c10_goal.new_desired(
+                    {}, {}, "cmd-x", goal, tijd(T0), **kwargs
+                )
+
+
 class CommandStateTest(unittest.TestCase):
     def setUp(self):
         self.online = maak_actual(status_version=4)
@@ -262,6 +296,31 @@ class CommandStateTest(unittest.TestCase):
         self.assertIs(c10_goal.merge_actual(online, kandidaat), online)
 
 
+    def test_cap_en_laadacties_bevestigen_op_hun_eigen_status(self):
+        gevallen = (
+            ("cap-limit", {"cap_soc": 94}, {"chargeLimit": 94}, {"chargeLimit": 97}),
+            ("charging-start", {}, {"charging": True}, {"charging": False}),
+            ("charging-stop", {}, {"charging": False}, {"charging": True}),
+            ("wake", {}, {"asleep": False}, {"asleep": True}),
+        )
+        for action, extra, goed, fout in gevallen:
+            with self.subTest(action=action):
+                desired = c10_goal.new_desired(
+                    {}, self.online, f"cmd-{action}", None, tijd(T0),
+                    action=action, source="slim", **extra,
+                )
+                basis = {
+                    "status_version": 5,
+                    "command_id": f"cmd-{action}",
+                    "updated_at": T0 + timedelta(seconds=5),
+                    "data_timestamp": T0 + timedelta(seconds=5),
+                }
+                bevestigd = {**maak_actual(**basis), **goed}
+                mislukt = {**maak_actual(**basis), **fout}
+                self.assertEqual(c10_goal.evaluate_command(desired, bevestigd), "confirmed")
+                self.assertEqual(c10_goal.evaluate_command(desired, mislukt), "failed")
+
+
 class DriverTest(unittest.TestCase):
     def setUp(self):
         self.online = maak_actual(status_version=2)
@@ -348,6 +407,11 @@ class DriverTest(unittest.TestCase):
                 self.assertEqual(state, "failed")
                 self.assertEqual(actual["commandStatus"], "failed")
                 self.assertEqual(actual["error"], "RuntimeError")
+                vorige_update = self.online["updatedAt"] if plek == "read" else tijd(self.nu)
+                self.assertGreater(
+                    c10_goal.parse_time(actual["updatedAt"]),
+                    c10_goal.parse_time(vorige_update),
+                )
                 self.assertNotIn("geheim", json.dumps(actual))
 
     def test_onbevestigd_doel_wordt_failed(self):

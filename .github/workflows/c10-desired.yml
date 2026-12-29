@@ -9,10 +9,40 @@ on:
         description: "Unieke commandId; leeg voor automatisch genereren"
         required: false
         default: ""
+      action:
+        description: "C10-actie"
+        type: choice
+        required: false
+        default: "set-goal"
+        options:
+          - set-goal
+          - wake
+          - charging-start
+          - charging-stop
+          - cap-limit
       goalSoc:
-        description: "Gewenste laadlimiet in % (50-100)"
-        required: true
+        description: "Gewenste laadlimiet in % (alleen set-goal)"
+        required: false
         type: string
+        default: ""
+      capSoc:
+        description: "Cap in % (alleen cap-limit)"
+        required: false
+        type: string
+        default: ""
+      baseChargeLimit:
+        description: "Raw limiet waarop de cap-beslissing is gebaseerd"
+        required: false
+        type: string
+        default: ""
+      commandSource:
+        description: "Bron: manual of slim"
+        type: choice
+        required: false
+        default: "manual"
+        options:
+          - manual
+          - slim
       requestedAt:
         description: "ISO-tijdstip; leeg voor nu"
         required: false
@@ -39,7 +69,11 @@ jobs:
       - name: Sla desired op
         env:
           COMMAND_ID: ${{ inputs.commandId }}
+          ACTION: ${{ inputs.action }}
           GOAL_SOC: ${{ inputs.goalSoc }}
+          CAP_SOC: ${{ inputs.capSoc }}
+          BASE_CHARGE_LIMIT: ${{ inputs.baseChargeLimit }}
+          COMMAND_SOURCE: ${{ inputs.commandSource }}
           REQUESTED_AT: ${{ inputs.requestedAt }}
         run: |
           set -e
@@ -51,12 +85,17 @@ jobs:
           if [ -z "$requested_at" ]; then
             requested_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           fi
-          python scripts/c10_goal.py desired \
-            --desired-file desired/c10.json \
-            --actual-file actual/c10.json \
-            --command-id "$command_id" \
-            --goal-soc "$GOAL_SOC" \
-            --requested-at "$requested_at"
+          args=(desired
+            --desired-file desired/c10.json
+            --actual-file actual/c10.json
+            --command-id "$command_id"
+            --action "$ACTION"
+            --source "$COMMAND_SOURCE"
+            --requested-at "$requested_at")
+          if [ -n "$GOAL_SOC" ]; then args+=(--goal-soc "$GOAL_SOC"); fi
+          if [ -n "$CAP_SOC" ]; then args+=(--cap-soc "$CAP_SOC"); fi
+          if [ -n "$BASE_CHARGE_LIMIT" ]; then args+=(--base-charge-limit "$BASE_CHARGE_LIMIT"); fi
+          python scripts/c10_goal.py "${args[@]}"
 
       - name: Publiceer desired
         run: |
@@ -69,11 +108,17 @@ jobs:
           fi
           git add desired/c10.json
           git commit -m "C10 desired update"
+          basis=$(jq -r '.desiredVersion - 1' desired/c10.json)
           for poging in 1 2 3; do
             if git push origin main; then
               exit 0
             fi
             git fetch origin main
+            online=$(git show origin/main:desired/c10.json | jq -r '.desiredVersion // 0')
+            if [ "$online" != "$basis" ]; then
+              echo "Desired is tussentijds gewijzigd (basis $basis, online $online); publicatie afgebroken"
+              exit 1
+            fi
             git rebase origin/main
           done
           exit 1

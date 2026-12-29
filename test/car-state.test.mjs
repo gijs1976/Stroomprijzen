@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { goalCommandState, goalTarget } from "../js/car-state.js";
+import { commandState, goalCommandState, goalTarget } from "../js/car-state.js";
 
 const requestedAt = "2026-12-29T12:00:00+00:00";
 const desired = {
@@ -105,6 +105,31 @@ test("een afgerond commando is idle maar het persistente doel blijft", () => {
   assert.equal(goalCommandState(desired, status), "idle");
   assert.equal(goalTarget({ target: { goalSoc: 97 }, manual: { goalSoc: 94 } }), 97);
   assert.equal(goalTarget({ manual: { goalSoc: 94 } }), 94);
+});
+
+test("cap en laadacties gebruiken hun eigen bevestigingsvoorwaarde", () => {
+  const gevallen = [
+    ["cap-limit", { capSoc: 94 }, { chargeLimit: 94 }, { chargeLimit: 97 }],
+    ["charging-start", {}, { charging: true }, { charging: false }],
+    ["charging-stop", {}, { charging: false }, { charging: true }],
+    ["wake", {}, { asleep: false }, { asleep: true }],
+  ];
+  for (const [action, extra, goed, fout] of gevallen) {
+    const aanvraag = {
+      desiredVersion: 2,
+      manual: {
+        commandId: `cmd-${action}`,
+        action,
+        requestedAt,
+        baseStatusVersion: 4,
+        ...extra,
+      },
+    };
+    const basis = actual({ lastCommandId: `cmd-${action}` });
+    assert.equal(commandState(aanvraag, { ...basis, ...goed }), "confirmed");
+    assert.equal(commandState(aanvraag, { ...basis, ...fout }), "failed");
+    assert.equal(goalCommandState(aanvraag, { ...basis, ...goed }), "idle");
+  }
 });
 
 test("goalbevestiging gebruikt de ruwe limiet en niet de weergavewaarde", () => {

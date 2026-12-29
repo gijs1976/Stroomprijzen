@@ -2,13 +2,11 @@
 
 ## Status van dit document
 
-Dit document beschrijft het **oude app-model**, de fase 2 voor het
-goal-SOC-/cap-scenario en de tijdelijke C10-bridge. De nieuwe desired-state-backend
-staat in [`desired-state-model.md`](desired-state-model.md). C10-status en
-doel-SOC gebruiken die backend al in de app; Tesla en de overige C10-acties
-gebruiken het hieronder beschreven systeem nog. De oude Leapmotor-status- en
-commando-workflows delen de concurrency-groep `c10-driver` met de nieuwe driver
-en dispatchen daarna de nieuwe driver voor `actual/c10.json`.
+Dit document beschrijft het **legacy-model voor Tesla** en de historie van de
+eerdere C10-fasen. Alle C10-status, commando's en slimbeslissingen gebruiken nu
+het model in [`desired-state-model.md`](desired-state-model.md); de oude
+Leapmotor-workflows zijn verwijderd. Onderstaand model is dus niet meer de
+actuele C10-route.
 
 ## Architectuur en risico's
 
@@ -29,8 +27,8 @@ schreven meerdere workflows naar dezelfde bestanden:
 
 - `js/app.js` serialiseerde alleen commando's die vanuit de browser komen;
 - `scripts/slim_charging.py` voerde via `voer_commando()` ook zelf commando's uit;
-- `leapmotor-command.yml`, `tesla-command.yml`, `slim-charging.yml` en de
-  statusworkflows publiceerden status- en state-bestanden;
+- `tesla-command.yml`, `slim-charging.yml` en de statusworkflows publiceren op
+  de legacy-route status- en state-bestanden;
 - de publicatie gebruikt nog steeds git-pushes, waardoor een late, oudere
   statusrun een nieuwere stand kan overschrijven.
 
@@ -97,29 +95,26 @@ geïnterpreteerd.
    commandostaat en UI-regels. Auto-specifieke API-verschillen blijven in de
    respectieve commando- en statusadapters.
 
-## Geïmplementeerd in fase 2
+## Historie: geïmplementeerd in fase 2
 
 - De browser geeft handmatige commando's een unieke `commandId`, `commandSource`
   en `requestedAt`. De pending doelstatus in de app bevat dezelfde commandId;
   de Actions-runnaam maakt die ook zichtbaar.
-- Slim dispatcht via `scripts/command_queue.py` naar dezelfde
-  `leapmotor-command.yml`- of `tesla-command.yml`-workflow als de browser en
-  wacht op de specifieke run. De bestaande concurrency-groep serialiseert
-  browser en slim per auto.
+- Slim dispatcht voor Tesla via `scripts/command_queue.py` naar
+  `tesla-command.yml` en wacht op de specifieke run. C10 gebruikt niet langer
+  deze queue, maar `c10-desired.yml` en de geserialiseerde C10-driver.
 - Een niet-afgeronde handmatige run blokkeert een slim-actie. Als de pending
   status niet kan worden gelezen, wordt de slim-actie uit veiligheid overgeslagen.
 - Een C10-cap krijgt de limiet mee waarop de slim-beslissing is gebaseerd. Vlak
   voor het commando wordt de werkelijke auto-limiet opnieuw gelezen; bij een
   afwijkende of onbekende waarde volgt geen cap.
-- De slim-workflow blijft periodieke auto-status publiceren, maar alleen via een
+- De legacy slim-workflow publiceert alleen nog Tesla-status, via een
   merge-guard: een meting die niet nieuwer is dan de online status wint niet.
-  Bij `slim-state.json` wint daarnaast de online `limietHerstel`, zodat een oude
-  slim-run die niet over een nieuwer handmatig doel heen zet.
-- De C10-UI bevestigt een doel nu via `desiredVersion`, `lastCommandId` en de
-  commandostaat in `actual/c10.json`, en stopt bij confirmed of failed. Tesla
-  gebruikt nog de oude bevestiging via een verse status met de gewenste waarde.
-  Een latere slim-cap is voor de C10 geen nieuwe commando-fout: `rawChargeLimit`
-  en de persistente doelweergave blijven gescheiden.
+  Bij `slim-state.json` wint daarnaast de online `limietHerstel`.
+- Tesla gebruikt nog de oude bevestiging via een verse status met de gewenste
+  waarde. De C10-UI gebruikt de actie-specifieke commandostaat uit
+  `desired-state-model.md`; `rawChargeLimit` en de persistente doelweergave
+  blijven daarbij gescheiden.
 
 ## Eerste race-scenario: handmatig doel versus slim cap
 

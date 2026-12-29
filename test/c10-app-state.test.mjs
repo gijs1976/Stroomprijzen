@@ -3,7 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-import { goalCommandState, goalTarget } from "../js/car-state.js";
+import { commandState, goalCommandState, goalTarget } from "../js/car-state.js";
 
 const source = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const swSource = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
@@ -85,6 +85,10 @@ test("app gebruikt de nieuwe status-, desired- en dispatch-bestanden", () => {
   assert.match(source, /LEAP_STATUS_FILE = "actual\/c10\.json"/);
   assert.match(source, /LEAP_DESIRED_FILE = "desired\/c10\.json"/);
   assert.match(source, /goalSoc: String\(waarde\)/);
+  assert.match(source, /LEAP_COMMAND_URL = "https:\/\/api\.github\.com\/repos\/gijs1976\/Stroomprijzen\/actions\/workflows\/c10-desired\.yml\/dispatches"/);
+  assert.ok(!source.includes("leapmotor-command.yml"));
+  assert.ok(!source.includes('workflow.name === "Leapmotor status"'));
+  assert.match(source, /\["C10 driver", "C10 desired"\]/);
   assert.ok(!source.includes('haalStatusBestand("leap-status.json")'));
   const render = fragment("function renderLeapStatus", "\nasync function forceLeapPoll");
   assert.equal(render.split("verwerkC10DoelState(data)").length - 1, 1);
@@ -165,6 +169,116 @@ test("oude desired-state overschrijft een nieuw lokaal commando niet", () => {
   assert.equal(ctx.doelVerwacht.leap, pending);
 });
 
+test("een mislukt niet-doelcommando stopt de watch en toont de fout", () => {
+  const desiredAction = {
+    desiredVersion: 2,
+    manual: {
+      commandId: "cmd-start",
+      action: "charging-start",
+      requestedAt: "2026-12-29T12:00:00+00:00",
+      baseStatusVersion: 7,
+    },
+  };
+  const failed = actual({
+    statusVersion: 8,
+    lastCommandId: "cmd-start",
+    commandStatus: "failed",
+    error: "start failed",
+  });
+  let stops = 0;
+  const context = {
+    lastC10Desired: desiredAction,
+    lastC10Actual: failed,
+    commandState,
+    el: { leapText: { textContent: "" }, leapDot: { classList: classList() } },
+    leapPolling: true,
+    stopLeapWatch: () => { stops += 1; },
+  };
+  vm.createContext(context);
+  vm.runInContext(fragment("function verwerkC10ActieState", "\nfunction verwerkDoelLimiet"), context);
+  context.verwerkC10ActieState(failed);
+  assert.equal(stops, 1);
+  assert.equal(context.el.leapText.textContent, "start failed");
+});
+
+test("een mislukt startcommando omzeilt de optimistische watch niet", async () => {
+  const nu = Date.now();
+  const desiredAction = {
+    desiredVersion: 2,
+    manual: {
+      commandId: "cmd-start",
+      action: "charging-start",
+      requestedAt: new Date(nu - 1000).toISOString(),
+      baseStatusVersion: 7,
+    },
+  };
+  const failed = {
+    statusVersion: 8,
+    lastCommandId: "cmd-start",
+    commandStatus: "failed",
+    charging: false,
+    dataTimestamp: new Date(nu).toISOString(),
+    updatedAt: new Date(nu).toISOString(),
+  };
+  let tick;
+  let renders = 0;
+  const context = {
+    console,
+    Date,
+    commandState,
+    lastC10Desired: desiredAction,
+    lastC10Actual: failed,
+    leapWatchTimer: null,
+    leapWatchStop: null,
+    leapPolling: false,
+    doelVerwacht: { leap: null },
+    el: { leapDot: { classList: classList() }, leapText: { textContent: "" } },
+    clearInterval: () => {},
+    pollEvery: fn => { tick = fn; return 1; },
+    leesLeapState: async () => failed,
+    renderLeapStatus: () => { renders += 1; },
+    loadLeapStatus: async () => failed,
+  };
+  vm.createContext(context);
+  vm.runInContext(fragment("function watchLeapStatus", "\nlet leapCommandQueue"), context);
+  context.watchLeapStatus("oud", "charging", true);
+  assert.equal(typeof tick, "function");
+  await tick();
+  assert.equal(renders, 1);
+  assert.equal(context.leapPolling, false);
+  assert.equal(context.leapWatchTimer, null);
+});
+
+test("C10 slimDecision werkt de laadblokken uit actual bij", () => {
+  const context = {
+    slimCentraal: {
+      c10DecisionUpdatedAt: "",
+      laadblokken: { leap: null },
+      laatsteSoc: { leap: null },
+      laatsteLimiet: { leap: null },
+      teLangzaam: { leap: "" },
+      appLaden: { leap: false },
+      laatsteSlimStop: { leap: null },
+      laatsteSlimStopSoc: { leap: null },
+    },
+  };
+  vm.createContext(context);
+  vm.runInContext(fragment("function werkC10SlimDecisionBij", "\nfunction renderLeapStatus"), context);
+  context.werkC10SlimDecisionBij({
+    slimDecision: {
+      updatedAt: "2026-12-29T12:05:00+00:00",
+      laadblokken: { uren: [123, 456], melding: "", nodig: 2 },
+      laatsteSoc: 95,
+      laatsteLimiet: 97,
+      appLaden: false,
+    },
+  });
+  assert.equal(context.slimCentraal.c10DecisionUpdatedAt, "2026-12-29T12:05:00+00:00");
+  assert.deepEqual([...context.slimCentraal.laadblokken.leap.uren], [123, 456]);
+  assert.equal(context.slimCentraal.laatsteSoc.leap, 95);
+  assert.equal(context.slimCentraal.laatsteLimiet.leap, 97);
+});
+
 test("wake wacht op een verse actual in plaats van de oude status", async () => {
   const oud = { updatedAt: "2026-12-29T11:59:00+00:00" };
   const vers = { updatedAt: "2026-12-29T12:01:00+00:00" };
@@ -173,6 +287,9 @@ test("wake wacht op een verse actual in plaats van de oude status", async () => 
     el: { leapText: { textContent: "" }, teslaText: { textContent: "" } },
     loadLeapStatus: async () => (++calls === 1 ? oud : vers),
     loadTeslaStatus: async () => { throw new Error("Tesla niet verwacht"); },
+    lastC10Desired: null,
+    lastC10Actual: null,
+    commandState,
     setTimeout: resolve => resolve(),
     Date,
   };
@@ -181,6 +298,30 @@ test("wake wacht op een verse actual in plaats van de oude status", async () => 
   await context.leesStatusNaWake("leap", Date.parse("2026-12-29T12:00:00+00:00"));
   assert.equal(calls, 2);
   assert.equal(context.el.leapText.textContent, "");
+});
+
+test("resterende C10-acties gebruiken ook c10-desired", async () => {
+  const calls = [];
+  const context = {
+    LEAP_COMMAND_URL: "https://example.test/desired",
+    leapCommandQueue: Promise.resolve(),
+    stopLeapWatch: () => {},
+    readLeapPat: () => null,
+    dispatchWorkflow: async (url, inputs) => {
+      calls.push({ url, inputs });
+      return { ok: true };
+    },
+  };
+  vm.createContext(context);
+  vm.runInContext(fragment("function dispatchLeapCommand", "\nasync function leapCommand"), context);
+  await context.dispatchLeapCommand({ actie: "charging-start" }, false, "cmd-start");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://example.test/desired");
+  assert.equal(calls[0].inputs.action, "charging-start");
+  assert.equal(calls[0].inputs.commandId, "cmd-start");
+  assert.equal(calls[0].inputs.goalSoc, "");
+  assert.ok(!("actie" in calls[0].inputs));
+  assert.ok(!("clientId" in calls[0].inputs));
 });
 
 test("C10 desired dispatcht goalSoc, commandId en requestedAt", async () => {
@@ -199,6 +340,12 @@ test("C10 desired dispatcht goalSoc, commandId en requestedAt", async () => {
   await context.dispatchC10Doel(97, { commandId: "cmd-97", requestedAt: "2026-12-29T12:00:00Z" });
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{
     url: "https://example.test/desired",
-    inputs: { goalSoc: "97", commandId: "cmd-97", requestedAt: "2026-12-29T12:00:00Z" },
+    inputs: {
+      action: "set-goal",
+      goalSoc: "97",
+      commandId: "cmd-97",
+      commandSource: "manual",
+      requestedAt: "2026-12-29T12:00:00Z",
+    },
   }]);
 });

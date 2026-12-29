@@ -3,6 +3,7 @@ import copy
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -150,30 +151,41 @@ class WorkflowTest(unittest.TestCase):
 
     def test_desired_wordt_voor_dispatch_gecommit(self):
         workflow = self.lees("c10-desired.yml")
-        desired = workflow.index("python scripts/c10_goal.py desired")
+        desired = workflow.index("args=(desired")
         publiceer = workflow.index("- name: Publiceer desired")
         dispatch = workflow.index("- name: Start C10-driver")
         self.assertLess(desired, publiceer)
         self.assertLess(publiceer, dispatch)
+        self.assertIn("python scripts/c10_goal.py \"${args[@]}\"", workflow)
         self.assertIn("git commit -m \"C10 desired update\"", workflow)
+        self.assertIn("online=$(git show origin/main:desired/c10.json", workflow)
+        self.assertIn("if [ \"$online\" != \"$basis\" ]", workflow)
         self.assertIn("gh workflow run c10-driver.yml", workflow)
 
-    def test_oude_c10_runs_delen_de_nieuwe_concurrency_groep(self):
-        self.assertIn("group: c10-driver", self.lees("leapmotor-status.yml"))
-        self.assertIn("group: c10-driver", self.lees("leapmotor-command.yml"))
-        self.assertIn("group: slim-charging", self.lees("slim-charging.yml"))
+    def test_oude_c10_workflows_zijn_verdwenen(self):
+        root = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+        self.assertFalse((root / "leapmotor-status.yml").exists())
+        self.assertFalse((root / "leapmotor-command.yml").exists())
 
-    def test_oude_commandos_werken_slim_en_actual_bij_zonder_oude_statusrun(self):
-        workflow = self.lees("leapmotor-command.yml")
-        self.assertIn("gh workflow run \"Slim laden\"", workflow)
-        self.assertIn("gh workflow run c10-driver.yml", workflow)
-        self.assertNotIn("gh workflow run \"Leapmotor status\"", workflow)
-        self.assertNotIn("inputs.actie != 'wake'", workflow)
+    def test_legacy_slim_en_tesla_status_doen_alleen_nog_tesla(self):
+        workflow = self.lees("slim-charging.yml")
+        self.assertNotIn("leapmotor", workflow.lower())
+        self.assertNotIn("leap-status.json", workflow)
+        self.assertNotIn("c10-driver.yml", workflow)
+        script = (Path(__file__).resolve().parent.parent / "scripts" / "slim_charging.py").read_text(encoding="utf-8")
+        self.assertIn('LEGACY_CARS = ("tesla",)', script)
+        tesla = self.lees("tesla-status.yml")
+        self.assertIn(".slim.tesla // false", tesla)
+        self.assertNotIn("[.slim.leap", tesla)
+        instellingen = self.lees("slim-instellingen.yml")
+        self.assertIn("gh workflow run c10-driver.yml", instellingen)
+        self.assertIn(".slim.tesla // false", instellingen)
 
-    def test_oude_status_en_slim_werken_ook_nieuwe_actual_bij(self):
-        for naam in ("leapmotor-status.yml", "slim-charging.yml"):
-            with self.subTest(workflow=naam):
-                self.assertIn("gh workflow run c10-driver.yml", self.lees(naam))
+    def test_cache_save_en_volledige_login_zijn_expliciet(self):
+        workflow = self.lees("c10-driver.yml")
+        self.assertIn("steps.driver.outputs.cache-save", workflow)
+        self.assertIn("C10_FORCE_LOGIN", workflow)
+        self.assertIn("forceLogin", workflow)
 
 
 class ActualPublisherTest(unittest.TestCase):
@@ -204,6 +216,66 @@ class ActualPublisherTest(unittest.TestCase):
         self.assertEqual(push_calls, 2)
         git_commando_regels = [aanroep.args for aanroep in publisher._git.call_args_list]
         self.assertIn(("rebase", "origin/main"), git_commando_regels)
+
+
+class DesiredPublisherTest(unittest.TestCase):
+    def test_een_al_gewijzigde_remote_desired_wordt_niet_overschreven(self):
+        publisher = c10_driver.DesiredPublisher("desired/c10.json")
+        publisher._git = Mock(side_effect=[
+            Mock(returncode=0, stdout=""),
+            Mock(returncode=0, stdout='{"desiredVersion": 2}'),
+        ])
+        with patch.object(c10_driver, "write_json") as schrijf:
+            with self.assertRaisesRegex(RuntimeError, "tussentijds gewijzigd"):
+                publisher.publish({"desiredVersion": 2})
+        schrijf.assert_not_called()
+
+    def test_pushrace_met_een_andere_desired_stopt_vóór_rebase(self):
+        publisher = c10_driver.DesiredPublisher("desired/c10.json")
+        calls = []
+        show_calls = 0
+
+        def git(*args, check=True):
+            nonlocal show_calls
+            calls.append(args)
+            if args[0] == "show":
+                show_calls += 1
+                version = 1 if show_calls == 1 else 2
+                return Mock(returncode=0, stdout=f'{{"desiredVersion": {version}}}')
+            if args[0] == "status":
+                return Mock(returncode=0, stdout=" M desired/c10.json")
+            if args[0] == "push":
+                return Mock(returncode=1, stdout="")
+            return Mock(returncode=0, stdout="")
+
+        publisher._git = Mock(side_effect=git)
+        with patch.object(c10_driver, "write_json"):
+            with self.assertRaisesRegex(RuntimeError, "tussentijds gewijzigd"):
+                publisher.publish({"desiredVersion": 2})
+        self.assertNotIn(("rebase", "origin/main"), calls)
+
+    def test_een_botupdate_aan_een_ander_bestand_mag_wel_rebasen(self):
+        publisher = c10_driver.DesiredPublisher("desired/c10.json")
+        calls = []
+        push_calls = 0
+
+        def git(*args, check=True):
+            nonlocal push_calls
+            calls.append(args)
+            if args[0] == "show":
+                return Mock(returncode=0, stdout='{"desiredVersion": 1}')
+            if args[0] == "status":
+                return Mock(returncode=0, stdout=" M desired/c10.json")
+            if args[0] == "push":
+                push_calls += 1
+                return Mock(returncode=1 if push_calls == 1 else 0, stdout="")
+            return Mock(returncode=0, stdout="")
+
+        publisher._git = Mock(side_effect=git)
+        with patch.object(c10_driver, "write_json"):
+            self.assertTrue(publisher.publish({"desiredVersion": 2}))
+        self.assertEqual(push_calls, 2)
+        self.assertIn(("rebase", "origin/main"), calls)
 
 
 class DriverTest(unittest.TestCase):
@@ -328,6 +400,307 @@ class DriverTest(unittest.TestCase):
         with patch.dict(os.environ, {"LEAPMOTOR_USERNAME": "", "LEAPMOTOR_PASSWORD": ""}):
             with self.assertRaisesRegex(RuntimeError, "LEAPMOTOR_USERNAME"):
                 c10_driver.build_real_adapter()
+
+
+class SlimAdapter:
+    def __init__(self, events):
+        self.events = events
+        self.charge_limit = 97
+        self.charging = False
+        self.asleep = False
+        self.commands = []
+
+    def read_status(self):
+        self.events.append(("read", self.charge_limit))
+        timestamp = (T0 + timedelta(minutes=3)).isoformat()
+        return {
+            "chargeLimit": self.charge_limit,
+            "rawChargeLimit": self.charge_limit,
+            "soc": 95,
+            "charging": self.charging,
+            "asleep": self.asleep,
+            "dataTimestamp": timestamp,
+            "updatedAt": timestamp,
+        }
+
+    def execute_command(self, manual, measurement):
+        del measurement
+        self.events.append(("command", manual["action"]))
+        self.commands.append(copy.deepcopy(manual))
+        if manual["action"] == "cap-limit":
+            self.charge_limit = manual["capSoc"]
+        elif manual["action"] == "charging-start":
+            self.charging = True
+        elif manual["action"] == "charging-stop":
+            self.charging = False
+        elif manual["action"] == "wake":
+            self.asleep = False
+        return self.read_status()
+
+
+class SlimDriverTest(unittest.TestCase):
+    def remote(self):
+        return FakeRemote({
+            "desired/c10.json": {
+                "desiredVersion": 1,
+                "target": {"goalSoc": 97},
+                "manual": {},
+                "slim": {"enabled": True},
+            },
+            "actual/c10.json": online(),
+            "slim-state.json": {"slim": {"leap": True}},
+        })
+
+    def decider(self, desired, slim_state, actual, now):
+        del desired, slim_state, now
+        self.assertEqual(actual["rawChargeLimit"], 97)
+        return {
+            "presentation": {"enabled": True, "laadblokken": {"uren": [123], "melding": "", "nodig": 1}},
+            "command": {
+                "action": "cap-limit",
+                "source": "slim",
+                "capSoc": 94,
+                "baseChargeLimit": 97,
+            },
+        }
+
+    def test_observatie_en_desired_worden_vóór_het_commando_gepubliceerd(self):
+        events = []
+        remote = self.remote()
+        adapter = SlimAdapter(events)
+        publisher = Mock()
+        publisher.publish.side_effect = lambda actual: events.append(
+            ("actual", actual["statusVersion"], actual.get("commandStatus"))
+        )
+        desired_publisher = Mock()
+
+        def publish_desired(requested):
+            events.append(("desired", requested["manual"]["action"]))
+            remote.data["desired/c10.json"] = copy.deepcopy(requested)
+
+        desired_publisher.publish.side_effect = publish_desired
+        actual, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), publisher,
+            desired_publisher=desired_publisher, slim_decider=self.decider,
+        )
+        self.assertEqual(state, "confirmed")
+        self.assertEqual(actual["rawChargeLimit"], 94)
+        self.assertEqual(actual["commandAction"], "cap-limit")
+        self.assertEqual(actual["slimDecision"]["commandStatus"], "confirmed")
+        self.assertEqual(adapter.commands[0]["action"], "cap-limit")
+        self.assertLess(events.index(("desired", "cap-limit")), events.index(("command", "cap-limit")))
+        self.assertEqual(events[0], ("read", 97))
+        self.assertIn(("actual", 3, None), events)
+        self.assertLess(events.index(("actual", 3, None)), events.index(("desired", "cap-limit")))
+
+    def test_mislukte_desired_publicatie_blokkeert_het_auto_commando(self):
+        events = []
+        remote = self.remote()
+        adapter = SlimAdapter(events)
+        desired_publisher = Mock()
+        desired_publisher.publish.side_effect = RuntimeError("desired push mislukt")
+        with self.assertRaisesRegex(RuntimeError, "desired push mislukt"):
+            c10_driver.run_driver(
+                args(), remote, adapter, T0 + timedelta(minutes=2), Mock(),
+                desired_publisher=desired_publisher, slim_decider=self.decider,
+            )
+        self.assertEqual(adapter.commands, [])
+
+    def test_observatie_na_een_failed_cap_maakt_opnieuw_slim_beslissen_mogelijk(self):
+        basis = online()
+        basis.update({"chargeLimit": 97, "rawChargeLimit": 97, "soc": 95})
+        requested = c10_goal.new_desired(
+            {}, basis, "cap-1", None, T0.isoformat(),
+            action="cap-limit", cap_soc=94, base_charge_limit=97, source="slim",
+        )
+        failed = {
+            **basis,
+            "statusVersion": 3,
+            "lastCommandId": "cap-1",
+            "commandStatus": "failed",
+            "commandAction": "cap-limit",
+            "error": "cap stale",
+            "dataTimestamp": (T0 + timedelta(seconds=1)).isoformat(),
+            "updatedAt": (T0 + timedelta(seconds=1)).isoformat(),
+        }
+        remote = FakeRemote({
+            "desired/c10.json": requested,
+            "actual/c10.json": failed,
+            "slim-state.json": {"slim": {"leap": True}},
+        })
+        adapter = SlimAdapter([])
+        publisher = Mock()
+        desired_publisher = Mock()
+        decider = Mock(return_value={
+            "presentation": {"enabled": True, "laadblokken": {"uren": []}},
+            "command": None,
+        })
+        actual, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), publisher,
+            desired_publisher=desired_publisher, slim_decider=decider,
+        )
+        self.assertEqual(state, "observed")
+        self.assertEqual(actual["completedDesiredVersion"], requested["desiredVersion"])
+        self.assertEqual(c10_goal.evaluate_command(requested, actual), "idle")
+        decider.assert_called_once()
+        desired_publisher.publish.assert_not_called()
+
+    def test_een_mislukt_stop_herstelt_de_vorige_app_laden_en_stop_historiek(self):
+        remote = self.remote()
+        vorige = {
+            "enabled": True,
+            "appLaden": True,
+            "updatedAt": "oud",
+            "laatsteSlimStop": "stop-eerder",
+            "laatsteSlimStopSoc": 90,
+        }
+        remote.data["actual/c10.json"]["slimDecision"] = vorige
+        adapter = SlimAdapter([])
+        adapter.charging = True
+        readback = {
+            "chargeLimit": 97,
+            "rawChargeLimit": 97,
+            "soc": 95,
+            "charging": True,
+            "asleep": False,
+            "dataTimestamp": (T0 + timedelta(minutes=3)).isoformat(),
+            "updatedAt": (T0 + timedelta(minutes=3)).isoformat(),
+        }
+        now = T0 + timedelta(minutes=2)
+
+        def decider(desired, slim_state, actual, moment):
+            del desired, slim_state, actual, moment
+            return {
+                "presentation": {
+                    "enabled": True,
+                    "updatedAt": now.isoformat(),
+                    "appLaden": False,
+                    "laatsteSlimStop": now.isoformat(),
+                    "laatsteSlimStopSoc": 95,
+                    "laadblokken": {"uren": []},
+                },
+                "command": {"action": "charging-stop", "source": "slim"},
+            }
+
+        desired_publisher = Mock()
+        desired_publisher.publish.side_effect = lambda requested: remote.data.__setitem__(
+            "desired/c10.json", copy.deepcopy(requested)
+        )
+        with patch.object(SlimAdapter, "execute_command", return_value=readback):
+            actual, state = c10_driver.run_driver(
+                args(), remote, adapter, now, Mock(),
+                desired_publisher=desired_publisher, slim_decider=decider,
+            )
+        self.assertEqual(state, "failed")
+        self.assertEqual(actual["slimDecision"]["commandStatus"], "failed")
+        self.assertTrue(actual["slimDecision"]["appLaden"])
+        self.assertEqual(actual["slimDecision"]["laatsteSlimStop"], "stop-eerder")
+        self.assertEqual(actual["slimDecision"]["laatsteSlimStopSoc"], 90)
+
+    def test_de_eerdere_slim_decision_is_beschikbaar_voor_de_volgende_beslissing(self):
+        remote = self.remote()
+        vorige = {"enabled": True, "appLaden": True, "updatedAt": "oud"}
+        remote.data["actual/c10.json"]["slimDecision"] = vorige
+        adapter = SlimAdapter([])
+        gezien = []
+
+        def decider(desired, slim_state, actual, now):
+            del desired, slim_state, now
+            gezien.append(copy.deepcopy(actual["slimDecision"]))
+            return {
+                "presentation": {"enabled": True, "appLaden": True, "laadblokken": {"uren": []}},
+                "command": None,
+            }
+
+        actual, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), Mock(),
+            desired_publisher=Mock(), slim_decider=decider,
+        )
+        self.assertEqual(state, "observed")
+        self.assertEqual(gezien, [vorige])
+        self.assertEqual(actual["slimDecision"]["appLaden"], True)
+        self.assertNotEqual(actual["slimDecision"], vorige)
+
+    def test_een_slimfout_behoudt_de_laatste_geldige_beslissing_en_zijn_tijd(self):
+        remote = self.remote()
+        vorige = {
+            "enabled": True,
+            "appLaden": True,
+            "updatedAt": "oud",
+            "laadblokken": {"uren": [123], "melding": "", "nodig": 1},
+            "laatsteSlimStop": "stop-eerder",
+        }
+        remote.data["actual/c10.json"]["slimDecision"] = vorige
+        adapter = SlimAdapter([])
+        decider = Mock(side_effect=ValueError("geheim-detail"))
+        desired_publisher = Mock()
+        now = T0 + timedelta(minutes=2)
+        actual, state = c10_driver.run_driver(
+            args(), remote, adapter, now, Mock(),
+            desired_publisher=desired_publisher, slim_decider=decider,
+        )
+        self.assertEqual(state, "observed")
+        self.assertEqual(actual["slimDecision"]["updatedAt"], "oud")
+        self.assertEqual(actual["slimDecision"]["errorUpdatedAt"], now.isoformat())
+        self.assertEqual(actual["slimDecision"]["error"], "ValueError")
+        self.assertEqual(actual["slimDecision"]["laadblokken"], vorige["laadblokken"])
+        self.assertEqual(actual["slimDecision"]["laatsteSlimStop"], "stop-eerder")
+        self.assertNotIn("geheim-detail", str(actual))
+        desired_publisher.publish.assert_not_called()
+
+    def test_zonder_actie_wordt_alleen_de_beslissing_gepubliceerd(self):
+        remote = self.remote()
+        adapter = SlimAdapter([])
+        desired_publisher = Mock()
+        publisher = Mock()
+
+        def geen_actie(desired, slim_state, actual, now):
+            del desired, slim_state, actual, now
+            return {"presentation": {"enabled": False, "laadblokken": {"uren": []}}, "command": None}
+
+        actual, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), publisher,
+            desired_publisher=desired_publisher, slim_decider=geen_actie,
+        )
+        self.assertEqual(state, "observed")
+        self.assertFalse(actual["slimDecision"]["enabled"])
+        desired_publisher.publish.assert_not_called()
+        self.assertEqual(adapter.commands, [])
+
+
+class MainTest(unittest.TestCase):
+    def draai_met_state(self, state):
+        adapter = Mock()
+        adapter.auth_summary.return_value = {}
+        with tempfile.TemporaryDirectory() as root:
+            output = Path(root) / "github-output"
+            output.touch()
+            with (
+                patch.object(c10_driver, "build_real_adapter", return_value=adapter),
+                patch.object(c10_driver.RemoteState, "fetch"),
+                patch.object(
+                    c10_driver,
+                    "run_driver",
+                    return_value=({"statusVersion": 1}, state),
+                ),
+                patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}),
+            ):
+                resultaat = c10_driver.main([])
+            return resultaat, adapter, output.read_text(encoding="utf-8")
+
+    def test_failed_en_stale_slaan_de_sessie_niet_op(self):
+        for state in ("failed", "stale"):
+            with self.subTest(state=state):
+                resultaat, adapter, output = self.draai_met_state(state)
+                self.assertEqual(resultaat, 1 if state == "failed" else 2)
+                adapter.close.assert_called_once_with(save=False)
+                self.assertEqual(output, "")
+
+    def test_een_afgeronde_observatie_slaat_de_sessie_wel_op(self):
+        resultaat, adapter, output = self.draai_met_state("observed")
+        self.assertEqual(resultaat, 0)
+        adapter.close.assert_called_once_with(save=True)
+        self.assertEqual(output, "cache-save=true\n")
 
 
 if __name__ == "__main__":

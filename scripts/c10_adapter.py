@@ -5,11 +5,19 @@ import logging
 import os
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
-from leapmotor_api import LeapmotorApiClient
+from leapmotor_api import LeapmotorApiClient, LeapmotorApiError
 
 from c10_bridge import presenteer_doel
+from c10_goal import (
+    COMMAND_TIMEOUTS,
+    actual_goal_value,
+    cap_soc_voor_status,
+    command_action,
+    measurement_confirms,
+)
 from leapmotor_command import is_token_fout, zet_laadplan
 from leapmotor_status import verzamel_status
 
@@ -41,6 +49,15 @@ class C10ApiClient(LeapmotorApiClient):
     def token_refresh(self):
         self.refresh_calls += 1
         super().token_refresh()
+
+    def _retry_on_token_expiry(self, func, *args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except LeapmotorApiError as fout:
+            if "token" not in str(fout).lower():
+                raise
+            self.token_refresh()
+            return func(*args, **kwargs)
 
 
 class SessionStore:
@@ -138,6 +155,7 @@ class C10Adapter:
         app_key_path,
         client_factory=C10ApiClient,
         vin=None,
+        force_login=False,
     ):
         self.session_store = session_store
         self.username = username
@@ -147,6 +165,7 @@ class C10Adapter:
         self.app_key_path = app_key_path
         self.client_factory = client_factory
         self.vin = vin
+        self.force_login = bool(force_login)
         self.client = None
         self.vehicle = None
         self.session_state = "new"
@@ -161,13 +180,16 @@ class C10Adapter:
         if self.client is not None:
             return
         restored = self.session_store.load()
+        device_id = (restored or {}).get("deviceId")
+        if self.force_login:
+            restored = None
         self.client = self.client_factory(
             username=self.username,
             password=self.password,
             app_cert_path=self.app_cert_path,
             app_key_path=self.app_key_path,
             operation_password=self.pin or None,
-            device_id=(restored or {}).get("deviceId"),
+            device_id=device_id,
         )
         if restored is None:
             self.session_state = "login"
@@ -219,19 +241,66 @@ class C10Adapter:
         with contextlib.redirect_stdout(io.StringIO()):
             return zet_laadplan(self.client, vin, goal)
 
-    def set_goal(self, goal, command_id):
-        del command_id
+    def _require_pin(self):
         if not self.pin:
             raise PermissionError("LEAPMOTOR_PIN ontbreekt")
-        self._ensure_client()
-        vin = self._get_vehicle().vin
+
+    def _met_token_refresh(self, func):
         try:
-            return self._zet_laadplan(vin, goal)
+            return func()
         except Exception as fout:
             if not is_token_fout(fout):
                 raise
             self.client.token_refresh()
-            return self._zet_laadplan(vin, goal)
+            return func()
+
+    def set_goal(self, goal, command_id):
+        del command_id
+        self._require_pin()
+        self._ensure_client()
+        vin = self._get_vehicle().vin
+        return self._met_token_refresh(lambda: self._zet_laadplan(vin, goal))
+
+    def execute_command(self, manual, measurement):
+        self._require_pin()
+        self._ensure_client()
+        action = command_action(manual)
+        vin = self._get_vehicle().vin
+        if action == "set-goal":
+            self.set_goal(manual["goalSoc"], manual["commandId"])
+        elif action == "wake":
+            self._met_token_refresh(lambda: self.client.unlock_vehicle(vin))
+            time.sleep(2)
+            self._met_token_refresh(lambda: self.client.lock_vehicle(vin))
+        elif action == "charging-start":
+            if self.target_soc is not None:
+                self._met_token_refresh(lambda: self._zet_laadplan(vin, self.target_soc))
+            self._met_token_refresh(lambda: self.client.start_charging(vin))
+        elif action in ("charging-stop", "cap-limit"):
+            cap = cap_soc_voor_status(measurement)
+            if cap is None:
+                raise RuntimeError("SOC ontbreekt voor een veilige cap")
+            if action == "cap-limit":
+                basis = manual.get("baseChargeLimit")
+                if basis is not None and actual_goal_value(measurement) != basis:
+                    raise RuntimeError("Cap-basis is gewijzigd; commando niet verstuurd")
+                if cap != manual.get("capSoc"):
+                    raise RuntimeError("Cap-doel is gewijzigd; commando niet verstuurd")
+            self._met_token_refresh(lambda: self._zet_laadplan(vin, cap))
+        else:
+            raise ValueError(f"Onbekende C10-actie: {action}")
+        return self._wait_for_confirmation(manual)
+
+    def _wait_for_confirmation(self, manual):
+        action = command_action(manual)
+        deadline = time.monotonic() + COMMAND_TIMEOUTS[action]
+        while True:
+            status = self.read_status()
+            if measurement_confirms(manual, status):
+                return status
+            if time.monotonic() >= deadline:
+                return status
+            time.sleep(5)
 
     def auth_summary(self):
         return {
@@ -240,12 +309,12 @@ class C10Adapter:
             "refreshes": getattr(self.client, "refresh_calls", 0),
         }
 
-    def close(self):
+    def close(self, save=True):
         if self.client is None:
             return
         client = self.client
         try:
-            if getattr(client, "token", None):
+            if save and getattr(client, "token", None):
                 self.session_store.save(client, self.vin)
         finally:
             client.close()

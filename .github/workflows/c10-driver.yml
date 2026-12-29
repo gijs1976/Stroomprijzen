@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      forceLogin:
+        description: "Eenmalig expliciet volledig inloggen en de sessie vervangen"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: c10-driver
@@ -64,13 +70,14 @@ jobs:
           LEAPMOTOR_PIN: ${{ secrets.LEAPMOTOR_PIN }}
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}
+          C10_FORCE_LOGIN: ${{ inputs.forceLogin }}
         run: python scripts/c10_driver.py
 
       - name: Controleer sessiecache
         if: always()
         id: session
         run: |
-          if [ -f "$C10_SESSION_DIR/session.json" ]; then
+          if [ "${{ steps.driver.outputs.cache-save }}" = "true" ] && [ -f "$C10_SESSION_DIR/session.json" ]; then
             echo "save=true" >> "$GITHUB_OUTPUT"
           else
             echo "save=false" >> "$GITHUB_OUTPUT"

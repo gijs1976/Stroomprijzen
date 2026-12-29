@@ -8,8 +8,8 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=447";
-import { goalCommandState, goalTarget } from "./car-state.js?v=447";
+} from "./prices.js?v=448";
+import { commandState, goalCommandState, goalTarget } from "./car-state.js?v=448";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -51,7 +51,7 @@ const LEAP_TIJD_KEY = "stroomprijzen.leap-tijd.v1";
 const TESLA_TIJD_KEY = "stroomprijzen.tesla-tijd.v1";
 const MIN_SOC_KEYS = { leap: "stroomprijzen.min-soc-leap.v1", tesla: "stroomprijzen.min-soc-tesla.v1" };
 const MIN_SOC_DEFAULTS = { leap: 50, tesla: 20 }; // C10 min. 50% (kan niet stoppen lager), Max default 20
-const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
+const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/c10-desired.yml/dispatches";
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
 const REPO_CONTENTS_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/contents";
 const REPO_RAW_URL = "https://raw.githubusercontent.com/gijs1976/Stroomprijzen/main";
@@ -100,6 +100,7 @@ const slimCentraal = {
   minSoc: { leap: 50, tesla: 20 }, // C10 kan niet stoppen onder 50%; Max default 20
   laadblokken: { leap: null, tesla: null },
   updatedAt: "",
+  c10DecisionUpdatedAt: "",
 };
 
 const laadBlokken = { leap: null, tesla: null };
@@ -374,7 +375,10 @@ function blokVoorAuto(naam) {
   }
   const eindTijd = slimCentraal.eindtijd?.[naam] || "";
   const server = slimCentraal.laadblokken?.[naam];
-  const serverMs = Date.parse(slimCentraal.updatedAt || "");
+  const serverTijd = naam === "leap"
+    ? slimCentraal.c10DecisionUpdatedAt || slimCentraal.updatedAt
+    : slimCentraal.updatedAt;
+  const serverMs = Date.parse(serverTijd || "");
   const gebruikServer = server
     && Array.isArray(server.uren)
     && Number.isFinite(serverMs)
@@ -1152,10 +1156,10 @@ async function controleerSlimStop(naam, tag, opnieuw) {
   slimStopChecks.add(sleutel);
   try {
     const data = await haalStatusBestand("slim-state.json");
-    if (data && data.laatsteSlimStop && typeof data.laatsteSlimStop === "object") {
+    if (naam === "tesla" && data && data.laatsteSlimStop && typeof data.laatsteSlimStop === "object") {
       slimCentraal.laatsteSlimStop = { ...slimCentraal.laatsteSlimStop, ...data.laatsteSlimStop };
     }
-    if (data && data.laatsteSlimStopSoc && typeof data.laatsteSlimStopSoc === "object") {
+    if (naam === "tesla" && data && data.laatsteSlimStopSoc && typeof data.laatsteSlimStopSoc === "object") {
       slimCentraal.laatsteSlimStopSoc = { ...slimCentraal.laatsteSlimStopSoc, ...data.laatsteSlimStopSoc };
     }
   } catch {}
@@ -1199,6 +1203,7 @@ async function leesLeapState() {
     haalStatusBestand(LEAP_DESIRED_FILE),
     haalStatusBestand(LEAP_STATUS_FILE),
   ]);
+  if (!desired || !data) throw new Error("C10 desired of actual ontbreekt");
   lastC10Desired = desired;
   lastC10Actual = data;
   return data;
@@ -1473,9 +1478,33 @@ async function werkPlaatsBij(naam, data) {
 //    vs scripts/tesla_command.py, niet in deze render-functies.
 // 6. Het gedeelde PAT-invoerveld (el.leapToken) wordt alleen in de C10-render
 //    verborgen.
+function werkC10SlimDecisionBij(data) {
+  const decision = data?.slimDecision;
+  if (!decision || typeof decision !== "object") return;
+  slimCentraal.c10DecisionUpdatedAt = typeof decision.updatedAt === "string" ? decision.updatedAt : "";
+  if (decision.laadblokken && Array.isArray(decision.laadblokken.uren)) {
+    slimCentraal.laadblokken.leap = {
+      uren: decision.laadblokken.uren.filter(Number.isFinite),
+      melding: typeof decision.laadblokken.melding === "string" ? decision.laadblokken.melding : "",
+      nodig: Number.isFinite(decision.laadblokken.nodig) ? decision.laadblokken.nodig : null,
+    };
+  }
+  for (const [key, value] of [
+    ["laatsteSoc", decision.laatsteSoc],
+    ["laatsteLimiet", decision.laatsteLimiet],
+    ["teLangzaam", decision.teLangzaam],
+    ["appLaden", decision.appLaden],
+    ["laatsteSlimStop", decision.laatsteSlimStop],
+    ["laatsteSlimStopSoc", decision.laatsteSlimStopSoc],
+  ]) {
+    if (value !== undefined) slimCentraal[key].leap = value;
+  }
+}
+
 function renderLeapStatus(data) {
   lastLeapData = data;
   verwerkC10DoelState(data);
+  werkC10SlimDecisionBij(data);
   beheerAppLaden("leap", LEAP_APPLADEN_KEY, data);
   const wasLadenTijd = leapWasLaden;
   const onverwacht = wasLadenTijd !== null
@@ -1631,6 +1660,10 @@ function renderLeapStatus(data) {
       : "Laden starten of stoppen";
   el.leapCharge.title = vakTitel;
   el.leapCharge.setAttribute("aria-label", vakTitel);
+  if (data.slimDecision?.error) {
+    zetSlimMelding(el.leapSlimMsg, `Slim laden kon niet worden berekend (${data.slimDecision.error})`, "slim-msg waarschuwing");
+  }
+  verwerkC10ActieState(data);
   el.leapStatus.hidden = false;
   minLadenBijOpen("leap");
   if (state.days.size > 0) render();
@@ -1685,7 +1718,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v447";
+const APP_VERSION = "v448";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2644,8 +2677,18 @@ async function leesStatusNaWake(naam, gestart) {
   if (naam === "leap") {
     const deadline = Date.now() + 240000;
     while (Date.now() < deadline) {
-      const statusMs = data ? Date.parse(data.updatedAt) : NaN;
-      if (Number.isFinite(statusMs) && statusMs >= gestart - 10000) break;
+      const manual = lastC10Desired?.manual;
+      if (manual?.commandId && (manual.action || "set-goal") !== "set-goal") {
+        const state = commandState(lastC10Desired, lastC10Actual || data);
+        if (state === "failed") {
+          el.leapText.textContent = lastC10Actual?.error || `C10-actie ${manual.action} niet bevestigd`;
+          return;
+        }
+        if (state === "confirmed" || state === "idle") break;
+      } else {
+        const statusMs = data ? Date.parse(data.updatedAt) : NaN;
+        if (Number.isFinite(statusMs) && statusMs >= gestart - 10000) break;
+      }
       await new Promise(resolve => setTimeout(resolve, 5000));
       data = await loadLeapStatus();
     }
@@ -2745,17 +2788,17 @@ function watchLeapStatus(before, verwachting, blink = true) {
       const data = await leesLeapState();
       if (data) {
         if (data.updatedAt && data.updatedAt !== before) {
-          if (verwachting === "charging" && !data.charging && Date.now() < optimistischTot) {
-            before = data.updatedAt;
-            return;
-          }
-          if (verwachting === "stopped" && data.charging && Date.now() < optimistischTot) {
-            before = data.updatedAt;
-            return;
-          }
           before = data.updatedAt;
           // render in eigen try/catch: een fout mag de watch-lus NOOIT wedden
           try { renderLeapStatus(data); } catch (fout) { console.error("renderLeapStatus:", fout); }
+          const manual = lastC10Desired?.manual;
+          if (manual?.commandId && (manual.action || "set-goal") !== "set-goal") {
+            if (commandState(lastC10Desired, lastC10Actual || data) === "pending") return;
+            stop();
+            return;
+          }
+          if (verwachting === "charging" && !data.charging && Date.now() < optimistischTot) return;
+          if (verwachting === "stopped" && data.charging && Date.now() < optimistischTot) return;
           if (doelVerwacht.leap && Date.now() < doelVerwacht.leap.tot) return;
           stop();
           return;
@@ -2831,11 +2874,16 @@ async function wachtOpLeapCommand(clientId, token) {
 
 function dispatchLeapCommand(inputs, behoudWatch = false, commandId = null) {
   const clientId = commandId || nieuwCommandId("leap");
+  const { actie, percentage, baseChargeLimit, ...overig } = inputs;
   const commandInputs = {
-    ...inputs,
-    clientId,
+    ...overig,
+    action: actie || "set-goal",
+    commandId: clientId,
     commandSource: inputs.commandSource || "manual",
     requestedAt: inputs.requestedAt || new Date().toISOString(),
+    goalSoc: percentage === undefined || percentage === null ? "" : String(percentage),
+    capSoc: inputs.capSoc === undefined || inputs.capSoc === null ? "" : String(inputs.capSoc),
+    baseChargeLimit: baseChargeLimit === undefined || baseChargeLimit === null ? "" : String(baseChargeLimit),
   };
   const voerUit = async () => {
     if (!behoudWatch) stopLeapWatch();
@@ -2936,9 +2984,12 @@ async function saveLeapPat() {
       return;
     }
     const data = await check.json();
-    const exists = (data.workflows ?? []).some((workflow) => workflow.name === "Leapmotor status");
+    const workflows = data.workflows ?? [];
+    const exists = ["C10 driver", "C10 desired"].every((naam) =>
+      workflows.some((workflow) => workflow.name === naam)
+    );
     if (!exists) {
-      el.leapTokenMsg.textContent = "Token werkt, maar de Leapmotor-workflow is niet gevonden in deze repo.";
+      el.leapTokenMsg.textContent = "Token werkt, maar de C10-workflows zijn niet gevonden in deze repo.";
       return;
     }
     try {
@@ -3000,7 +3051,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=447", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=448", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3171,6 +3222,10 @@ function verwerkC10DoelState(data) {
   const nuEl = el.leapDoelNu;
   const inputEl = el.leapDoelInput;
   const knopEl = el.leapDoelOpslaan;
+  if ((manual?.action || "set-goal") !== "set-goal") {
+    werkDoelKnopBij("leap", inputEl, knopEl, LEAP_DOEL_KEY);
+    return;
+  }
   if (pending?.commandId && pending.commandId !== commandId) {
     werkDoelKnopBij("leap", inputEl, knopEl, LEAP_DOEL_KEY);
     return;
@@ -3250,6 +3305,23 @@ function verwerkC10DoelState(data) {
   werkDoelKnopBij("leap", inputEl, knopEl, LEAP_DOEL_KEY);
 }
 
+function verwerkC10ActieState(data) {
+  const desired = lastC10Desired;
+  const manual = desired?.manual;
+  if (!manual?.commandId || (manual.action || "set-goal") === "set-goal") return;
+  const actual = lastC10Actual || data;
+  const state = commandState(desired, actual);
+  if (state === "pending") {
+    if (leapPolling) el.leapDot.classList.add("polling");
+    return;
+  }
+  stopLeapWatch();
+  if (state === "failed") {
+    const melding = actual?.error || actual?.lastCommand?.error || `C10-actie ${manual.action} niet bevestigd`;
+    el.leapText.textContent = melding;
+  }
+}
+
 function verwerkDoelLimiet(naam, nuEl, inputEl, knopEl, key, limiet, updatedAt) {
   const verwacht = doelVerwacht[naam];
   if (verwacht) {
@@ -3315,8 +3387,10 @@ function dispatchC10Doel(waarde, commando = null) {
   const commandId = commando?.commandId || nieuwCommandId("leap");
   const requestedAt = commando?.requestedAt || new Date().toISOString();
   return dispatchWorkflow(LEAP_DESIRED_URL, {
+    action: "set-goal",
     goalSoc: String(waarde),
     commandId,
+    commandSource: "manual",
     requestedAt,
   });
 }
@@ -3546,6 +3620,10 @@ async function schrijfSlimCentraal() {
   return response;
 }
 
+function alleenTesla(waarden) {
+  return Object.fromEntries(Object.entries(waarden || {}).filter(([naam]) => naam === "tesla"));
+}
+
 async function syncSlimCentraal() {
   try {
     const data = await haalStatusBestand("slim-state.json");
@@ -3569,7 +3647,7 @@ async function syncSlimCentraal() {
     }
     slimCentraal.updatedAt = typeof data.updatedAt === "string" ? data.updatedAt : "";
     if (data.laadblokken && typeof data.laadblokken === "object") {
-      for (const naam of ["leap", "tesla"]) {
+      for (const naam of ["tesla"]) {
         const blok = data.laadblokken[naam];
         if (blok && Array.isArray(blok.uren)) {
           slimCentraal.laadblokken[naam] = {
@@ -3587,19 +3665,19 @@ async function syncSlimCentraal() {
       slimCentraal.capKwh = { ...slimCentraal.capKwh, ...data.capKwh };
     }
     if (data.laatsteSoc && typeof data.laatsteSoc === "object") {
-      slimCentraal.laatsteSoc = { ...slimCentraal.laatsteSoc, ...data.laatsteSoc };
+      slimCentraal.laatsteSoc = { ...slimCentraal.laatsteSoc, ...alleenTesla(data.laatsteSoc) };
     }
     if (data.laatsteLimiet && typeof data.laatsteLimiet === "object") {
-      slimCentraal.laatsteLimiet = { ...slimCentraal.laatsteLimiet, ...data.laatsteLimiet };
+      slimCentraal.laatsteLimiet = { ...slimCentraal.laatsteLimiet, ...alleenTesla(data.laatsteLimiet) };
     }
     if (data.laatsteSlimStop && typeof data.laatsteSlimStop === "object") {
-      slimCentraal.laatsteSlimStop = { ...slimCentraal.laatsteSlimStop, ...data.laatsteSlimStop };
+      slimCentraal.laatsteSlimStop = { ...slimCentraal.laatsteSlimStop, ...alleenTesla(data.laatsteSlimStop) };
     }
     if (data.appLaden && typeof data.appLaden === "object") {
-      slimCentraal.appLaden = { ...slimCentraal.appLaden, ...data.appLaden };
+      slimCentraal.appLaden = { ...slimCentraal.appLaden, ...alleenTesla(data.appLaden) };
     }
     if (data.teLangzaam && typeof data.teLangzaam === "object") {
-      slimCentraal.teLangzaam = { ...slimCentraal.teLangzaam, ...data.teLangzaam };
+      slimCentraal.teLangzaam = { ...slimCentraal.teLangzaam, ...alleenTesla(data.teLangzaam) };
     }
     if (data.eindtijd && typeof data.eindtijd === "object") {
       for (const [naam, input, key] of [["leap", el.leapDoelTijd, LEAP_TIJD_KEY], ["tesla", el.teslaDoelTijd, TESLA_TIJD_KEY]]) {

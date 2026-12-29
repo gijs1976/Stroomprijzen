@@ -5,14 +5,11 @@ import time
 import uuid
 from datetime import datetime, timezone
 
-import c10_bridge
-
 REPO = "gijs1976/Stroomprijzen"
 WORKFLOWS = {
-    "leap": "leapmotor-command.yml",
     "tesla": "tesla-command.yml",
 }
-COMMAND_TIMEOUTS = {"leap": 600, "tesla": 900}
+COMMAND_TIMEOUTS = {"tesla": 900}
 POLL_INTERVAL = 5
 RUN_LOOKUP_TIMEOUT = 60
 
@@ -102,13 +99,6 @@ def _samenvatting(resultaat):
 def voer_commando(naam, actie, basis_limiet=None):
     if naam not in WORKFLOWS:
         return False, f"onbekende auto: {naam}"
-    if naam == "leap":
-        try:
-            nieuw_doel_actief = c10_bridge.handmatig_actief_uit_bestanden()
-        except (OSError, ValueError):
-            return None, "nieuwe C10 desired-status onleesbaar; slim-actie overgeslagen"
-        if nieuw_doel_actief:
-            return None, "nieuw handmatig C10-doel actief; slim-actie overgeslagen"
     pending = heeft_pending_handmatig_commando(naam)
     if pending is None:
         return None, "pending handmatig commando onbekend; slim-actie overgeslagen"

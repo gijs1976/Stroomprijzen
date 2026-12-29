@@ -180,8 +180,7 @@ class SlimDoelBridgeTest(unittest.TestCase):
         }
 
     def beslis_met_doel(self, uren=None):
-        with patch.object(slim_charging.c10_bridge, "doel_uit_bestanden", return_value=97):
-            return beslis("leap", self.status, self.state, uren or [], NU_UTC)
+        return beslis("leap", self.status, self.state, uren or [], NU_UTC, c10_doel=97)
 
     def test_bestaande_cap_wordt_niet_opnieuw_gezet(self):
         actie, _ = self.beslis_met_doel()

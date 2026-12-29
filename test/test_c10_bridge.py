@@ -72,12 +72,11 @@ class BridgeTest(unittest.TestCase):
         }))
         self.assertFalse(c10_bridge.handmatig_actief({"manual": {}}, {}))
 
-    def test_slim_guard_blokkeert_vóór_een_oude_pending_check(self):
-        with patch.object(c10_bridge, "handmatig_actief_uit_bestanden", return_value=True):
-            with patch.object(command_queue, "heeft_pending_handmatig_commando") as pending:
-                resultaat, melding = command_queue.voer_commando("leap", "cap-limit")
-        self.assertIsNone(resultaat)
-        self.assertIn("nieuw handmatig C10-doel actief", melding)
+    def test_oude_queue_weigert_c10_nu_de_driver_het_overneemt(self):
+        with patch.object(command_queue, "heeft_pending_handmatig_commando") as pending:
+            resultaat, melding = command_queue.voer_commando("leap", "cap-limit")
+        self.assertFalse(resultaat)
+        self.assertIn("onbekende auto", melding)
         pending.assert_not_called()
 
     def test_cli_initialiseert_alleen_het_doelbestand(self):

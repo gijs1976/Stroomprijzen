@@ -1,250 +1,150 @@
-#!/usr/bin/env python3
-"""Acceptatietests voor de race tussen een handmatig doel en een oude slim-cap.
-
-Alle auto- en GitHub-calls zijn gemockt. De tests oefenen de echte beslissings-,
-commando- en publicatiehelpers; ze sturen geen commando's naar een auto.
-"""
-
-import os
+import copy
 import sys
-import types
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import slim_charging
-
-fake_api = types.ModuleType("leapmotor_api")
-fake_api.LeapmotorApiClient = object
-with patch.dict(sys.modules, {"leapmotor_api": fake_api}):
-    import leapmotor_command
-
+import c10_goal
 import command_queue
 import slim_publicatie
 
-OUDE_LIMIET = 95
-HANDMATIGE_LIMIET = 98
-CAP_LIMIET = 90
+
+T0 = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
 
 
-def slim_beslissing():
-    status = {
-        "soc": CAP_LIMIET,
-        "chargeLimit": OUDE_LIMIET,
-        "rawChargeLimit": OUDE_LIMIET,
+def iso(waarde):
+    return waarde.isoformat()
+
+
+def online():
+    return {
+        "statusVersion": 2,
+        "chargeLimit": 97,
+        "rawChargeLimit": 97,
+        "soc": 95,
         "charging": False,
-        "plugged": True,
-        "thuis": True,
-        "asleep": False,
-        "driving": False,
-        "limietVerlaagd": False,
+        "dataTimestamp": iso(T0 - timedelta(minutes=1)),
+        "updatedAt": iso(T0 - timedelta(minutes=1)),
     }
-    state = {"slim": {"leap": True}, "minSoc": {"leap": 50}}
-    nu = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
-    return slim_charging.beslis("leap", status, state, [], nu)
 
 
-class GoalVersusSlimAcceptanceTest(unittest.TestCase):
-    def test_uitgangsscenario_vraagt_nog_steeds_om_een_cap(self):
-        actie, _ = slim_beslissing()
-        self.assertEqual(actie, "cap-limit")
+class CapAdapter:
+    def __init__(self, pre, final):
+        self.pre = pre
+        self.final = final
+        self.commands = []
 
-    def test_pending_handmatig_doel_blokkeert_slim_dispatch(self):
-        with (
-            patch.object(command_queue, "heeft_pending_handmatig_commando", return_value=True),
-            patch.object(command_queue, "_run_gh") as run_gh,
-        ):
-            resultaat, melding = command_queue.voer_commando("leap", "cap-limit", OUDE_LIMIET)
+    def read_status(self):
+        return copy.deepcopy(self.pre)
 
-        self.assertIsNone(resultaat)
-        self.assertIn("handmatig", melding.lower())
-        run_gh.assert_not_called()
+    def execute_command(self, manual, measurement):
+        self.commands.append(copy.deepcopy(manual))
+        return copy.deepcopy(self.final)
 
-    def test_onbekende_pending_status_blokkeert_slim_dispatch_ook(self):
-        with (
-            patch.object(command_queue, "heeft_pending_handmatig_commando", return_value=None),
-            patch.object(command_queue, "_run_gh") as run_gh,
-        ):
-            resultaat, melding = command_queue.voer_commando("leap", "cap-limit", OUDE_LIMIET)
 
-        self.assertIsNone(resultaat)
-        self.assertIn("onbekend", melding.lower())
-        run_gh.assert_not_called()
+class CapAcceptanceTest(unittest.TestCase):
+    def desired(self):
+        return c10_goal.new_desired(
+            {}, online(), "cap-1", None, iso(T0),
+            action="cap-limit", cap_soc=94, base_charge_limit=97, source="slim",
+        )
 
-    def test_pending_detectie_beschermt_ook_oude_en_handmatige_actions_runs(self):
-        for titel in ("slimladen-123-oud", "Leapmotor commando", "slimladen-manual-leap-nieuw"):
-            with self.subTest(titel=titel), patch.object(
-                command_queue,
-                "lijst_runs",
-                return_value=[{"displayTitle": titel, "status": "queued"}],
-            ):
-                self.assertTrue(command_queue.heeft_pending_handmatig_commando("leap"))
+    def test_cap_met_ongewijzigde_basis_en_soc_gaat_wel_door(self):
+        pre = {
+            **online(),
+            "dataTimestamp": iso(T0 + timedelta(seconds=1)),
+            "updatedAt": iso(T0 + timedelta(seconds=1)),
+        }
+        final = {
+            **pre,
+            "chargeLimit": 94,
+            "rawChargeLimit": 94,
+            "dataTimestamp": iso(T0 + timedelta(seconds=2)),
+            "updatedAt": iso(T0 + timedelta(seconds=2)),
+        }
+        adapter = CapAdapter(pre, final)
+        running = Mock()
+        actual, state = c10_goal.run_c10_goal(
+            self.desired(), online(), adapter, "run-1", T0 + timedelta(seconds=3),
+            running_publisher=running.publish,
+        )
+        self.assertEqual(state, "confirmed")
+        self.assertEqual(actual["rawChargeLimit"], 94)
+        self.assertEqual(len(adapter.commands), 1)
+        running.publish.assert_called_once()
 
-        with patch.object(command_queue, "lijst_runs", return_value=[
-            {"displayTitle": "slimladen-slim-leap-actief", "status": "in_progress"},
-            {"displayTitle": "slimladen-manual-leap-klaar", "status": "completed"},
-        ]):
-            self.assertFalse(command_queue.heeft_pending_handmatig_commando("leap"))
+    def test_gewijzigde_basis_of_soc_blokkeert_de_cap_vóór_running(self):
+        for overrides in ({"rawChargeLimit": 98, "chargeLimit": 98}, {"soc": 96}):
+            with self.subTest(overrides=overrides):
+                pre = {
+                    **online(),
+                    **overrides,
+                    "dataTimestamp": iso(T0 + timedelta(seconds=1)),
+                    "updatedAt": iso(T0 + timedelta(seconds=1)),
+                }
+                adapter = CapAdapter(pre, pre)
+                running = Mock()
+                actual, state = c10_goal.run_c10_goal(
+                    self.desired(), online(), adapter, "run-1", T0 + timedelta(seconds=3),
+                    running_publisher=running.publish,
+                )
+                self.assertEqual(state, "failed")
+                self.assertEqual(actual["commandStatus"], "failed")
+                self.assertEqual(actual["error"], "cap stale")
+                self.assertEqual(adapter.commands, [])
+                running.publish.assert_not_called()
 
-    def test_slim_gebruikt_de_dezelfde_per_auto_workflow_als_de_browser(self):
-        command_id = "slimladen-slim-leap-test"
+
+class WorkflowAcceptanceTest(unittest.TestCase):
+    def test_oude_c10_routes_zijn_weg_en_legacy_slim_is_tesla_only(self):
+        workflows = ROOT / ".github" / "workflows"
+        self.assertFalse((workflows / "leapmotor-command.yml").exists())
+        self.assertFalse((workflows / "leapmotor-status.yml").exists())
+        slim = (workflows / "slim-charging.yml").read_text(encoding="utf-8")
+        self.assertNotIn("leapmotor", slim.lower())
+        self.assertNotIn("leap-status.json", slim)
+        self.assertNotIn("c10-driver.yml", slim)
+        app = (ROOT / "js" / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn("leapmotor-command.yml", app)
+        self.assertIn("c10-desired.yml/dispatches", app)
+
+    def test_tesla_gebruikt_nog_de_bestaande_commandoworkflow(self):
+        dispatch = Mock(returncode=0, stdout="", stderr="")
+        watch = Mock(returncode=0, stdout="ok", stderr="")
         with (
             patch.object(command_queue, "heeft_pending_handmatig_commando", return_value=False),
-            patch.object(command_queue, "nieuw_command_id", return_value=command_id),
-            patch.object(command_queue, "wacht_op_run", return_value="123"),
-            patch.object(command_queue, "_run_gh") as run_gh,
-        ):
-            run_gh.side_effect = [
-                Mock(returncode=0, stdout="", stderr=""),
-                Mock(returncode=0, stdout="run geslaagd", stderr=""),
-            ]
-            resultaat, _ = command_queue.voer_commando("leap", "cap-limit", OUDE_LIMIET)
-
-        self.assertTrue(resultaat)
-        dispatch = run_gh.call_args_list[0].args[0]
-        watch = run_gh.call_args_list[1].args[0]
-        self.assertEqual(dispatch[:2], ["workflow", "run"])
-        self.assertIn("leapmotor-command.yml", dispatch)
-        self.assertIn(f"clientId={command_id}", dispatch)
-        self.assertIn("commandSource=slim", dispatch)
-        self.assertIn(f"baseChargeLimit={OUDE_LIMIET}", dispatch)
-        self.assertEqual(watch[:3], ["run", "watch", "123"])
-
-    def test_tesla_slim_gebruikt_de_tesla_commandoworkflow(self):
-        command_id = "slimladen-slim-tesla-test"
-        with (
-            patch.object(command_queue, "heeft_pending_handmatig_commando", return_value=False),
-            patch.object(command_queue, "nieuw_command_id", return_value=command_id),
             patch.object(command_queue, "wacht_op_run", return_value="456"),
-            patch.object(command_queue, "_run_gh") as run_gh,
+            patch.object(command_queue, "_run_gh", side_effect=[dispatch, watch]) as run,
         ):
-            run_gh.side_effect = [
-                Mock(returncode=0, stdout="", stderr=""),
-                Mock(returncode=0, stdout="run geslaagd", stderr=""),
-            ]
-            resultaat, _ = command_queue.voer_commando("tesla", "charging-start")
+            gelukt, _ = command_queue.voer_commando("tesla", "charging-start")
+        self.assertTrue(gelukt)
+        self.assertEqual(run.call_count, 2)
+        self.assertIn("tesla-command.yml", run.call_args_list[0].args[0])
 
-        self.assertTrue(resultaat)
-        dispatch = run_gh.call_args_list[0].args[0]
-        self.assertIn("tesla-command.yml", dispatch)
-        self.assertIn(f"clientId={command_id}", dispatch)
-        self.assertIn("commandSource=slim", dispatch)
 
-    def voer_cap_main_uit(self, pending, payload):
-        client = Mock()
-        client.get_vehicle_list.return_value = [types.SimpleNamespace(vin="test-vin")]
-        with (
-            patch.dict(os.environ, {
-                "LEAPMOTOR_USERNAME": "test",
-                "LEAPMOTOR_PASSWORD": "test",
-                "LEAPMOTOR_PIN": "test",
-                "ACTIE": "cap-limit",
-                "PERCENTAGE": "",
-                "BASE_CHARGE_LIMIT": str(OUDE_LIMIET),
-                "COMMAND_ID": "slimladen-slim-leap-test",
-            }),
-            patch.object(leapmotor_command, "LeapmotorApiClient", return_value=client),
-            patch.object(leapmotor_command, "heeft_pending_handmatig_commando", return_value=pending),
-            patch.object(leapmotor_command, "verzamel_status", return_value=payload) as lees_status,
-            patch.object(leapmotor_command, "schrijf_status"),
-            patch.object(leapmotor_command, "zet_laadplan_met_retry") as zet_limiet,
-            patch.object(leapmotor_command, "bewaar_herstel_limiet_eenmalig") as bewaar_herstel,
-        ):
-            resultaat = leapmotor_command.main()
-        return resultaat, lees_status, zet_limiet, bewaar_herstel
+class PublicatieAcceptanceTest(unittest.TestCase):
+    def test_publicatie_bewaart_de_nieuwere_herstel_limiet(self):
+        online_state = {"settingsTs": 20, "limietHerstel": {"leap": 97, "tesla": None}}
+        lokaal = {"settingsTs": 10, "limietHerstel": {"leap": 94, "tesla": None}}
+        merged = slim_publicatie.merge_voor_publicatie(online_state, lokaal)
+        self.assertEqual(merged["limietHerstel"]["leap"], 97)
+        self.assertEqual(merged["settingsTs"], 10)
 
-    def test_pending_handmatig_doel_blokkeert_cap_in_de_commandoworkflow(self):
-        resultaat, lees_status, zet_limiet, bewaar_herstel = self.voer_cap_main_uit(
-            True,
-            {"soc": 90, "rawChargeLimit": OUDE_LIMIET, "chargeLimit": OUDE_LIMIET},
+    def test_status_merge_laat_een_nieuwere_status_winnen(self):
+        nieuwer = {"updatedAt": iso(T0 + timedelta(minutes=1)), "soc": 96}
+        ouder = {"updatedAt": iso(T0), "soc": 95}
+        self.assertEqual(
+            slim_publicatie.merge_status_voor_publicatie(nieuwer, ouder),
+            nieuwer,
         )
-
-        self.assertEqual(resultaat, 0)
-        lees_status.assert_not_called()
-        zet_limiet.assert_not_called()
-        bewaar_herstel.assert_not_called()
-
-    def test_late_cap_na_handmatige_bevestiging_wordt_overgeslagen(self):
-        resultaat, _, zet_limiet, bewaar_herstel = self.voer_cap_main_uit(
-            False,
-            {
-                "soc": CAP_LIMIET,
-                "rawChargeLimit": HANDMATIGE_LIMIET,
-                "chargeLimit": HANDMATIGE_LIMIET,
-                "limietVerlaagd": False,
-            },
+        self.assertEqual(
+            slim_publicatie.merge_status_voor_publicatie(ouder, nieuwer),
+            nieuwer,
         )
-
-        self.assertEqual(resultaat, 0)
-        zet_limiet.assert_not_called()
-        bewaar_herstel.assert_not_called()
-
-    def test_cap_met_ongewijzigde_limiet_gaat_wel_door(self):
-        resultaat, _, zet_limiet, bewaar_herstel = self.voer_cap_main_uit(
-            False,
-            {
-                "soc": CAP_LIMIET,
-                "rawChargeLimit": OUDE_LIMIET,
-                "chargeLimit": OUDE_LIMIET,
-                "charging": False,
-                "limietVerlaagd": False,
-            },
-        )
-
-        self.assertEqual(resultaat, 0)
-        zet_limiet.assert_called_once()
-        bewaar_herstel.assert_called_once()
-
-    def test_slim_publicatie_bewaart_de_nieuwere_herstel_limiet(self):
-        online = {"settingsTs": 20, "limietHerstel": {"leap": HANDMATIGE_LIMIET, "tesla": None}}
-        lokaal = {"settingsTs": 10, "limietHerstel": {"leap": OUDE_LIMIET, "tesla": None}}
-
-        samengevoegd = slim_publicatie.merge_voor_publicatie(online, lokaal)
-
-        self.assertEqual(samengevoegd["limietHerstel"]["leap"], HANDMATIGE_LIMIET)
-        self.assertEqual(samengevoegd["settingsTs"], 10)
-        self.assertEqual(lokaal["limietHerstel"]["leap"], OUDE_LIMIET)
-
-    def test_c10_workflow_accepteert_de_slim_cap_actie(self):
-        workflow = (ROOT / ".github/workflows/leapmotor-command.yml").read_text(encoding="utf-8")
-        self.assertIn("- cap-limit", workflow)
-        self.assertIn("BASE_CHARGE_LIMIT: ${{ inputs.baseChargeLimit }}", workflow)
-
-    def test_oude_slim_status_overschrijft_nieuwere_handmatige_status_niet(self):
-        online = {
-            "chargeLimit": HANDMATIGE_LIMIET,
-            "rawChargeLimit": HANDMATIGE_LIMIET,
-            "dataTimestamp": "2026-12-29T12:05:00+00:00",
-        }
-        lokaal = {
-            "chargeLimit": OUDE_LIMIET,
-            "rawChargeLimit": OUDE_LIMIET,
-            "dataTimestamp": "2026-12-29T12:00:00+00:00",
-        }
-
-        samengevoegd = slim_publicatie.merge_status_voor_publicatie(online, lokaal)
-
-        self.assertEqual(samengevoegd["chargeLimit"], HANDMATIGE_LIMIET)
-        self.assertEqual(lokaal["chargeLimit"], OUDE_LIMIET)
-
-    def test_nieuwere_slim_status_blijft_wel_publiceren(self):
-        online = {"chargeLimit": OUDE_LIMIET, "dataTimestamp": "2026-12-29T12:00:00+00:00"}
-        lokaal = {"chargeLimit": HANDMATIGE_LIMIET, "dataTimestamp": "2026-12-29T12:05:00+00:00"}
-
-        samengevoegd = slim_publicatie.merge_status_voor_publicatie(online, lokaal)
-
-        self.assertEqual(samengevoegd["chargeLimit"], HANDMATIGE_LIMIET)
-
-    def test_slim_workflow_gebruikt_status_merge_voor_beide_autos(self):
-        workflow = (ROOT / ".github/workflows/slim-charging.yml").read_text(encoding="utf-8")
-        publicatie = workflow.split("- name: Publiceer status en instellingen", 1)[1]
-
-        self.assertIn("slim_publicatie.py status leap-status.json", publicatie)
-        self.assertIn("slim_publicatie.py status tesla-status.json", publicatie)
 
 
 if __name__ == "__main__":

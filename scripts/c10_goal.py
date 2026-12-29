@@ -4,10 +4,18 @@ import json
 import os
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 RUNNING_TIMEOUT_SECONDS = 900
+COMMAND_ACTIONS = {"set-goal", "wake", "charging-start", "charging-stop", "cap-limit"}
+COMMAND_TIMEOUTS = {
+    "set-goal": 30,
+    "wake": 30,
+    "charging-start": 30,
+    "charging-stop": 360,
+    "cap-limit": 30,
+}
 
 
 class StaleUpdate(ValueError):
@@ -50,38 +58,84 @@ def write_json(path, data):
     os.replace(temporary, destination)
 
 
-def new_desired(current, actual, command_id, goal_soc, requested_at):
+def new_desired(
+    current,
+    actual,
+    command_id,
+    goal_soc,
+    requested_at,
+    *,
+    action="set-goal",
+    cap_soc=None,
+    base_charge_limit=None,
+    source="manual",
+):
+    current = current or {}
     command_id = (command_id or "").strip()
     if not command_id:
         raise ValueError("commandId ontbreekt")
-    if isinstance(goal_soc, bool) or not isinstance(goal_soc, int) or not 50 <= goal_soc <= 100:
-        raise ValueError("goalSoc moet een integer van 50 t/m 100 zijn")
+    if action not in COMMAND_ACTIONS:
+        raise ValueError(f"Onbekende C10-actie: {action}")
+    if source not in ("manual", "slim"):
+        raise ValueError("source moet manual of slim zijn")
     requested = parse_time(requested_at)
     if requested is None:
         raise ValueError("requestedAt is geen geldige ISO-tijd")
+
+    def geldig_soc(waarde):
+        return not isinstance(waarde, bool) and isinstance(waarde, int) and 50 <= waarde <= 100
+
+    if action == "set-goal":
+        if not geldig_soc(goal_soc):
+            raise ValueError("goalSoc moet een integer van 50 t/m 100 zijn")
+        if cap_soc is not None or base_charge_limit is not None:
+            raise ValueError("cap-velden horen niet bij set-goal")
+    else:
+        if goal_soc is not None:
+            raise ValueError("goalSoc hoort alleen bij set-goal")
+    if action == "cap-limit":
+        if not geldig_soc(cap_soc):
+            raise ValueError("capSoc moet een integer van 50 t/m 100 zijn")
+        if base_charge_limit is not None and not geldig_soc(base_charge_limit):
+            raise ValueError("baseChargeLimit moet een integer van 50 t/m 100 zijn")
+    elif cap_soc is not None or base_charge_limit is not None:
+        raise ValueError("cap-velden horen alleen bij cap-limit")
+
+    manual = {
+        "commandId": command_id,
+        "requestedAt": requested.isoformat(),
+        "source": source,
+        "baseStatusVersion": int((actual or {}).get("statusVersion") or 0),
+    }
+    if action == "set-goal":
+        manual["goalSoc"] = goal_soc
+    else:
+        manual["action"] = action
+    if action == "cap-limit":
+        manual["capSoc"] = cap_soc
+        if base_charge_limit is not None:
+            manual["baseChargeLimit"] = base_charge_limit
+
     previous_manual = current.get("manual") or {}
     previous_time = parse_time(previous_manual.get("requestedAt"))
     if previous_manual.get("commandId") == command_id:
-        if previous_time == requested and previous_manual.get("goalSoc") == goal_soc:
+        if previous_time == requested and previous_manual == manual:
             return copy.deepcopy(current)
-        raise ValueError("commandId is al voor een ander desired-doel gebruikt")
+        raise ValueError("commandId is al voor een ander desired-commando gebruikt")
     if previous_time and requested < previous_time:
         raise StaleUpdate("oudere desired update geweigerd")
+    target = copy.deepcopy(current.get("target") or {})
+    if action == "set-goal":
+        target = {
+            "goalSoc": goal_soc,
+            "source": source,
+            "updatedAt": requested.isoformat(),
+        }
     return {
         "car": "c10",
         "desiredVersion": int(current.get("desiredVersion") or 0) + 1,
-        "target": {
-            "goalSoc": goal_soc,
-            "source": "manual",
-            "updatedAt": requested.isoformat(),
-        },
-        "manual": {
-            "commandId": command_id,
-            "goalSoc": goal_soc,
-            "requestedAt": requested.isoformat(),
-            "source": "manual",
-            "baseStatusVersion": int((actual or {}).get("statusVersion") or 0),
-        },
+        "target": target,
+        "manual": manual,
         "slim": copy.deepcopy(current.get("slim") or {}),
     }
 
@@ -101,6 +155,33 @@ def select_goal(desired):
 
 def actual_goal_value(actual):
     return (actual or {}).get("rawChargeLimit", (actual or {}).get("chargeLimit"))
+
+
+def command_action(manual):
+    return (manual or {}).get("action", "set-goal")
+
+
+def cap_soc_voor_status(status):
+    soc = (status or {}).get("soc")
+    if isinstance(soc, bool) or not isinstance(soc, (int, float)):
+        return None
+    return min(100, max(50, int(soc) - 1))
+
+
+def command_matches(manual, measurement):
+    measurement = measurement or {}
+    action = command_action(manual)
+    if action == "set-goal":
+        return actual_goal_value(measurement) == manual.get("goalSoc")
+    if action == "cap-limit":
+        return actual_goal_value(measurement) == manual.get("capSoc")
+    if action == "charging-start":
+        return measurement.get("charging") is True
+    if action == "charging-stop":
+        return measurement.get("charging") is False
+    if action == "wake":
+        return measurement.get("asleep") is False
+    return False
 
 
 def evaluate_command(desired, actual):
@@ -128,11 +209,11 @@ def evaluate_command(desired, actual):
             or readback < requested
         ):
             return "pending"
-        return "confirmed" if actual_goal_value(actual) == manual["goalSoc"] else "failed"
+        return "confirmed" if command_matches(manual, actual) else "failed"
     fresh = measured is not None and requested is not None and measured >= requested
     if not fresh:
         return "pending"
-    return "confirmed" if actual_goal_value(actual) == manual["goalSoc"] else "pending"
+    return "confirmed" if command_matches(manual, actual) else "pending"
 
 
 def measurement_confirms(manual, measurement):
@@ -145,7 +226,7 @@ def measurement_confirms(manual, measurement):
         readback
         and requested
         and readback >= requested
-        and actual_goal_value(measurement) == manual.get("goalSoc")
+        and command_matches(manual, measurement)
     )
 
 
@@ -155,6 +236,8 @@ PROTOCOL_FIELDS = {
     "sourceRunId",
     "lastCommandId",
     "commandStatus",
+    "commandAction",
+    "slimDecision",
     "dataTimestamp",
     "updatedAt",
     "error",
@@ -201,8 +284,20 @@ def make_actual(desired, online, measurement, command_status, source_run_id, now
         "lastCommandId": desired["manual"]["commandId"],
         "commandStatus": command_status,
     })
+    action = command_action(desired["manual"])
+    if action != "set-goal":
+        actual["commandAction"] = action
     if error:
         actual["error"] = error
+        vorige_tijden = [
+            parse_time(online.get("updatedAt")),
+            parse_time(measurement.get("updatedAt")),
+        ]
+        laatste = max((tijd for tijd in vorige_tijden if tijd is not None), default=None)
+        fout_tijd = now
+        if laatste is not None and fout_tijd <= laatste:
+            fout_tijd = laatste + timedelta(milliseconds=1)
+        actual["updatedAt"] = fout_tijd.isoformat()
     return actual
 
 
@@ -221,11 +316,16 @@ def make_observation(desired, online, measurement, source_run_id, now):
             actual["completedDesiredVersion"] = completed
             history = {
                 "commandId": online["lastCommandId"],
-                "goalSoc": manual.get("goalSoc"),
                 "commandStatus": status,
                 "sourceRunId": online.get("sourceRunId"),
                 "updatedAt": online.get("updatedAt"),
             }
+            if manual.get("goalSoc") is not None:
+                history["goalSoc"] = manual["goalSoc"]
+            if manual.get("capSoc") is not None:
+                history["capSoc"] = manual["capSoc"]
+            if command_action(manual) != "set-goal":
+                history["action"] = command_action(manual)
             if online.get("error"):
                 history["error"] = online["error"]
             actual["lastCommand"] = history
@@ -285,6 +385,16 @@ def run_c10_goal(
     measurement = dict(online)
     try:
         measurement = adapter.read_status()
+        if command_action(manual) == "cap-limit":
+            basis = manual.get("baseChargeLimit")
+            if (
+                basis is not None and actual_goal_value(measurement) != basis
+            ) or cap_soc_voor_status(measurement) != manual.get("capSoc"):
+                failed = make_actual(
+                    desired, online, measurement, "failed", source_run_id, now, "cap stale"
+                )
+                merged = merge_actual(online, failed)
+                return (merged, "failed") if merged is failed else (merged, "stale")
         running = make_actual(desired, online, measurement, "running", source_run_id, now)
     except StaleUpdate:
         return online, "stale"
@@ -304,8 +414,12 @@ def run_c10_goal(
         running_publisher(current)
 
     try:
-        adapter.set_goal(manual["goalSoc"], command_id)
-        measurement = adapter.read_status()
+        execute = getattr(type(adapter), "execute_command", None)
+        if execute is not None:
+            measurement = execute(adapter, manual, measurement)
+        else:
+            adapter.set_goal(manual["goalSoc"], command_id)
+            measurement = adapter.read_status()
     except Exception as fout:
         failed = make_actual(
             desired, current, measurement, "failed", source_run_id, now, type(fout).__name__
@@ -324,7 +438,11 @@ def run_c10_goal(
             "confirmed" if confirmed else "failed",
             source_run_id,
             now,
-            None if confirmed else "goal not confirmed",
+            None if confirmed else (
+                "goal not confirmed"
+                if command_action(manual) == "set-goal"
+                else f"{command_action(manual)} not confirmed"
+            ),
         )
     except StaleUpdate:
         return current, "stale"
@@ -402,7 +520,11 @@ def main(argv=None):
         subparser.add_argument("--actual-file", required=True)
         if name == "desired":
             subparser.add_argument("--command-id", required=True)
-            subparser.add_argument("--goal-soc", required=True, type=int)
+            subparser.add_argument("--goal-soc", type=int)
+            subparser.add_argument("--action", choices=sorted(COMMAND_ACTIONS), default="set-goal")
+            subparser.add_argument("--cap-soc", type=int)
+            subparser.add_argument("--base-charge-limit", type=int)
+            subparser.add_argument("--source", choices=("manual", "slim"), default="manual")
             subparser.add_argument("--requested-at", required=True)
         else:
             subparser.add_argument("--source-run-id", required=True)
@@ -412,10 +534,18 @@ def main(argv=None):
         current = load_json(args.desired_file, {})
         actual = load_json(args.actual_file, {})
         desired = new_desired(
-            current, actual, args.command_id, args.goal_soc, args.requested_at
+            current,
+            actual,
+            args.command_id,
+            args.goal_soc,
+            args.requested_at,
+            action=args.action,
+            cap_soc=args.cap_soc,
+            base_charge_limit=args.base_charge_limit,
+            source=args.source,
         )
         write_json(args.desired_file, desired)
-        print(f"requested desiredVersion={desired['desiredVersion']}")
+        print(f"requested desiredVersion={desired['desiredVersion']} action={command_action(desired['manual'])}")
         return 0
 
     desired = load_json(args.desired_file, {})

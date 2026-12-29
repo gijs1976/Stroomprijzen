@@ -4,10 +4,18 @@ import json
 import os
 import subprocess
 import sys
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from c10_goal import FakeAdapter, run_c10_driver, select_goal, write_json
+from c10_goal import (
+    FakeAdapter,
+    evaluate_command,
+    new_desired,
+    run_c10_driver,
+    select_goal,
+    write_json,
+)
 
 
 class RemoteState:
@@ -47,9 +55,10 @@ class RemoteState:
 
 
 class ActualPublisher:
-    def __init__(self, path, repo="."):
+    def __init__(self, path, repo=".", message="C10 driver status update"):
         self.path = path
         self.repo = str(repo)
+        self.message = message
 
     def _git(self, *args, check=True):
         return subprocess.run(
@@ -66,14 +75,50 @@ class ActualPublisher:
         if not status:
             return False
         self._git("add", "--", self.path)
-        self._git("commit", "-m", "C10 driver status update")
+        self._git("commit", "-m", self.message)
         for poging in range(1, 4):
             result = self._git("push", "origin", "main", check=False)
             if result.returncode == 0:
                 return True
             self._git("fetch", "origin", "main")
             self._git("rebase", "origin/main")
-        raise RuntimeError("Git-publicatie van actual mislukt")
+        raise RuntimeError(f"Git-publicatie van {self.path} mislukt")
+
+
+class DesiredPublisher(ActualPublisher):
+    def __init__(self, path, repo="."):
+        super().__init__(path, repo, "C10 desired update")
+
+    def _remote_version(self):
+        self._git("fetch", "origin", "main")
+        result = self._git("show", f"origin/main:{self.path}", check=False)
+        if result.returncode != 0:
+            return None
+        data = json.loads(result.stdout)
+        return int(data.get("desiredVersion") or 0)
+
+    def _controleer_basis(self, basis):
+        if self._remote_version() != basis:
+            raise RuntimeError("Desired is tussentijds gewijzigd; publicatie afgebroken")
+
+    def publish(self, desired):
+        basis = int(desired.get("desiredVersion") or 0) - 1
+        if basis < 0:
+            raise ValueError("desiredVersion ontbreekt")
+        self._controleer_basis(basis)
+        write_json(self.path, desired)
+        status = self._git("status", "--porcelain", "--", self.path).stdout.strip()
+        if not status:
+            return False
+        self._git("add", "--", self.path)
+        self._git("commit", "-m", self.message)
+        for poging in range(1, 4):
+            result = self._git("push", "origin", "main", check=False)
+            if result.returncode == 0:
+                return True
+            self._controleer_basis(basis)
+            self._git("rebase", "origin/main")
+        raise RuntimeError(f"Git-publicatie van {self.path} mislukt")
 
 
 class RemoteDesiredGuard:
@@ -111,10 +156,19 @@ def build_real_adapter():
         os.environ.get("C10_APP_CERT", "/tmp/stroomprijzen-c10-certs/app_cert.pem"),
         os.environ.get("C10_APP_KEY", "/tmp/stroomprijzen-c10-certs/app_key.pem"),
         vin=os.environ.get("C10_VIN") or None,
+        force_login=os.environ.get("C10_FORCE_LOGIN") == "true",
     )
 
 
-def run_driver(args, remote, adapter, now, publisher):
+def run_driver(
+    args,
+    remote,
+    adapter,
+    now,
+    publisher,
+    desired_publisher=None,
+    slim_decider=None,
+):
     desired = remote.read(args.desired_file, {})
     legacy_slim = remote.read("slim-state.json", {})
     if hasattr(adapter, "configureer_doel"):
@@ -133,6 +187,69 @@ def run_driver(args, remote, adapter, now, publisher):
         guard,
         publisher.publish,
     )
+
+    if online.get("slimDecision") is not None:
+        actual["slimDecision"] = copy.deepcopy(online["slimDecision"])
+    decision = None
+    if state != "stale" and evaluate_command(desired, actual) == "idle" and slim_decider is not None:
+        try:
+            decision = slim_decider(desired, legacy_slim, actual, now)
+        except Exception as fout:
+            presentation = copy.deepcopy(actual.get("slimDecision") or {})
+            presentation.update({
+                "enabled": bool((legacy_slim.get("slim") or {}).get("leap")),
+                "error": type(fout).__name__,
+                "errorUpdatedAt": now.isoformat(),
+            })
+            presentation.setdefault("updatedAt", now.isoformat())
+            decision = {"presentation": presentation, "command": None}
+    if decision is not None:
+        actual["slimDecision"] = copy.deepcopy(decision["presentation"])
+    publisher.publish(actual)
+
+    command = (decision or {}).get("command")
+    if not command or desired_publisher is None:
+        return actual, state
+    kwargs = {
+        "action": command["action"],
+        "source": command.get("source", "slim"),
+    }
+    if command.get("capSoc") is not None:
+        kwargs["cap_soc"] = command["capSoc"]
+    if command.get("baseChargeLimit") is not None:
+        kwargs["base_charge_limit"] = command["baseChargeLimit"]
+    requested = new_desired(
+        desired,
+        actual,
+        f"slim-{uuid.uuid4().hex}",
+        None,
+        now.isoformat(),
+        **kwargs,
+    )
+    desired_publisher.publish(requested)
+    requested_guard = RemoteDesiredGuard(remote, args.desired_file, requested)
+    actual, state = run_c10_driver(
+        requested,
+        actual,
+        adapter,
+        args.source_run_id,
+        now,
+        requested_guard,
+        publisher.publish,
+    )
+    presentation = copy.deepcopy(decision["presentation"])
+    if state != "confirmed":
+        vorige = online.get("slimDecision") or {}
+        for key in ("appLaden", "laatsteSlimStop", "laatsteSlimStopSoc"):
+            if key in vorige:
+                presentation[key] = copy.deepcopy(vorige[key])
+            elif key == "appLaden":
+                presentation[key] = False
+            else:
+                presentation.pop(key, None)
+    actual["slimDecision"] = presentation
+    actual["slimDecision"]["commandId"] = requested["manual"]["commandId"]
+    actual["slimDecision"]["commandStatus"] = state
     publisher.publish(actual)
     return actual, state
 
@@ -146,23 +263,46 @@ def main(argv=None):
     args = parser.parse_args(argv)
     remote = RemoteState(Path.cwd())
     adapter = FakeAdapter() if args.fake else build_real_adapter()
+    success = False
+    summary = {}
     try:
         remote.fetch()
         publisher = ActualPublisher(args.actual_file, Path.cwd())
+        extra = {}
+        if not args.fake:
+            from c10_slim import evalueer_slim
+
+            extra = {
+                "desired_publisher": DesiredPublisher(args.desired_file, Path.cwd()),
+                "slim_decider": evalueer_slim,
+            }
         actual, state = run_driver(
             args,
             remote,
             adapter,
             datetime.now(timezone.utc),
             publisher,
+            **extra,
         )
         summary = adapter.auth_summary() if hasattr(adapter, "auth_summary") else {}
+        success = state not in ("failed", "stale")
+    except Exception:
+        if hasattr(adapter, "auth_summary"):
+            summary = adapter.auth_summary()
+        print(f"C10-sessie bij fout: {summary}", file=sys.stderr)
+        raise
     finally:
-        adapter.close()
+        if args.fake:
+            adapter.close()
+        else:
+            adapter.close(save=success)
     print(
         f"adapter={'fake' if args.fake else 'real'}; state={state}; "
         f"statusVersion={actual.get('statusVersion')}; session={summary}"
     )
+    if success and os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+            handle.write("cache-save=true\n")
     return {"failed": 1, "stale": 2}.get(state, 0)
 
 

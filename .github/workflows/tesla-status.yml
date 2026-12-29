@@ -128,7 +128,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ "$(jq -r '[.slim.leap // false, .slim.tesla // false] | any' slim-state.json 2>/dev/null || echo false)" = "true" ]; then
+          if [ "$(jq -r '.slim.tesla // false' slim-state.json 2>/dev/null || echo false)" = "true" ]; then
             gh workflow run "Slim laden" --repo gijs1976/Stroomprijzen --ref main
           else
             echo "Slim laden staat uit; geen follow-up"
