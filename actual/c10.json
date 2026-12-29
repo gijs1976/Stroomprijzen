@@ -6,9 +6,9 @@
   "plugged": true,
   "powerKw": 0.0,
   "restLaadtijdMin": null,
-  "chargeLimit": 95,
-  "rawChargeLimit": 95,
-  "socSetting": 95,
+  "chargeLimit": 97,
+  "rawChargeLimit": 97,
+  "socSetting": 97,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -26,10 +26,29 @@
     "action": "charging-stop"
   },
   "car": "c10",
-  "statusVersion": 20,
+  "statusVersion": 21,
   "sourceRunId": "52545542588",
   "dataTimestamp": "2026-12-29T14:17:05+00:00",
-  "updatedAt": "2026-12-29T14:51:09+00:00",
+  "updatedAt": "2026-12-29T14:51:22+00:00",
   "lastCommandId": "slimladen-manual-leap-1798555838409-mg26mc2mwk",
-  "commandStatus": "running"
+  "commandStatus": "confirmed",
+  "slimDecision": {
+    "enabled": true,
+    "updatedAt": "2026-12-29T14:50:29.585744+00:00",
+    "laadblokken": {
+      "uren": [
+        1798596000000
+      ],
+      "melding": "",
+      "nodig": 1
+    },
+    "appLaden": false,
+    "teLangzaam": "",
+    "action": null,
+    "reason": "buiten de slimme uren",
+    "laatsteSlimStop": "2026-12-29T14:14:57+00:00",
+    "laatsteSlimStopSoc": 96,
+    "laatsteSoc": 96,
+    "laatsteLimiet": 97
+  }
 }
