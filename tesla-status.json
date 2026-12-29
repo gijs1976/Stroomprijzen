@@ -7,7 +7,7 @@
   "plugged": true,
   "laadstaat": "Stopped",
   "powerKw": 0.0,
-  "restLaadtijdUur": 3.83,
+  "restLaadtijdUur": 0.0,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -15,10 +15,10 @@
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "cable": "IEC",
+  "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
   "asleep": false,
-  "dataTimestamp": "2026-12-29T17:47:16+00:00",
-  "updatedAt": "2026-12-29T17:47:16+00:00"
+  "dataTimestamp": "2026-12-29T17:48:18+00:00",
+  "updatedAt": "2026-12-29T17:48:18+00:00"
 }
