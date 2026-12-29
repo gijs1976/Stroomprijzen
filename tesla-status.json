@@ -18,7 +18,7 @@
   "cable": "<invalid>",
   "geplandAan": false,
   "geplandStart": null,
-  "asleep": false,
+  "asleep": true,
   "dataTimestamp": "2026-12-29T00:06:32+00:00",
-  "updatedAt": "2026-12-29T00:06:33+00:00"
+  "updatedAt": "2026-12-29T10:16:04+00:00"
 }
