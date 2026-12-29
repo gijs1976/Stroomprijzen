@@ -1,11 +1,11 @@
 {
   "vehicle": "C10",
   "soc": 97,
-  "rangeKm": 140,
+  "rangeKm": 141,
   "charging": true,
   "plugged": true,
-  "powerKw": 3.053,
-  "restLaadtijdMin": 10,
+  "powerKw": 3.057,
+  "restLaadtijdMin": 20,
   "chargeLimit": 100,
   "rawChargeLimit": 100,
   "socSetting": 100,
@@ -26,27 +26,11 @@
     "goalSoc": 97
   },
   "car": "c10",
-  "statusVersion": 26,
-  "sourceRunId": "52546808393",
-  "dataTimestamp": "2026-12-29T14:58:19+00:00",
-  "updatedAt": "2026-12-29T14:58:22+00:00",
-  "lastCommandId": "slimladen-manual-leap-1798556249544-tk2nl8g5q6d",
-  "commandStatus": "confirmed",
-  "slimDecision": {
-    "enabled": true,
-    "updatedAt": "2026-12-29T14:57:03.580934+00:00",
-    "laadblokken": {
-      "uren": [],
-      "melding": "",
-      "nodig": 0
-    },
-    "appLaden": false,
-    "teLangzaam": "",
-    "action": null,
-    "reason": "doel bereikt of onbekend",
-    "laatsteSlimStop": "2026-12-29T14:14:57+00:00",
-    "laatsteSlimStopSoc": 96,
-    "laatsteSoc": 97,
-    "laatsteLimiet": 97
-  }
+  "statusVersion": 27,
+  "sourceRunId": "52547000532",
+  "dataTimestamp": "2026-12-29T14:59:11+00:00",
+  "updatedAt": "2026-12-29T14:59:12+00:00",
+  "lastCommandId": "slimladen-manual-leap-1798556314407-jqj7ebbjuhl",
+  "commandStatus": "running",
+  "commandAction": "charging-stop"
 }
