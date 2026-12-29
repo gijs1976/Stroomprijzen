@@ -330,12 +330,15 @@ def ververs_status(naam):
         )
         if resultaat.stdout:
             print(resultaat.stdout.strip())
-        if resultaat.returncode != 0 and resultaat.stderr:
-            print(f"Status-script {naam} exit {resultaat.returncode}: {resultaat.stderr.strip()[-300:]}")
+        if resultaat.returncode != 0:
+            if resultaat.stderr:
+                print(f"Status-script {naam} exit {resultaat.returncode}: {resultaat.stderr.strip()[-300:]}")
+            else:
+                print(f"Status-script {naam} exit {resultaat.returncode}")
+            return None
     except subprocess.TimeoutExpired:
-        print(f"Status-script {naam} duurde langer dan 180s; val terug op evt. oudere status")
-    # Bij timeout/fout lezen we bewust de laatst bekende status: een oude
-    # status is betrouwbaarder dan geen status (de app toont dan 'stale').
+        print(f"Status-script {naam} duurde langer dan 180s; geen commando op oude status")
+        return None
     return load_json(STATUS_FILES[naam])
 
 
@@ -377,10 +380,13 @@ def main():
 
     gewijzigde_status = False
     acties_gedaan = False
+    fouten = False
     for naam in actieve_autos:
         status = ververs_status(naam)
         if status is not None:
             gewijzigde_status = True
+        else:
+            fouten = True
         label = (status or {}).get("vehicle") or naam
         uren_lijst, melding, nodig = blok_voor_auto(naam, state, punten, nu, status)
         state.setdefault("laadblokken", {})[naam] = {
@@ -439,6 +445,10 @@ def main():
                 if nieuwe_status is not None:
                     status = nieuwe_status
                     gewijzigde_status = True
+                else:
+                    fouten = True
+            else:
+                fouten = True
 
     # Het commando-script kan tussendoor limietHerstel in slim-state.json hebben
     # gezet (stop) of gewist (start); de schijfversie wint voor die sleutel.
@@ -451,7 +461,7 @@ def main():
         state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         save_json(STATE_FILE, state)
         print("slim-state.json bijgewerkt")
-    return 0
+    return 1 if fouten else 0
 
 
 if __name__ == "__main__":

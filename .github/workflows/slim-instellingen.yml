@@ -105,6 +105,7 @@ jobs:
 
 
       - name: Slim laden starten als een toggle aan staat
+        if: steps.publiceer.outputs.gewijzigd == 'ja'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

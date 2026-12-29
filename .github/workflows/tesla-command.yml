@@ -98,6 +98,7 @@ jobs:
           restore-keys: tesla-token-
 
       - name: Voer commando uit
+        id: commando
         env:
           ACTIE: ${{ inputs.actie }}
           PERCENTAGE: ${{ inputs.percentage }}
@@ -105,8 +106,19 @@ jobs:
           HOME_LON: ${{ secrets.HOME_LON }}
         run: python scripts/tesla_command.py
 
+      - name: Controleer status na commando
+        id: status
+        if: always()
+        run: |
+          if git diff --quiet -- tesla-status.json; then
+            echo "ververst=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ververst=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publiceer status
         id: publiceer
+        if: always() && (steps.commando.outcome == 'success' || steps.commando.outcome == 'failure')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -129,9 +141,16 @@ jobs:
           done
           exit 1
 
-
-      - name: Status verversen
-        if: always()
+      - name: Vervolg na commando
+        if: steps.commando.outcome == 'success' && steps.publiceer.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
+          STATUS_VERVERST: ${{ steps.status.outputs.ververst }}
+        run: |
+          if [ "$STATUS_VERVERST" != "true" ]; then
+            gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main
+          elif [ "$(jq -r '.slim.tesla // false' slim-state.json 2>/dev/null || echo false)" = "true" ]; then
+            gh workflow run "Slim laden" --repo gijs1976/Stroomprijzen --ref main
+          else
+            echo "Verse status gepubliceerd; geen follow-up nodig"
+          fi

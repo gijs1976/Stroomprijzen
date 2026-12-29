@@ -181,7 +181,8 @@ def main():
             return 0
     session = acquire()
     if not session:
-        return 0
+        print("Geen Tesla-sessie beschikbaar; token niet ververst")
+        return 1
     with open("tesla-token.txt", "w") as handle:
         handle.write(session["access_token"])
     # access-token is ~8h geldig; noteer vervaltijd zodat consumers kunnen checken

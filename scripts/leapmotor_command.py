@@ -61,7 +61,8 @@ def bevestigingscontrole(actie, percentage):
         waarde = int(percentage)
 
         def controle(payload):
-            return payload.get("chargeLimit") == waarde
+            raw = payload.get("rawChargeLimit")
+            return (raw if raw is not None else payload.get("chargeLimit")) == waarde
 
         return controle
     if actie == "charging-start":
@@ -101,12 +102,14 @@ def lees_en_schrijf_status(client, vehicle, actie, percentage, timeout=BEVESTIG_
     if payload is None:
         print("Geen status kunnen lezen na het commando; de status-workflow doet dit later")
         return False
-    if controle is not None and not controle(payload):
+    bevestigd = controle is None or controle(payload)
+    if not bevestigd:
         print(f"Auto heeft de wijziging niet binnen {timeout} s NIET bevestigd; commando telt als mislukt")
-        schrijf_status(payload)
-        return False
+    elif actie == "set-charging-limit":
+        payload["chargeLimit"] = int(percentage)
+        payload.pop("limietVerlaagd", None)
     schrijf_status(payload)
-    return True
+    return bevestigd
 
 
 def zet_laadplan(client, vin, waarde):
@@ -159,8 +162,8 @@ def main():
     actie = os.environ.get("ACTIE", "")
     percentage = os.environ.get("PERCENTAGE", "").strip()
     if not username or not password:
-        print("LEAPMOTOR_USERNAME of LEAPMOTOR_PASSWORD niet ingesteld; overslaan")
-        return 0
+        print("LEAPMOTOR_USERNAME of LEAPMOTOR_PASSWORD niet ingesteld; commando niet uitgevoerd")
+        return 1
     if not pin:
         print("LEAPMOTOR_PIN niet ingesteld; remote-commando's zijn niet mogelijk")
         return 1
@@ -264,10 +267,6 @@ def main():
                 print(f"Ongeldig percentage: {waarde} (toegestaan 50-100)")
                 return 1
             antwoord = zet_laadplan(client, vin, waarde)
-            # De nieuwe limiet is nu het echte doel: een eventueel lopende
-            # limiet-stop vervalt, de status-check ziet direct de nieuwe
-            # waarde, en een latere start herstelt niet meer naar een oude.
-            bewaar_herstel_limiet(waarde)
         else:
             print(f"Onbekende actie: {actie}")
             return 1
@@ -276,13 +275,18 @@ def main():
         print(f"Commando {actie} verstuurd naar {vin}")
         timeout = STOP_TIMEOUT if actie == "charging-stop" else BEVESTIG_TIMEOUT
         bevestigd = lees_en_schrijf_status(client, vehicle, actie, percentage, timeout)
-        if actie == "charging-stop" and not bevestigd:
-            # Stop niet bevestigd (auto laadt door): exit 1 zodat slim_charging.py
-            # de actie als mislukt logt, laatsteSlimStop NIET zet en de volgende
-            # run automatisch opnieuw charging-stop stuurt (auto laadt nog steeds
-            # buiten het blok).
-            print("charging-stop niet bevestigd; exit 1 -> wordt automatisch herhaald")
+        if not bevestigd:
+            if actie == "charging-stop":
+                # Stop niet bevestigd (auto laadt door): exit 1 zodat slim_charging.py
+                # de actie als mislukt logt, laatsteSlimStop NIET zet en de volgende
+                # run automatisch opnieuw charging-stop stuurt (auto laadt nog steeds
+                # buiten het blok).
+                print("charging-stop niet bevestigd; exit 1 -> wordt automatisch herhaald")
+            else:
+                print(f"{actie} niet bevestigd; exit 1")
             return 1
+        if actie == "set-charging-limit":
+            bewaar_herstel_limiet(int(percentage))
     finally:
         client.close()
     return 0

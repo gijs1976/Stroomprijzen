@@ -208,8 +208,8 @@ def main():
     username = os.environ.get("LEAPMOTOR_USERNAME")
     password = os.environ.get("LEAPMOTOR_PASSWORD")
     if not username or not password:
-        print("LEAPMOTOR_USERNAME of LEAPMOTOR_PASSWORD niet ingesteld; overslaan")
-        return 0
+        print("LEAPMOTOR_USERNAME of LEAPMOTOR_PASSWORD niet ingesteld; status niet opgehaald")
+        return 1
 
     client = LeapmotorApiClient(
         username=username,

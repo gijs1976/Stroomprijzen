@@ -137,7 +137,8 @@ def main():
     else:
         session = acquire()
     if not session:
-        return 0
+        print("Geen Tesla-sessie beschikbaar; status niet opgehaald")
+        return 1
     access_token = session["access_token"]
     vin = session["vin"]
     if not vin:
