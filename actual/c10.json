@@ -17,10 +17,11 @@
   "lon": 5.24,
   "asleep": false,
   "car": "c10",
-  "statusVersion": 3,
+  "statusVersion": 4,
   "sourceRunId": "52515129462",
   "dataTimestamp": "2026-12-29T11:45:54+00:00",
   "updatedAt": "2026-12-29T11:55:09.671419+00:00",
   "lastCommandId": "controlled-test-1798545144462-67de3a4c",
-  "commandStatus": "running"
+  "commandStatus": "failed",
+  "error": "goal not confirmed"
 }
