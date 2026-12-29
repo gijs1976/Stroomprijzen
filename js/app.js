@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=451";
+} from "./prices.js?v=452";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1255,7 +1255,7 @@ function zetMeter(meter, fill, pct, doelPct = null) {
   }
 }
 
-function werkCarMeterBij(meter, fill, socEl, data, socLaag, naam) {
+function werkCarMeterBij(meter, fill, socEl, data, socLaag, naam, thuis = data.thuis) {
   if (!meter || !fill || !socEl) return; // bv. oude index.html in cache
   const soc = data.soc;
   // auto-balk is altijd zichtbaar; vanaf links gevuld tot SOC
@@ -1329,7 +1329,7 @@ function werkCarMeterBij(meter, fill, socEl, data, socLaag, naam) {
   if (homeEl) {
     if (slimAan) {
       homeEl.hidden = false;
-      homeEl.classList.toggle("home-off", data.thuis !== true);
+      homeEl.classList.toggle("home-off", thuis !== true);
     } else {
       homeEl.hidden = true;
       homeEl.classList.remove("home-off");
@@ -1532,7 +1532,7 @@ function renderLeapStatus(data) {
   el.leapDot.classList.toggle("stale", statusTeOud(lastLeapUpdatedAt, STATUS_STALE_MS));
   tegelTekst(el.leapText, parts, -1);
   werkCarMeterBij(el.leapMeter, el.leapMeterFill, el.leapSoc, leapView,
-    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc.leap, "leap");
+    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc.leap, "leap", thuis);
   el.leapText.classList.toggle("waarschuwing", onverwacht);
   const leapOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.leapDot.classList.toggle("dot-red", leapOffline);
@@ -1677,7 +1677,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v451";
+const APP_VERSION = "v452";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2341,7 +2341,7 @@ function renderTeslaStatus(data) {
   el.teslaDot.classList.toggle("stale", statusTeOud(lastTeslaUpdatedAt, STATUS_STALE_MS));
   tegelTekst(el.teslaText, parts, -1);
   werkCarMeterBij(el.teslaMeter, el.teslaMeterFill, el.teslaSoc, teslaView,
-    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc.tesla, "tesla");
+    data.soc !== null && data.soc !== undefined && data.soc < slimCentraal.minSoc.tesla, "tesla", thuis);
   el.teslaText.classList.toggle("waarschuwing", onverwacht);
   const teslaOffline = data.asleep === true || data.soc === null || data.soc === undefined;
   el.teslaDot.classList.toggle("dot-red", teslaOffline);
@@ -2817,7 +2817,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=451", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=452", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);

@@ -89,3 +89,75 @@ test("de auto-render en sleeplogica gebruiken de endpoint-bewuste marker", () =>
   assert.ok(drag.includes("zetAutoDoelMarkerLinks(marker, pct)"));
   assert.ok(!drag.includes("Math.min(96"));
 });
+
+function fakeClassList() {
+  const classes = new Set();
+  return {
+    classes,
+    toggle(name, force) {
+      if (force) classes.add(name);
+      else classes.delete(name);
+    },
+    add(name) {
+      classes.add(name);
+    },
+    remove(name) {
+      classes.delete(name);
+    },
+  };
+}
+
+function carMeterContext() {
+  const start = source.indexOf("function werkMeterVullingBij");
+  const end = source.indexOf("// Plaatsnaam", start);
+  assert.ok(start >= 0 && end > start);
+  const context = {
+    doelVerwacht: { leap: null, tesla: null },
+    el: { leapSlim: { checked: true }, teslaSlim: { checked: true } },
+    laadBlokken: { leap: null, tesla: null },
+    HOUR_MS: 60 * 60 * 1000,
+  };
+  vm.createContext(context);
+  vm.runInContext(source.slice(start, end), context);
+  return context;
+}
+
+function fakeCarMeter() {
+  const homeEl = { hidden: true, classList: fakeClassList() };
+  const plugEl = { hidden: true, classList: fakeClassList(), querySelector: () => null };
+  const marker = { hidden: true, style: {}, textContent: "", classList: fakeClassList() };
+  const meter = {
+    hidden: true,
+    querySelector(selector) {
+      if (selector === ".accu-home") return homeEl;
+      if (selector === ".accu-plug") return plugEl;
+      if (selector === ".accu-marker-doel") return marker;
+      return null;
+    },
+  };
+  return { meter, homeEl };
+}
+
+function fakeSocEl() {
+  return { hidden: true, textContent: "", classList: fakeClassList() };
+}
+
+test("thuisicoon gebruikt de opgeloste thuiswaarde ook bij ontbrekende locatiedata", () => {
+  const context = carMeterContext();
+  const { meter, homeEl } = fakeCarMeter();
+  const data = { soc: 35, chargeLimit: 90, charging: false, plugged: true, thuis: null, powerKw: 0 };
+  context.werkCarMeterBij(meter, fakeFill(), fakeSocEl(), data, false, "tesla", true);
+  assert.equal(homeEl.hidden, false);
+  assert.ok(!homeEl.classList.classes.has("home-off"));
+  context.werkCarMeterBij(meter, fakeFill(), fakeSocEl(), data, false, "tesla", false);
+  assert.ok(homeEl.classList.classes.has("home-off"));
+});
+
+test("beide auto-renders geven de opgeloste thuiswaarde aan de meter door", () => {
+  for (const naam of ["leap", "tesla"]) {
+    const start = source.indexOf(`werkCarMeterBij(el.${naam}Meter`);
+    const end = source.indexOf(");", start);
+    assert.ok(start >= 0 && end > start);
+    assert.ok(source.slice(start, end).includes(`"${naam}", thuis`));
+  }
+});
