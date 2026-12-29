@@ -1,17 +1,17 @@
 {
   "car": "c10",
-  "desiredVersion": 2,
+  "desiredVersion": 3,
   "target": {
     "goalSoc": 97,
     "source": "migration",
     "updatedAt": "2026-12-29T12:46:07.333000+00:00"
   },
   "manual": {
-    "commandId": "live-start-97-20261229-1",
-    "requestedAt": "2026-12-29T14:05:07.960000+00:00",
-    "source": "manual",
-    "baseStatusVersion": 11,
-    "action": "charging-start"
+    "commandId": "slim-7dda8a16191e43ab860ff25539b669aa",
+    "requestedAt": "2026-12-29T14:14:42.890925+00:00",
+    "source": "slim",
+    "baseStatusVersion": 14,
+    "action": "charging-stop"
   },
   "slim": {
     "enabled": true
