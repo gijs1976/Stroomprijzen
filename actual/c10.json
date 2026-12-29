@@ -18,13 +18,13 @@
   "asleep": false,
   "limietVerlaagd": true,
   "car": "c10",
-  "statusVersion": 10,
-  "sourceRunId": "52535359566",
+  "statusVersion": 11,
+  "sourceRunId": "52535726136",
   "dataTimestamp": "2026-12-29T12:31:12+00:00",
-  "updatedAt": "2026-12-29T13:55:06+00:00",
+  "updatedAt": "2026-12-29T13:57:07+00:00",
   "slimDecision": {
     "enabled": true,
-    "updatedAt": "2026-12-29T13:55:03.890130+00:00",
+    "updatedAt": "2026-12-29T13:57:06.596462+00:00",
     "laadblokken": {
       "uren": [
         1798596000000
