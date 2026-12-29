@@ -1,0 +1,12 @@
+{
+  "car": "c10",
+  "desiredVersion": 1,
+  "manual": {
+    "commandId": "controlled-test-1798545144462-67de3a4c",
+    "goalSoc": 94,
+    "requestedAt": "2026-12-29T11:52:24.462000+00:00",
+    "source": "manual",
+    "baseStatusVersion": 2
+  },
+  "slim": {}
+}
