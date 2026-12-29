@@ -26,28 +26,10 @@
     "goalSoc": 97
   },
   "car": "c10",
-  "statusVersion": 28,
-  "sourceRunId": "52547000532",
-  "dataTimestamp": "2026-12-29T14:59:19+00:00",
-  "updatedAt": "2026-12-29T14:59:21+00:00",
-  "lastCommandId": "slimladen-manual-leap-1798556314407-jqj7ebbjuhl",
-  "commandStatus": "confirmed",
-  "commandAction": "charging-stop",
-  "slimDecision": {
-    "enabled": true,
-    "updatedAt": "2026-12-29T14:57:03.580934+00:00",
-    "laadblokken": {
-      "uren": [],
-      "melding": "",
-      "nodig": 0
-    },
-    "appLaden": false,
-    "teLangzaam": "",
-    "action": null,
-    "reason": "doel bereikt of onbekend",
-    "laatsteSlimStop": "2026-12-29T14:14:57+00:00",
-    "laatsteSlimStopSoc": 96,
-    "laatsteSoc": 97,
-    "laatsteLimiet": 97
-  }
+  "statusVersion": 29,
+  "sourceRunId": "52549558121",
+  "dataTimestamp": "2026-12-29T15:03:11+00:00",
+  "updatedAt": "2026-12-29T15:12:46+00:00",
+  "lastCommandId": "slimladen-manual-leap-1798557134642-ysbdnepbid",
+  "commandStatus": "running"
 }
