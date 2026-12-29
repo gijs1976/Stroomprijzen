@@ -18,8 +18,27 @@
   "asleep": false,
   "limietVerlaagd": true,
   "car": "c10",
-  "statusVersion": 9,
-  "sourceRunId": "52524197329",
+  "statusVersion": 10,
+  "sourceRunId": "52535359566",
   "dataTimestamp": "2026-12-29T12:31:12+00:00",
-  "updatedAt": "2026-12-29T12:50:11+00:00"
+  "updatedAt": "2026-12-29T13:55:06+00:00",
+  "slimDecision": {
+    "enabled": true,
+    "updatedAt": "2026-12-29T13:55:03.890130+00:00",
+    "laadblokken": {
+      "uren": [
+        1798596000000
+      ],
+      "melding": "",
+      "nodig": 1
+    },
+    "appLaden": false,
+    "teLangzaam": "",
+    "action": null,
+    "reason": "buiten de slimme uren",
+    "laatsteSlimStop": null,
+    "laatsteSlimStopSoc": null,
+    "laatsteSoc": 95,
+    "laatsteLimiet": 97
+  }
 }
