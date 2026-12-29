@@ -11,6 +11,7 @@ from pathlib import Path
 from leapmotor_api import LeapmotorApiClient, LeapmotorApiError
 
 from c10_bridge import presenteer_doel
+from c10_diagnostics import api_resultaten
 from c10_goal import (
     COMMAND_TIMEOUTS,
     actual_goal_value,
@@ -303,11 +304,15 @@ class C10Adapter:
             time.sleep(5)
 
     def auth_summary(self):
-        return {
+        summary = {
             "session": self.session_state,
             "logins": getattr(self.client, "login_calls", 0),
             "refreshes": getattr(self.client, "refresh_calls", 0),
         }
+        api = api_resultaten(self.client)
+        if api:
+            summary["api"] = api
+        return summary
 
     def close(self, save=True):
         if self.client is None:

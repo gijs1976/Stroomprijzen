@@ -321,6 +321,24 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(forced.client.device_id, "stable-device")
             forced.close()
 
+    def test_auth_summary_toont_alleen_veilige_api_metadata(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = self.maak_adapter(root)
+            adapter.client = FakeClient(Path(root) / "login")
+            adapter.client.last_api_results = {
+                "login": {
+                    "http_status": 200,
+                    "code": 10001,
+                    "message": "Username or password error",
+                },
+            }
+            summary = adapter.auth_summary()
+            self.assertEqual(summary["api"]["login"], {
+                "httpStatus": 200,
+                "code": 10001,
+                "message": "credentials geweigerd",
+            })
+
     def test_close_zonder_save_overschrijft_de_cache_niet(self):
         with tempfile.TemporaryDirectory() as root:
             adapter = self.maak_adapter(root)

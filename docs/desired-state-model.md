@@ -103,7 +103,9 @@ poging. Een mislukte refresh wordt niet door een blind loginretry gemaskeerd.
 Bij de standaardroute start een ontbrekende/ongeldige cache of expliciete
 `forceLogin` een volledige login. Een driver-crash overschrijft de laatste goede cache niet;
 de workflow slaat de sessie alleen op na een afgerond driver-proces zonder exception
-en zonder `failed`- of `stale`-resultaat.
+en zonder `failed`- of `stale`-resultaat. Bij fouten logt de driver alleen het
+API-label, numerieke HTTP-/API-codes en een allowlist- of categorietekst; raw
+response-body’s en credentials worden niet gelogd.
 
 ## Gegevensmodel
 

@@ -8,6 +8,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from c10_diagnostics import veilig_api_bericht
 from c10_goal import (
     FakeAdapter,
     evaluate_command,
@@ -310,5 +311,8 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as fout:
-        print(f"C10-driver mislukt: {type(fout).__name__}", file=sys.stderr)
+        print(
+            f"C10-driver mislukt: {type(fout).__name__}: {veilig_api_bericht(fout)}",
+            file=sys.stderr,
+        )
         sys.exit(1)
