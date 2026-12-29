@@ -218,6 +218,77 @@ class TeslaDoelBevestigingTest(unittest.TestCase):
         self.assertEqual(self.voer_main_uit(False), 1)
 
 
+class WakeStatusTest(unittest.TestCase):
+    def test_tesla_wake_schrijft_direct_status(self):
+        with (
+            patch.dict(os.environ, {"ACTIE": "wake"}),
+            patch.object(
+                tesla_command,
+                "read_file",
+                side_effect=lambda name: {
+                    "tesla-token.txt": "token",
+                    "tesla-id.txt": "id",
+                }.get(name, ""),
+            ),
+            patch.object(tesla_command, "wake_and_wait", return_value=True),
+            patch.object(tesla_command, "schrijf_status_na_commando", return_value=True) as schrijf_status,
+        ):
+            resultaat = tesla_command.main()
+
+        self.assertEqual(resultaat, 0)
+        schrijf_status.assert_called_once_with("token", "id", "wake", "")
+
+    def test_tesla_wake_zonder_status_geeft_fout(self):
+        with (
+            patch.dict(os.environ, {"ACTIE": "wake"}),
+            patch.object(
+                tesla_command,
+                "read_file",
+                side_effect=lambda name: {
+                    "tesla-token.txt": "token",
+                    "tesla-id.txt": "id",
+                }.get(name, ""),
+            ),
+            patch.object(tesla_command, "wake_and_wait", return_value=True),
+            patch.object(tesla_command, "schrijf_status_na_commando", return_value=False),
+        ):
+            self.assertEqual(tesla_command.main(), 1)
+
+    def voer_c10_wake_uit(self, bevestigd):
+        client = Mock()
+        vehicle = types.SimpleNamespace(vin="test-vin")
+        client.get_vehicle_list.return_value = [vehicle]
+        with (
+            patch.dict(os.environ, {
+                "LEAPMOTOR_USERNAME": "test",
+                "LEAPMOTOR_PASSWORD": "test",
+                "LEAPMOTOR_PIN": "test",
+                "ACTIE": "wake",
+                "PERCENTAGE": "",
+            }),
+            patch.object(leapmotor_command, "LeapmotorApiClient", return_value=client),
+            patch.object(leapmotor_command.time, "sleep"),
+            patch.object(
+                leapmotor_command,
+                "lees_en_schrijf_status",
+                return_value=bevestigd,
+            ) as lees_status,
+        ):
+            resultaat = leapmotor_command.main()
+        return resultaat, lees_status
+
+    def test_c10_wake_bevestigt_status_in_dezelfde_run(self):
+        resultaat, lees_status = self.voer_c10_wake_uit(True)
+
+        self.assertEqual(resultaat, 0)
+        self.assertEqual(lees_status.call_args.args[2:], ("wake", "", leapmotor_command.BEVESTIG_TIMEOUT))
+
+    def test_c10_wake_zonder_status_geeft_fout(self):
+        resultaat, _ = self.voer_c10_wake_uit(False)
+
+        self.assertEqual(resultaat, 1)
+
+
 class TeslaTokenCheckTest(unittest.TestCase):
     def test_slim_token_overslaan_leest_state_zonder_nameerror(self):
         with (

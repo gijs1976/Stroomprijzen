@@ -93,7 +93,7 @@ jobs:
 
 
       - name: Status verversen
-        if: always()
+        if: always() && inputs.actie != 'wake'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run "Leapmotor status" --repo gijs1976/Stroomprijzen --ref main

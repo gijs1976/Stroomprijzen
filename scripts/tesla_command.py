@@ -177,6 +177,9 @@ def main():
             print("Auto kwam niet binnen 2 minuten online")
             return 1
         print("Auto is online")
+        if not schrijf_status_na_commando(token, vehicle_id, "wake", ""):
+            print("Auto is online, maar de actuele status kon niet worden gelezen")
+            return 1
         return 0
     if actie not in COMMANDS:
         print(f"Onbekende actie: {actie}")

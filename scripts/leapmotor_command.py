@@ -293,6 +293,8 @@ def main():
             if not bevestigd:
                 return 1
             bewaar_herstel_limiet(int(percentage))
+        elif actie == "wake" and not bevestigd:
+            return 1
         elif actie == "charging-stop" and not bevestigd:
             # Stop niet bevestigd (auto laadt door): exit 1 zodat slim_charging.py
             # de actie als mislukt logt, laatsteSlimStop NIET zet en de volgende

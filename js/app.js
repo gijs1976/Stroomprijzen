@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=443";
+} from "./prices.js?v=444";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -50,6 +50,7 @@ const MIN_SOC_DEFAULTS = { leap: 50, tesla: 20 }; // C10 min. 50% (kan niet stop
 const LEAP_COMMAND_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/leapmotor-command.yml/dispatches";
 const SLIM_INSTELLINGEN_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/actions/workflows/slim-instellingen.yml/dispatches";
 const REPO_CONTENTS_URL = "https://api.github.com/repos/gijs1976/Stroomprijzen/contents";
+const REPO_RAW_URL = "https://raw.githubusercontent.com/gijs1976/Stroomprijzen/main";
 const DEFAULT_EBT = 0.11085;
 const DEFAULT_OPSLAG = 0.02;
 
@@ -1177,9 +1178,11 @@ async function haalStatusBestand(bestand) {
       if (response.ok) return await response.json();
     } catch {}
   }
-  // Fallback zonder PAT: lees vanaf de Pages-site. GitHub Pages cachet JSON
-  // ~10 min op de edge (cache:"no-store" alleen is daar niet genoeg), dus een
-  // unieke query-parameter forceert élke keer een verse fetch.
+  try {
+    const response = await fetch(`${REPO_RAW_URL}/${bestand}?v=${Date.now()}`, { cache: "no-store" });
+    if (response.ok) return await response.json();
+  } catch {}
+  // Pages is alleen de laatste fallback; raw GitHub is verser dan de Pages-cache.
   const response = await fetch(`${bestand}?v=${Date.now()}`, { cache: "no-store" });
   if (!response.ok) return null;
   return await response.json();
@@ -1190,10 +1193,12 @@ async function loadLeapStatus() {
     const data = await haalStatusBestand("leap-status.json");
     if (!data) {
       if (!lastLeapData) el.leapStatus.hidden = true;
-      return;
+      return null;
     }
     renderLeapStatus(pasChargeLimitMonotoon("leap", data));
+    return data;
   } catch {
+    return null;
   }
 }
 
@@ -1668,7 +1673,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v443";
+const APP_VERSION = "v444";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2442,10 +2447,12 @@ async function loadTeslaStatus() {
     const data = await haalStatusBestand("tesla-status.json");
     if (!data) {
       if (!lastTeslaData) el.teslaStatus.hidden = true;
-      return;
+      return null;
     }
     renderTeslaStatus(pasChargeLimitMonotoon("tesla", data));
+    return data;
   } catch {
+    return null;
   }
 }
 
@@ -2610,6 +2617,15 @@ async function forceTeslaPoll(dispatch = true, blink = true, reden = "tik op bol
   watchTeslaStatus(before, undefined, blink);
 }
 
+async function leesStatusNaWake(naam, gestart) {
+  const data = naam === "leap" ? await loadLeapStatus() : await loadTeslaStatus();
+  const statusMs = data ? Date.parse(data.updatedAt) : NaN;
+  if (!data || !Number.isFinite(statusMs) || statusMs < gestart - 10000) {
+    const textEl = naam === "leap" ? el.leapText : el.teslaText;
+    textEl.textContent = "Auto is online, maar de nieuwe status kon niet worden gelezen.";
+  }
+}
+
 function bindWakeKnop(knopEl, naam) {
   const klik = () => {
     if (naam === "leap") {
@@ -2641,12 +2657,13 @@ async function teslaCommand(actie) {
     return;
   }
   teslaBusy = true;
+  const commandStartedAt = Date.now();
+  if (actie === "wake") el.teslaText.textContent = "Wordt gewekt…";
   try {
     const response = await dispatchTeslaCommand({ actie });
     if (response && response.ok) {
       if (actie === "wake") {
-        el.teslaText.textContent = "Wordt gewekt\u2026";
-        watchTeslaStatus(lastTeslaUpdatedAt);
+        await leesStatusNaWake("tesla", commandStartedAt);
       } else if (actie === "charging-start") {
         teslaCharging = true;
         teslaStopGezien = false;
@@ -2810,6 +2827,8 @@ async function leapCommand(actie) {
     return;
   }
   leapBusy = true;
+  const commandStartedAt = Date.now();
+  if (actie === "wake") el.leapText.textContent = "Wordt gewekt…";
   try {
     const response = await dispatchLeapCommand({ actie });
     if (response && response.ok) {
@@ -2830,9 +2849,7 @@ async function leapCommand(actie) {
         el.leapCharge.classList.remove("on");
         watchLeapStatus(lastLeapUpdatedAt, "stopped");
       } else if (actie === "wake") {
-        el.leapText.textContent = "Wordt gewekt\u2026";
-        el.leapWake.classList.add("polling");
-        watchLeapStatus(lastLeapUpdatedAt);
+        await leesStatusNaWake("leap", commandStartedAt);
       }
     } else {
       stopLeapWatch();
@@ -2946,7 +2963,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=443", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=444", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
