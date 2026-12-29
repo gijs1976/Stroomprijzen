@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const source = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const css = fs.readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 function helperContext() {
   const start = source.indexOf("function werkMeterVullingBij");
@@ -159,5 +160,29 @@ test("beide auto-renders geven de opgeloste thuiswaarde aan de meter door", () =
     const end = source.indexOf(");", start);
     assert.ok(start >= 0 && end > start);
     assert.ok(source.slice(start, end).includes(`"${naam}", thuis`));
+  }
+});
+
+test("alle accubalken reserveren dezelfde breedte voor een SOC van 100%", () => {
+  const start = css.indexOf(".car-soc {");
+  const end = css.indexOf("}", start);
+  assert.ok(start >= 0 && end > start);
+  const block = css.slice(start, end);
+  assert.match(block, /min-width:\s*2\.5em;/);
+  assert.match(block, /text-align:\s*right;/);
+});
+
+test("alle accubalken hebben niet-interactieve stippellijnen op 25, 50 en 75 procent", () => {
+  const start = css.indexOf(".accu-meter::before");
+  const end = css.indexOf("}", start);
+  assert.ok(start >= 0 && end > start);
+  const block = css.slice(start, end);
+  assert.match(block, /repeating-linear-gradient\(to bottom,/);
+  assert.match(block, /pointer-events:\s*none;/);
+  for (const pct of [25, 50, 75]) {
+    assert.ok(block.includes(`${pct}% 0 / 1px 100% no-repeat`));
+  }
+  for (const naam of ["leap", "tesla", "accu"]) {
+    assert.ok(html.includes(`id="${naam}-meter" class="accu-meter car-meter"`));
   }
 });

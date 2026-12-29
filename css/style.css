@@ -302,6 +302,18 @@ h1 {
   background: var(--line); /* zelfde grijs als de auto-balken (car-meter) */
 }
 
+.accu-meter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(127, 127, 127, 0.8) 0 2px, transparent 2px 4px) 25% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(to bottom, rgba(127, 127, 127, 0.8) 0 2px, transparent 2px 4px) 50% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(to bottom, rgba(127, 127, 127, 0.8) 0 2px, transparent 2px 4px) 75% 0 / 1px 100% no-repeat;
+}
+
 .accu-meter-fill {
   position: relative;
   overflow: hidden; /* golf-overlay blijft binnen de gekleurde vulling */
@@ -959,6 +971,8 @@ h1 {
   grid-column: 4;
   grid-row: 2;
   justify-self: end;
+  min-width: 2.5em;
+  text-align: right;
   position: relative;
   top: 8px; /* zelfde verschuiving als de accubalk: center soc = center balk */
 }
