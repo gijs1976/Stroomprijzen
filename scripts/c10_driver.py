@@ -116,11 +116,12 @@ def build_real_adapter():
 
 def run_driver(args, remote, adapter, now, publisher):
     desired = remote.read(args.desired_file, {})
+    legacy_slim = remote.read("slim-state.json", {})
     if hasattr(adapter, "configureer_doel"):
-        adapter.configureer_doel(
-            select_goal(desired),
-            bool((desired.get("slim") or {}).get("enabled")),
+        slim_actief = (legacy_slim.get("slim") or {}).get(
+            "leap", (desired.get("slim") or {}).get("enabled")
         )
+        adapter.configureer_doel(select_goal(desired), bool(slim_actief))
     online = remote.read(args.actual_file, {})
     guard = RemoteDesiredGuard(remote, args.desired_file, desired)
     actual, state = run_c10_driver(

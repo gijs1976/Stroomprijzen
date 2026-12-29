@@ -1,0 +1,13 @@
+{
+  "car": "c10",
+  "desiredVersion": 1,
+  "target": {
+    "goalSoc": 97,
+    "source": "migration",
+    "updatedAt": "2026-12-29T12:46:07.333000+00:00"
+  },
+  "manual": {},
+  "slim": {
+    "enabled": true
+  }
+}

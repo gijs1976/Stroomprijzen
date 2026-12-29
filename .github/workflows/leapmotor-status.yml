@@ -66,12 +66,13 @@ jobs:
           exit 1
 
 
-      - name: Slim laden starten als een toggle aan staat
+      - name: Werk slim en actual bij
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ "$(jq -r '[.slim.leap // false, .slim.tesla // false] | any' slim-state.json 2>/dev/null || echo false)" = "true" ]; then
             gh workflow run "Slim laden" --repo gijs1976/Stroomprijzen --ref main
           else
-            echo "Slim laden staat uit; geen follow-up"
+            echo "Slim laden staat uit; geen slim-follow-up"
           fi
+          gh workflow run c10-driver.yml --repo gijs1976/Stroomprijzen --ref main

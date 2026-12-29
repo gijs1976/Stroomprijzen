@@ -173,3 +173,8 @@ jobs:
           done
           exit 1
 
+      - name: Werk nieuwe C10 actual bij
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run c10-driver.yml --repo gijs1976/Stroomprijzen --ref main
+

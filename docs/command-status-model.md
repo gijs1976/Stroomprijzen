@@ -2,12 +2,13 @@
 
 ## Status van dit document
 
-Dit document beschrijft het **bestaande app-productiesysteem** en de daarin
-gebouwde fase 2 voor het goal-SOC-/cap-scenario. De nieuwe desired-state-backend
-staat in [`desired-state-model.md`](desired-state-model.md). Die gebruikt een
-echte adapter en eigen workflows, maar is nog niet aan de app gekoppeld en
-vervangt het hieronder beschreven systeem niet. De oude Leapmotor-status- en
-commando-workflows delen wel de concurrency-groep `c10-driver` met de nieuwe driver.
+Dit document beschrijft het **oude app-model**, de fase 2 voor het
+goal-SOC-/cap-scenario en de tijdelijke C10-bridge. De nieuwe desired-state-backend
+staat in [`desired-state-model.md`](desired-state-model.md). C10-status en
+doel-SOC gebruiken die backend al in de app; Tesla en de overige C10-acties
+gebruiken het hieronder beschreven systeem nog. De oude Leapmotor-status- en
+commando-workflows delen de concurrency-groep `c10-driver` met de nieuwe driver
+en dispatchen daarna de nieuwe driver voor `actual/c10.json`.
 
 ## Architectuur en risico's
 
@@ -33,11 +34,13 @@ schreven meerdere workflows naar dezelfde bestanden:
 - de publicatie gebruikt nog steeds git-pushes, waardoor een late, oudere
   statusrun een nieuwere stand kan overschrijven.
 
-`pasChargeLimitMonotoon()` in `js/app.js` beschermt alleen `chargeLimit` en
-alleen in de browser. Het beschermt niet de andere statusvelden en niet de
-publicatie zelf. `updatedAt` is bovendien de tijd van een fetch/publicatie,
-niet noodzakelijk het moment waarop de auto de waarde bevestigde. Daarom blijft
-fase 3 voor één gezaghebbende, geversionerde statuspublicatie nodig.
+`pasChargeLimitMonotoon()` in `js/app.js` beschermt alleen `chargeLimit` op de
+resterende legacy-route voor Tesla en alleen in de browser. Het beschermt niet
+de andere statusvelden en niet de publicatie zelf. `updatedAt` is bovendien de
+tijd van een fetch/publicatie, niet noodzakelijk het moment waarop de auto de
+waarde bevestigde. Voor C10 levert de nieuwe driver inmiddels één
+gezaghebbende, geversionerde `actual/c10.json`; voor Tesla blijft die migratie
+nodig.
 
 ## Begrippen
 
@@ -112,9 +115,11 @@ geïnterpreteerd.
   merge-guard: een meting die niet nieuwer is dan de online status wint niet.
   Bij `slim-state.json` wint daarnaast de online `limietHerstel`, zodat een oude
   slim-run die niet over een nieuwer handmatig doel heen zet.
-- De bestaande UI bevestigt een doel nog via een verse status met de gewenste
-  waarde en stopt bij een mislukte run met een fout. Koppeling van de
-  bevestiging aan `lastCommandId` hoort bij fase 3.
+- De C10-UI bevestigt een doel nu via `desiredVersion`, `lastCommandId` en de
+  commandostaat in `actual/c10.json`, en stopt bij confirmed of failed. Tesla
+  gebruikt nog de oude bevestiging via een verse status met de gewenste waarde.
+  Een latere slim-cap is voor de C10 geen nieuwe commando-fout: `rawChargeLimit`
+  en de persistente doelweergave blijven gescheiden.
 
 ## Eerste race-scenario: handmatig doel versus slim cap
 

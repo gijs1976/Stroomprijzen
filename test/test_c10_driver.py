@@ -163,6 +163,18 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("group: c10-driver", self.lees("leapmotor-command.yml"))
         self.assertIn("group: slim-charging", self.lees("slim-charging.yml"))
 
+    def test_oude_commandos_werken_slim_en_actual_bij_zonder_oude_statusrun(self):
+        workflow = self.lees("leapmotor-command.yml")
+        self.assertIn("gh workflow run \"Slim laden\"", workflow)
+        self.assertIn("gh workflow run c10-driver.yml", workflow)
+        self.assertNotIn("gh workflow run \"Leapmotor status\"", workflow)
+        self.assertNotIn("inputs.actie != 'wake'", workflow)
+
+    def test_oude_status_en_slim_werken_ook_nieuwe_actual_bij(self):
+        for naam in ("leapmotor-status.yml", "slim-charging.yml"):
+            with self.subTest(workflow=naam):
+                self.assertIn("gh workflow run c10-driver.yml", self.lees(naam))
+
 
 class ActualPublisherTest(unittest.TestCase):
     def test_ongewijzigde_actual_wordt_niet_gecommit(self):
@@ -220,6 +232,28 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(actual["soc"], 91)
         publisher.publish.assert_called_once_with(actual)
         adapter.configureer_doel.assert_called_once_with(97, True)
+
+    def test_legacy_slim_toggle_overrulet_de_geinitialiseerde_desired_waarde(self):
+        remote = FakeRemote({
+            "desired/c10.json": {
+                "target": {"goalSoc": 97},
+                "manual": {},
+                "slim": {"enabled": True},
+            },
+            "actual/c10.json": online(),
+            "slim-state.json": {"slim": {"leap": False}},
+        })
+        adapter = Mock()
+        adapter.read_status.return_value = {
+            "chargeLimit": 94,
+            "rawChargeLimit": 94,
+            "soc": 95,
+            "dataTimestamp": (T0 + timedelta(minutes=1)).isoformat(),
+        }
+        c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), Mock()
+        )
+        adapter.configureer_doel.assert_called_once_with(97, False)
 
     def test_goal_run_gebruikt_de_remote_guard_en_bevestigt(self):
         actual = online()

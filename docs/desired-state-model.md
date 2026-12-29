@@ -11,13 +11,18 @@ doel-SOC** via GitHub Actions:
 - `.github/workflows/c10-driver.yml` pollt en reconcilieert;
 - `.github/workflows/c10-desired.yml` persisteert een nieuw doel en dispatcht daarna.
 
-De bestaande app is nog niet gekoppeld. Tesla, slim laden, wekken, handmatig
-laden en de oude C10-status-/commando-workflows blijven bestaan. De oude
-Leapmotor-status- en commando-workflows delen wel de concurrency-groep
-`c10-driver`; `slim-charging.yml` heeft nog een eigen groep.
+De app is gekoppeld voor C10-status en doel-SOC. `js/app.js` importeert
+`js/car-state.js`, leest `actual/c10.json` en `desired/c10.json` samen en
+bevestigt een doel via de commandostaat. Het statusbolletje dispatcht
+`c10-driver.yml`; een doelwijziging dispatcht `c10-desired.yml`.
 
-`js/car-state.js` is nog niet geïmporteerd door `js/app.js`. De nieuwe actual-state
-is daardoor nog geen vervanging voor `leap-status.json` in de zichtbare app.
+Tesla en de C10-acties wekken, handmatig laden en slim laden gebruiken tijdelijk
+de oude workflows. Deze bridge dispatcht na de oude actie ook de nieuwe driver,
+zodat de app niet langer `leap-status.json` leest en er één C10-statusbron is.
+Voor de doelweergave leest de driver tijdens de bridge de actuele slim-toggle uit
+`slim-state.json`; die overschrijft de bij initialisatie vastgelegde desired-waarde.
+De oude Leapmotor-status- en commando-workflows delen de concurrency-groep
+`c10-driver`; `slim-charging.yml` heeft nog een eigen groep.
 
 ## Geïmplementeerde architectuur
 
@@ -40,7 +45,7 @@ Schedule elke 15 min of handmatige dispatch
               │                                │
               └──────── C10-adapter ───────────┘
                               │
-                    raw GitHub / later de PWA
+                    raw GitHub / de PWA
 ```
 
 Een geannuleerde desired-run laat hoogstens een al gecommitte desired-staat achter.
@@ -246,7 +251,9 @@ vormen de writer-grens; externe handmatige wijzigingen vallen buiten dat contrac
 python3 test/test_c10_goal.py
 python3 test/test_c10_adapter.py
 python3 test/test_c10_driver.py
+python3 test/test_c10_bridge.py
 node --test test/car-state.test.mjs
+node --test test/c10-app-state.test.mjs
 ```
 
 De tests gebruiken fake clients en adapters. Ze dekken onder andere:
@@ -259,7 +266,9 @@ De tests gebruiken fake clients en adapters. Ze dekken onder andere:
 - verse readback bij oude auto-data en weigering van een oude readback;
 - persistent target, commando-afronding en raw/display-scheiding;
 - running-publicatie vóór het commando en blokkade bij een mislukte push;
-- desired-commit vóór dispatch en gedeelde concurrency met oude C10-runs.
+- desired-commit vóór dispatch en gedeelde concurrency met oude C10-runs;
+- app-overgangen pending/confirmed/failed/idle, raw-weergave bij een fout en
+  het wachten op verse actual na wekken.
 
 De bestaande fake-CLI blijft beschikbaar:
 
@@ -283,8 +292,8 @@ python3 scripts/c10_goal.py run \
 | --- | --- |
 | Desired vóór dispatch persisteren | Geïmplementeerd in `c10-desired.yml` |
 | Desired-updates serialiseren | Eigen concurrency plus push/rebase; conflicten stoppen |
-| Handmatig vóór slim | Keuzehelper aanwezig; slim nog niet gemigreerd |
-| Eén driver per auto | Nieuwe driver geserialiseerd; oude status/commando delen de groep |
+| Handmatig vóór slim | Desired-target en active-command guard actief; oude slim-bridge blijft |
+| Eén driver per auto | Nieuwe driver voor status/doel; overige C10-acties vormen een tijdelijke bridge |
 | Alle C10-verkeer serialiseren | Nog niet: slim heeft een eigen groep |
 | Sessie en device-id hergebruiken | Geïmplementeerd voor de nieuwe driver |
 | Geen login per poll | Nieuwe driver herstelt de cache; oude workflows doen nog volledige logins |
@@ -292,12 +301,12 @@ python3 scripts/c10_goal.py run \
 | Monotone versie en traceerbare bron | Aanwezig en getest |
 | Running vóór commando publiceren | Verplicht en getest |
 | Late status wint niet | Merge, versies, meettijden en remote guards |
-| Echte doelcommando's | Beschikbaar via `c10-desired.yml`; niet tijdens development getest |
-| Bestaande app gebruiken | Nog niet gekoppeld |
+| Echte doelcommando's | Via `c10-desired.yml` live bevestigd, inclusief sessiehergebruik |
+| Bestaande app gebruiken | C10-status en doel gekoppeld; overige acties via de bridge |
 
 ## Vervolg
 
-Latere, afzonderlijk te kiezen stappen zijn koppeling van de app aan desired/actual,
-migratie van C10-polling en slim laden, daarna Tesla, en pas daarna verwijdering van
-oude workflows en workarounds. `docs/command-status-model.md` beschrijft nog het
-bestaande productiesysteem van de app.
+De volgende stap is migratie van de overige C10-acties en slim laden naar de
+nieuwe driver. Pas daarna kunnen de oude C10-workflows en bridge worden
+verwijderd; Tesla volgt afzonderlijk. `docs/command-status-model.md` beschrijft
+het oude model en de tijdelijke bridge.

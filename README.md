@@ -171,14 +171,19 @@ Node-testrunner:
 node --test
 ```
 
-### C10 desired-state backend
+### C10 desired-state backend en app
 
 De nieuwe C10-communicatie staat in
-[`docs/desired-state-model.md`](docs/desired-state-model.md). De backend-slice
-gebruikt een echte Leapmotor-adapter, een Actions-sessiecache buiten de repo,
-`actual/c10.json` en de geserialiseerde workflow `c10-driver.yml`. De bestaande
-app is nog niet gekoppeld; Tesla, slim laden en de oude app-workflows blijven
-bestaan.
+[`docs/desired-state-model.md`](docs/desired-state-model.md). De app leest de
+C10-status uit `actual/c10.json` en het doel uit `desired/c10.json`. Het
+statusbolletje dispatcht `c10-driver.yml`; een doelwijziging gebruikt
+`c10-desired.yml`, die desired eerst committeert en daarna pas de driver start.
+
+Tesla en de nog niet gemigreerde C10-acties wekken, handmatig laden en slim
+laden gebruiken tijdelijk de oude workflows. Die workflows dispatchen daarna de
+nieuwe C10-driver, zodat de app één C10-statusbron houdt; `leap-status.json`
+wordt niet meer door de app gelezen. Voor de slim-weergave leest de driver tijdens
+deze bridge de actuele toggle uit `slim-state.json`.
 
 - Dispatch **C10 driver** voor een read-only statusmeting of reconciliatie.
 - **C10 desired** persisteert eerst `desired/c10.json` en dispatcht daarna pas.
@@ -190,15 +195,16 @@ python3 test/test_c10_goal.py
 python3 test/test_c10_adapter.py
 python3 test/test_c10_driver.py
 node --test test/car-state.test.mjs
+node --test test/c10-app-state.test.mjs
 ```
 
-### Bestaand commando- en statusmodel
+### Tijdelijke bridge en overige commando's
 
-Het huidige productiesysteem staat beschreven in
-[`docs/command-status-model.md`](docs/command-status-model.md). Browser en slim
-gebruiken dezelfde per-auto commandoworkflows. De acceptatietests voor de
-race tussen een handmatige doelwijziging en een oude slim-cap draaien volledig
-met mocks:
+Het oude commando- en statusmodel staat beschreven in
+[`docs/command-status-model.md`](docs/command-status-model.md). Tesla en de nog
+niet gemigreerde C10-acties gebruiken deze route nog; C10-status en doel-SOC
+zijn al gemigreerd. De acceptatietests voor de race tussen een handmatige
+doelwijziging en een oude slim-cap draaien volledig met mocks:
 
 ```bash
 python3 test/race_goal_vs_slim.py
