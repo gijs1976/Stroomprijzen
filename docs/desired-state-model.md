@@ -101,11 +101,13 @@ Bij een geldige cache herstelt de adapter token, device-id, sign-materiaal en
 accountcertificaat. Een tokenfout geeft één expliciete refresh en één nieuwe
 poging. Een mislukte refresh wordt niet door een blind loginretry gemaskeerd.
 Bij de standaardroute start een ontbrekende/ongeldige cache of expliciete
-`forceLogin` een volledige login. Een driver-crash overschrijft de laatste goede cache niet;
-de workflow slaat de sessie alleen op na een afgerond driver-proces zonder exception
-en zonder `failed`- of `stale`-resultaat. Bij fouten logt de driver alleen het
-API-label, numerieke HTTP-/API-codes en een allowlist- of categorietekst; raw
-response-body’s en credentials worden niet gelogd.
+`forceLogin` een volledige login. Na een succesvolle login of refresh slaat de adapter
+de nieuwe sessie onmiddellijk op, omdat een refresh token roteert; de workflow uploadt
+die sessie ook als een latere stap faalt. Een mislukte login of refresh wordt nooit
+opgeslagen. Zonder zo’n tussentijdse authenticatiewijziging slaat de workflow de sessie
+alleen op na een afgerond proces zonder exception en zonder `failed` of `stale`.
+Bij fouten logt de driver alleen het API-label, numerieke HTTP-/API-codes en een
+allowlist- of categorietekst; raw response-body’s en credentials worden niet gelogd.
 
 ## Gegevensmodel
 
@@ -254,7 +256,8 @@ node --test test/c10-app-state.test.mjs
 De tests gebruiken fake clients en adapters. Ze dekken onder andere:
 
 - sessiesave/-restore, modus 600 en geen secrets in summary of status;
-- één refresh zonder blind loginretry en geen cache-save na een crash, failed of stale;
+- één refresh zonder blind loginretry, onmiddellijke save na succesvolle login/refresh
+  en geen save na een mislukte authenticatie;
 - alle acties en hun eigen bevestigingsvoorwaarde;
 - cap-weigering bij een gewijzigde basislimiet of SOC;
 - observatie en desired-publicatie vóór ieder auto-commando;

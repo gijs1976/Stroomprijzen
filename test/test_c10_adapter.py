@@ -115,6 +115,8 @@ class AdapterTest(unittest.TestCase):
                 self.assertEqual(adapter.read_status(), payload)
             self.assertEqual(adapter.auth_summary(), {"session": "login", "logins": 1, "refreshes": 0})
             self.assertEqual(lees.call_args.kwargs["pas_herstel_limiet_toe"], True)
+            self.assertIs(adapter.client.session_store, adapter.session_store)
+            self.assertEqual(adapter.client.session_vin, "c10-vin")
             adapter.close()
 
             cache = Path(root) / "cache"
@@ -250,6 +252,53 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(client._retry_on_token_expiry(func), "ok")
         client.token_refresh.assert_called_once_with()
         self.assertEqual(func.call_count, 2)
+
+    def test_login_en_refresh_slaan_nieuwe_sessie_onmiddellijk_op(self):
+        for method in ("login", "token_refresh"):
+            with self.subTest(method=method), tempfile.TemporaryDirectory() as root:
+                client = object.__new__(c10_adapter.C10ApiClient)
+                client.login_calls = 0
+                client.refresh_calls = 0
+                client.session_store = Mock()
+                client.session_vin = "c10-vin"
+                output = Path(root) / "github-output"
+                output.touch()
+                with (
+                    patch.object(
+                        fake_api.LeapmotorApiClient,
+                        method,
+                        return_value=None,
+                        create=True,
+                    ),
+                    patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}),
+                ):
+                    getattr(client, method)()
+                client.session_store.save.assert_called_once_with(client, "c10-vin")
+                self.assertEqual(output.read_text(encoding="utf-8"), "cache-save=true\n")
+
+    def test_mislukte_login_of_refresh_slaat_niets_op(self):
+        for method in ("login", "token_refresh"):
+            with self.subTest(method=method), tempfile.TemporaryDirectory() as root:
+                client = object.__new__(c10_adapter.C10ApiClient)
+                client.login_calls = 0
+                client.refresh_calls = 0
+                client.session_store = Mock()
+                client.session_vin = "c10-vin"
+                output = Path(root) / "github-output"
+                output.touch()
+                with (
+                    patch.object(
+                        fake_api.LeapmotorApiClient,
+                        method,
+                        side_effect=fake_api.LeapmotorApiError("mislukking"),
+                        create=True,
+                    ),
+                    patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}),
+                ):
+                    with self.assertRaises(fake_api.LeapmotorApiError):
+                        getattr(client, method)()
+                client.session_store.save.assert_not_called()
+                self.assertEqual(output.read_text(encoding="utf-8"), "")
 
     def test_resterende_acties_gebruiken_dezelfde_client(self):
         with tempfile.TemporaryDirectory() as root:

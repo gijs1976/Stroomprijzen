@@ -43,13 +43,25 @@ class C10ApiClient(LeapmotorApiClient):
         self.refresh_calls = 0
         super().__init__(*args, **kwargs)
 
+    def _save_session(self):
+        store = getattr(self, "session_store", None)
+        if store is None:
+            return
+        store.save(self, getattr(self, "session_vin", None))
+        output = os.environ.get("GITHUB_OUTPUT")
+        if output:
+            with open(output, "a", encoding="utf-8") as handle:
+                handle.write("cache-save=true\n")
+
     def login(self):
         self.login_calls += 1
         super().login()
+        self._save_session()
 
     def token_refresh(self):
         self.refresh_calls += 1
         super().token_refresh()
+        self._save_session()
 
     def _retry_on_token_expiry(self, func, *args, **kwargs):
         try:
@@ -192,6 +204,8 @@ class C10Adapter:
             operation_password=self.pin or None,
             device_id=device_id,
         )
+        self.client.session_store = self.session_store
+        self.client.session_vin = self.vin
         if restored is None:
             self.session_state = "login"
             self.client.login()
@@ -203,6 +217,7 @@ class C10Adapter:
         self.client.remote_cert_synced = bool(restored.get("remoteCertSynced"))
         self.client._status_path_overrides = dict(restored.get("statusPathOverrides") or {})
         self.vin = self.vin or restored.get("vin")
+        self.client.session_vin = self.vin
         self.session_state = "restored"
 
     def _get_vehicle(self):
@@ -221,6 +236,7 @@ class C10Adapter:
             raise RuntimeError("C10-voertuig niet uniek gevonden")
         self.vehicle = matches[0]
         self.vin = self.vehicle.vin
+        self.client.session_vin = self.vin
         return self.vehicle
 
     def read_status(self):
