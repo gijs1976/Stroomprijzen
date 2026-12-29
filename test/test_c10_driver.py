@@ -162,6 +162,18 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("if [ \"$online\" != \"$basis\" ]", workflow)
         self.assertIn("gh workflow run c10-driver.yml", workflow)
 
+    def test_desired_geeft_alleen_velden_voor_de_gekozen_actie_door(self):
+        workflow = self.lees("c10-desired.yml")
+        self.assertEqual(workflow.count('default: "0"'), 3)
+        self.assertIn('case "$ACTION" in', workflow)
+        self.assertIn('set-goal) args+=(--goal-soc "$GOAL_SOC") ;;', workflow)
+        self.assertIn(
+            'cap-limit) args+=(--cap-soc "$CAP_SOC" --base-charge-limit "$BASE_CHARGE_LIMIT") ;;',
+            workflow,
+        )
+        self.assertNotIn('if [ -n "$GOAL_SOC" ]', workflow)
+        self.assertNotIn('if [ -n "$CAP_SOC" ]', workflow)
+
     def test_oude_c10_workflows_zijn_verdwenen(self):
         root = Path(__file__).resolve().parent.parent / ".github" / "workflows"
         self.assertFalse((root / "leapmotor-status.yml").exists())

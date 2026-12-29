@@ -73,8 +73,9 @@ De workflow accepteert:
 
 - `commandId`: uniek ID, of leeg voor automatische generatie;
 - `action`: `set-goal`, `wake`, `charging-start`, `charging-stop` of `cap-limit`;
-- `goalSoc`: integer 50 t/m 100, verplicht bij `set-goal`;
-- `capSoc` en `baseChargeLimit`: bij `cap-limit`;
+- `goalSoc`: integer 50 t/m 100, verplicht bij `set-goal`; gebruik `0` bij andere acties;
+- `capSoc` en `baseChargeLimit`: integers 50 t/m 100, verplicht bij `cap-limit`; gebruik `0` bij andere acties.
+  De workflow geeft alleen de velden voor de gekozen actie door; `0` wordt bij een verplichte actie geweigerd;
 - `commandSource`: `manual` of `slim`;
 - `requestedAt`: ISO-tijd, of leeg voor nu.
 

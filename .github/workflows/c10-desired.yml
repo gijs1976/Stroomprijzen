@@ -21,20 +21,20 @@ on:
           - charging-stop
           - cap-limit
       goalSoc:
-        description: "Gewenste laadlimiet in % (alleen set-goal)"
+        description: "Doel 50-100 bij set-goal; 0 bij andere acties"
         required: false
         type: string
-        default: ""
+        default: "0"
       capSoc:
-        description: "Cap in % (alleen cap-limit)"
+        description: "Cap 50-100 bij cap-limit; 0 bij andere acties"
         required: false
         type: string
-        default: ""
+        default: "0"
       baseChargeLimit:
-        description: "Raw limiet waarop de cap-beslissing is gebaseerd"
+        description: "Basis 50-100 bij cap-limit; 0 bij andere acties"
         required: false
         type: string
-        default: ""
+        default: "0"
       commandSource:
         description: "Bron: manual of slim"
         type: choice
@@ -92,9 +92,10 @@ jobs:
             --action "$ACTION"
             --source "$COMMAND_SOURCE"
             --requested-at "$requested_at")
-          if [ -n "$GOAL_SOC" ]; then args+=(--goal-soc "$GOAL_SOC"); fi
-          if [ -n "$CAP_SOC" ]; then args+=(--cap-soc "$CAP_SOC"); fi
-          if [ -n "$BASE_CHARGE_LIMIT" ]; then args+=(--base-charge-limit "$BASE_CHARGE_LIMIT"); fi
+          case "$ACTION" in
+            set-goal) args+=(--goal-soc "$GOAL_SOC") ;;
+            cap-limit) args+=(--cap-soc "$CAP_SOC" --base-charge-limit "$BASE_CHARGE_LIMIT") ;;
+          esac
           python scripts/c10_goal.py "${args[@]}"
 
       - name: Publiceer desired
