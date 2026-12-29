@@ -215,6 +215,7 @@ def run_driver(
     publisher,
     desired_publisher=None,
     slim_decider=None,
+    read_only=False,
 ):
     desired = remote.read(args.desired_file, {})
     legacy_slim = remote.read("slim-state.json", {})
@@ -233,13 +234,14 @@ def run_driver(
         now,
         guard,
         publisher.publish,
+        read_only=read_only,
     )
 
     if online.get("slimDecision") is not None:
         actual["slimDecision"] = copy.deepcopy(online["slimDecision"])
     _werk_slim_sessie_bij(desired, legacy_slim, online, actual, state, now)
     decision = None
-    if state != "stale" and evaluate_command(desired, actual) == "idle" and slim_decider is not None:
+    if not read_only and state != "stale" and evaluate_command(desired, actual) == "idle" and slim_decider is not None:
         try:
             decision = slim_decider(desired, legacy_slim, actual, now)
         except Exception as fout:
@@ -285,6 +287,7 @@ def run_driver(
         now,
         requested_guard,
         publisher.publish,
+        read_only=read_only,
     )
     presentation = copy.deepcopy(decision["presentation"])
     if state != "confirmed":
@@ -332,6 +335,7 @@ def main(argv=None):
             adapter,
             datetime.now(timezone.utc),
             publisher,
+            read_only=os.environ.get("C10_READ_ONLY") == "true",
             **extra,
         )
         summary = adapter.auth_summary() if hasattr(adapter, "auth_summary") else {}

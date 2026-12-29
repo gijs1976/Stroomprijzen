@@ -210,6 +210,12 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("path: /tmp/stroomprijzen-c10-session", workflow)
         self.assertNotIn("stroomrijzen", workflow)
 
+    def test_read_only_is_een_expliciete_workflowinput(self):
+        workflow = self.lees("c10-driver.yml")
+        self.assertIn("readOnly:", workflow)
+        self.assertIn("C10_READ_ONLY: ${{ inputs.readOnly }}", workflow)
+        self.assertIn('default: false', workflow)
+
 
 class ActualPublisherTest(unittest.TestCase):
     def test_ongewijzigde_actual_wordt_niet_gecommit(self):
@@ -370,6 +376,25 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(publisher.publish.call_count, 2)
         self.assertEqual(publisher.publish.call_args_list[0].args[0]["commandStatus"], "running")
         self.assertEqual(publisher.publish.call_args_list[1].args[0], published)
+
+    def test_read_only_laat_een_openstaand_commando_onberoerd(self):
+        basis = online()
+        requested = desired(basis)
+        remote = FakeRemote({
+            "desired/c10.json": requested,
+            "actual/c10.json": basis,
+        })
+        adapter = Mock()
+        decider = Mock()
+        actual, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), Mock(),
+            slim_decider=decider, read_only=True,
+        )
+        self.assertEqual(state, "pending")
+        self.assertEqual(actual, basis)
+        adapter.read_status.assert_not_called()
+        adapter.execute_command.assert_not_called()
+        decider.assert_not_called()
 
     def test_remote_wijziging_na_set_blokkeert_definitieve_publicatie(self):
         actual = online()
@@ -564,10 +589,13 @@ class SlimDriverTest(unittest.TestCase):
             "dataTimestamp": (T0 + timedelta(minutes=3)).isoformat(),
             "updatedAt": (T0 + timedelta(minutes=3)).isoformat(),
         }
+        decider = Mock()
         actual, state = c10_driver.run_driver(
-            args(), remote, adapter, T0 + timedelta(minutes=2), Mock()
+            args(), remote, adapter, T0 + timedelta(minutes=2), Mock(),
+            slim_decider=decider, read_only=True,
         )
         self.assertEqual(state, "observed")
+        decider.assert_not_called()
         self.assertEqual(actual["completedDesiredVersion"], 3)
         self.assertEqual(actual["lastCommand"]["commandId"], "slim-stop")
         self.assertEqual(actual["slimDecision"]["laatsteSlimStop"], basis["updatedAt"])
@@ -801,6 +829,28 @@ class MainTest(unittest.TestCase):
             ):
                 resultaat = c10_driver.main([])
             return resultaat, adapter, output.read_text(encoding="utf-8")
+
+    def test_read_only_wordt_aan_de_driver_doorgegeven(self):
+        adapter = Mock()
+        adapter.auth_summary.return_value = {}
+        with tempfile.TemporaryDirectory() as root:
+            output = Path(root) / "github-output"
+            output.touch()
+            with (
+                patch.object(c10_driver, "build_real_adapter", return_value=adapter),
+                patch.object(c10_driver.RemoteState, "fetch"),
+                patch.object(
+                    c10_driver,
+                    "run_driver",
+                    return_value=({"statusVersion": 1}, "observed"),
+                ) as run,
+                patch.dict(os.environ, {
+                    "GITHUB_OUTPUT": str(output),
+                    "C10_READ_ONLY": "true",
+                }),
+            ):
+                c10_driver.main([])
+        self.assertTrue(run.call_args.kwargs["read_only"])
 
     def test_failed_en_stale_slaan_de_sessie_niet_op(self):
         for state in ("failed", "stale"):

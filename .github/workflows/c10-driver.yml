@@ -15,6 +15,11 @@ on:
         type: string
         required: false
         default: ""
+      readOnly:
+        description: "Alleen bevestigen/observeren; nooit een auto-commando of nieuwe desiredactie"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: c10-driver
@@ -86,6 +91,7 @@ jobs:
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}
           C10_FORCE_LOGIN: ${{ inputs.forceLogin }}
+          C10_READ_ONLY: ${{ inputs.readOnly }}
         run: python scripts/c10_driver.py
 
       - name: Controleer sessiecache

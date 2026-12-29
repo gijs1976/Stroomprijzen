@@ -460,10 +460,13 @@ def run_c10_driver(
     now,
     desired_guard=None,
     running_publisher=None,
+    read_only=False,
 ):
     manual = desired.get("manual") or {}
     state = evaluate_command(desired, online) if manual else "idle"
     if manual and state == "pending":
+        if read_only:
+            return online, "pending"
         return run_c10_goal(
             desired,
             online,
