@@ -4,7 +4,7 @@
   "rangeKm": 141,
   "charging": true,
   "plugged": true,
-  "powerKw": 2.286,
+  "powerKw": 2.321,
   "restLaadtijdMin": 20,
   "chargeLimit": 100,
   "rawChargeLimit": 100,
@@ -26,27 +26,11 @@
     "goalSoc": 100
   },
   "car": "c10",
-  "statusVersion": 31,
+  "statusVersion": 32,
   "sourceRunId": "52549809403",
-  "dataTimestamp": "2026-12-29T15:13:59+00:00",
-  "updatedAt": "2026-12-29T15:14:01+00:00",
-  "slimDecision": {
-    "enabled": true,
-    "updatedAt": "2026-12-29T15:14:00.870867+00:00",
-    "laadblokken": {
-      "uren": [
-        1798596000000
-      ],
-      "melding": "",
-      "nodig": 1
-    },
-    "appLaden": false,
-    "teLangzaam": "",
-    "action": "charging-stop",
-    "reason": "buiten de slimme uren",
-    "laatsteSlimStop": "2026-12-29T14:14:57+00:00",
-    "laatsteSlimStopSoc": 96,
-    "laatsteSoc": 97,
-    "laatsteLimiet": 100
-  }
+  "dataTimestamp": "2026-12-29T15:14:05+00:00",
+  "updatedAt": "2026-12-29T15:14:06+00:00",
+  "lastCommandId": "slim-dfdebc98cacc47a9a8635ee3c74401e8",
+  "commandStatus": "running",
+  "commandAction": "charging-stop"
 }
