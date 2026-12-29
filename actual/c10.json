@@ -15,30 +15,14 @@
   "thuis": true,
   "lat": 52.14,
   "lon": 5.24,
-  "asleep": false,
+  "asleep": true,
   "limietVerlaagd": true,
   "car": "c10",
-  "statusVersion": 11,
-  "sourceRunId": "52535726136",
+  "statusVersion": 12,
+  "sourceRunId": "52538266506",
   "dataTimestamp": "2026-12-29T12:31:12+00:00",
-  "updatedAt": "2026-12-29T13:57:07+00:00",
-  "slimDecision": {
-    "enabled": true,
-    "updatedAt": "2026-12-29T13:57:06.596462+00:00",
-    "laadblokken": {
-      "uren": [
-        1798596000000
-      ],
-      "melding": "",
-      "nodig": 1
-    },
-    "appLaden": false,
-    "teLangzaam": "",
-    "action": null,
-    "reason": "buiten de slimme uren",
-    "laatsteSlimStop": null,
-    "laatsteSlimStopSoc": null,
-    "laatsteSoc": 95,
-    "laatsteLimiet": 97
-  }
+  "updatedAt": "2026-12-29T14:11:19+00:00",
+  "lastCommandId": "live-start-97-20261229-1",
+  "commandStatus": "running",
+  "commandAction": "charging-start"
 }
