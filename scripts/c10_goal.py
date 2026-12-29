@@ -70,6 +70,11 @@ def new_desired(current, actual, command_id, goal_soc, requested_at):
     return {
         "car": "c10",
         "desiredVersion": int(current.get("desiredVersion") or 0) + 1,
+        "target": {
+            "goalSoc": goal_soc,
+            "source": "manual",
+            "updatedAt": requested.isoformat(),
+        },
         "manual": {
             "commandId": command_id,
             "goalSoc": goal_soc,
@@ -82,6 +87,9 @@ def new_desired(current, actual, command_id, goal_soc, requested_at):
 
 
 def select_goal(desired):
+    target = desired.get("target") or {}
+    if target.get("goalSoc") is not None:
+        return target["goalSoc"]
     manual = desired.get("manual") or {}
     if manual.get("goalSoc") is not None:
         return manual["goalSoc"]
@@ -91,11 +99,19 @@ def select_goal(desired):
     return None
 
 
+def actual_goal_value(actual):
+    return (actual or {}).get("rawChargeLimit", (actual or {}).get("chargeLimit"))
+
+
 def evaluate_command(desired, actual):
     manual = desired.get("manual") or {}
     if not manual:
         return "idle"
     actual = actual or {}
+    desired_version = int(desired.get("desiredVersion") or 0)
+    completed_version = int(actual.get("completedDesiredVersion") or 0)
+    if desired_version and completed_version >= desired_version:
+        return "idle"
     if int(actual.get("statusVersion") or 0) <= int(manual.get("baseStatusVersion") or 0):
         return "pending"
     measured = parse_time(actual.get("dataTimestamp"))
@@ -112,11 +128,11 @@ def evaluate_command(desired, actual):
             or readback < requested
         ):
             return "pending"
-        return "confirmed" if actual.get("chargeLimit") == manual["goalSoc"] else "failed"
+        return "confirmed" if actual_goal_value(actual) == manual["goalSoc"] else "failed"
     fresh = measured is not None and requested is not None and measured >= requested
     if not fresh:
         return "pending"
-    return "confirmed" if actual.get("chargeLimit") == manual["goalSoc"] else "pending"
+    return "confirmed" if actual_goal_value(actual) == manual["goalSoc"] else "pending"
 
 
 def measurement_confirms(manual, measurement):
@@ -129,7 +145,7 @@ def measurement_confirms(manual, measurement):
         readback
         and requested
         and readback >= requested
-        and measurement.get("chargeLimit") == manual.get("goalSoc")
+        and actual_goal_value(measurement) == manual.get("goalSoc")
     )
 
 
@@ -142,6 +158,8 @@ PROTOCOL_FIELDS = {
     "dataTimestamp",
     "updatedAt",
     "error",
+    "completedDesiredVersion",
+    "lastCommand",
 }
 
 
@@ -162,6 +180,9 @@ def _new_actual(online, measurement, source_run_id, now):
         for key, value in measurement.items()
         if key not in PROTOCOL_FIELDS
     }
+    for key in ("completedDesiredVersion", "lastCommand"):
+        if key in online:
+            actual[key] = copy.deepcopy(online[key])
     actual.update({
         "car": "c10",
         "statusVersion": int(online.get("statusVersion") or 0) + 1,
@@ -190,11 +211,30 @@ def make_observation(desired, online, measurement, source_run_id, now):
     actual = _new_actual(online, measurement, source_run_id, now)
     manual = desired.get("manual") or {}
     if manual and online.get("lastCommandId") == manual.get("commandId"):
-        actual["lastCommandId"] = online["lastCommandId"]
-        if online.get("commandStatus"):
-            actual["commandStatus"] = online["commandStatus"]
-        if online.get("error"):
-            actual["error"] = online["error"]
+        status = online.get("commandStatus")
+        if status in ("confirmed", "failed"):
+            desired_version = int(desired.get("desiredVersion") or 0)
+            completed = max(
+                int(actual.get("completedDesiredVersion") or 0),
+                desired_version,
+            )
+            actual["completedDesiredVersion"] = completed
+            history = {
+                "commandId": online["lastCommandId"],
+                "goalSoc": manual.get("goalSoc"),
+                "commandStatus": status,
+                "sourceRunId": online.get("sourceRunId"),
+                "updatedAt": online.get("updatedAt"),
+            }
+            if online.get("error"):
+                history["error"] = online["error"]
+            actual["lastCommand"] = history
+        else:
+            actual["lastCommandId"] = online["lastCommandId"]
+            if status:
+                actual["commandStatus"] = status
+            if online.get("error"):
+                actual["error"] = online["error"]
     return actual
 
 
@@ -231,6 +271,8 @@ def run_c10_goal(
         return online, "stale"
     command_id = manual["commandId"]
     state = evaluate_command(desired, online)
+    if state == "idle":
+        return online, "idle"
     if state in ("confirmed", "failed"):
         return online, state
     if online.get("lastCommandId") == command_id and online.get("commandStatus") == "running":
@@ -303,7 +345,7 @@ def run_c10_driver(
 ):
     manual = desired.get("manual") or {}
     state = evaluate_command(desired, online) if manual else "idle"
-    if manual and state not in ("confirmed", "failed"):
+    if manual and state == "pending":
         return run_c10_goal(
             desired,
             online,

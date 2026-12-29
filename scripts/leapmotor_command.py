@@ -5,6 +5,7 @@ import time
 
 from leapmotor_api import LeapmotorApiClient
 
+import c10_bridge
 from command_queue import heeft_pending_handmatig_commando, log_command_context
 from leapmotor_status import schrijf_status, verzamel_status
 
@@ -48,6 +49,13 @@ def pak_herstel_limiet():
     """Haal de opgeslagen herstel-limiet op en ruim hem op (eenmalig gebruiken)."""
     data = lees_slim_state()
     herstel = data.get("limietHerstel")
+    doel = c10_bridge.doel_uit_bestanden()
+    if doel is not None:
+        if isinstance(herstel, dict) and herstel.get("leap") is not None:
+            herstel["leap"] = None
+            data["limietHerstel"] = herstel
+            sla_slim_state_op(data)
+        return int(doel)
     if not isinstance(herstel, dict) or herstel.get("leap") is None:
         return None
     waarde = int(herstel["leap"])

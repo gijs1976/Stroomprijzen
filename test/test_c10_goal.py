@@ -447,7 +447,7 @@ class DriverObservatieTest(unittest.TestCase):
         self.assertEqual(actual["rangeKm"], 234)
         self.assertNotIn("lastCommandId", actual)
 
-    def test_observatie_bewaart_een_eerdere_commando_fout(self):
+    def test_observatie_rondt_een_eerdere_commando_fout_af(self):
         basis = maak_actual(status_version=2)
         desired = maak_desired(basis)
         online = maak_actual(
@@ -468,10 +468,14 @@ class DriverObservatieTest(unittest.TestCase):
         )
         self.assertEqual(state, "observed")
         self.assertEqual(actual["statusVersion"], 4)
-        self.assertEqual(actual["commandStatus"], "failed")
-        self.assertEqual(actual["error"], "RuntimeError")
+        self.assertEqual(actual["completedDesiredVersion"], desired["desiredVersion"])
+        self.assertEqual(actual["lastCommand"]["commandStatus"], "failed")
+        self.assertEqual(actual["lastCommand"]["error"], "RuntimeError")
         self.assertEqual(actual["soc"], 91)
-        self.assertEqual(c10_goal.evaluate_command(desired, actual), "failed")
+        self.assertNotIn("commandStatus", actual)
+        self.assertNotIn("lastCommandId", actual)
+        self.assertEqual(c10_goal.evaluate_command(desired, actual), "idle")
+        self.assertEqual(c10_goal.select_goal(desired), 100)
         adapter.set_goal.assert_not_called()
 
     def test_al_bevestigd_doel_wordt_alleen_geobserveerd(self):
@@ -495,8 +499,43 @@ class DriverObservatieTest(unittest.TestCase):
             desired, online, adapter, "run-observe", T0 + timedelta(minutes=2)
         )
         self.assertEqual(state, "observed")
-        self.assertEqual(actual["commandStatus"], "confirmed")
+        self.assertEqual(actual["completedDesiredVersion"], desired["desiredVersion"])
+        self.assertEqual(actual["lastCommand"]["commandStatus"], "confirmed")
+        self.assertNotIn("commandStatus", actual)
+        self.assertEqual(c10_goal.evaluate_command(desired, actual), "idle")
         adapter.set_goal.assert_not_called()
+
+    def test_nieuwe_desired_versie_na_afronding_mag_weer_reconcilieren(self):
+        basis = maak_actual(status_version=2)
+        desired = maak_desired(basis)
+        online = maak_actual(
+            status_version=3,
+            command_id="manual-100",
+            command_status="confirmed",
+            charge_limit=100,
+            data_timestamp=T0 + timedelta(seconds=30),
+            updated_at=T0 + timedelta(seconds=30),
+        )
+        adapter = Mock()
+        adapter.read_status.return_value = {
+            "chargeLimit": 100,
+            "soc": 91,
+            "dataTimestamp": tijd(T0 + timedelta(minutes=1)),
+        }
+        actual, state = c10_goal.run_c10_driver(
+            desired, online, adapter, "run-observe", T0 + timedelta(minutes=2)
+        )
+        self.assertEqual(state, "observed")
+        nieuwer = c10_goal.new_desired(
+            desired,
+            actual,
+            "manual-95",
+            95,
+            tijd(T0 + timedelta(minutes=3)),
+        )
+        self.assertEqual(nieuwer["desiredVersion"], desired["desiredVersion"] + 1)
+        self.assertEqual(c10_goal.select_goal(nieuwer), 95)
+        self.assertEqual(c10_goal.evaluate_command(nieuwer, actual), "pending")
 
     def test_onafhankelijke_bevestiging_voorkomt_een_commando(self):
         basis = maak_actual(status_version=2)

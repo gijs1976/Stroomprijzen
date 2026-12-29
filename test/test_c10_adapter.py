@@ -99,7 +99,7 @@ class AdapterTest(unittest.TestCase):
             with patch.object(c10_adapter, "verzamel_status", return_value=payload) as lees:
                 self.assertEqual(adapter.read_status(), payload)
             self.assertEqual(adapter.auth_summary(), {"session": "login", "logins": 1, "refreshes": 0})
-            self.assertEqual(lees.call_args.kwargs["pas_herstel_limiet_toe"], False)
+            self.assertEqual(lees.call_args.kwargs["pas_herstel_limiet_toe"], True)
             adapter.close()
 
             cache = Path(root) / "cache"
@@ -135,6 +135,22 @@ class AdapterTest(unittest.TestCase):
             with patch.object(c10_adapter, "verzamel_status", return_value={"soc": 90}):
                 adapter.read_status()
             self.assertEqual(adapter.auth_summary()["logins"], 1)
+            adapter.close()
+
+    def test_doelpresentatie_gebruikt_raw_voor_de_auto_en_doel_voor_de_app(self):
+        with tempfile.TemporaryDirectory() as root:
+            adapter = self.maak_adapter(root)
+            adapter.configureer_doel(97, True)
+            with patch.object(
+                c10_adapter,
+                "verzamel_status",
+                return_value={"chargeLimit": 94, "rawChargeLimit": 94, "soc": 95},
+            ) as lees:
+                payload = adapter.read_status()
+            self.assertEqual(payload["chargeLimit"], 97)
+            self.assertEqual(payload["rawChargeLimit"], 94)
+            self.assertTrue(payload["limietVerlaagd"])
+            self.assertEqual(lees.call_args.kwargs["pas_herstel_limiet_toe"], False)
             adapter.close()
 
     def test_raw_statusprints_komen_niet_in_de_driverlog(self):

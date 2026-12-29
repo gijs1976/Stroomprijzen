@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from c10_goal import FakeAdapter, run_c10_driver, write_json
+from c10_goal import FakeAdapter, run_c10_driver, select_goal, write_json
 
 
 class RemoteState:
@@ -116,6 +116,11 @@ def build_real_adapter():
 
 def run_driver(args, remote, adapter, now, publisher):
     desired = remote.read(args.desired_file, {})
+    if hasattr(adapter, "configureer_doel"):
+        adapter.configureer_doel(
+            select_goal(desired),
+            bool((desired.get("slim") or {}).get("enabled")),
+        )
     online = remote.read(args.actual_file, {})
     guard = RemoteDesiredGuard(remote, args.desired_file, desired)
     actual, state = run_c10_driver(

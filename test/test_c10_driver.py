@@ -197,7 +197,11 @@ class ActualPublisherTest(unittest.TestCase):
 class DriverTest(unittest.TestCase):
     def test_read_only_run_publiceert_een_nieuwere_observatie(self):
         remote = FakeRemote({
-            "desired/c10.json": {"manual": {}},
+            "desired/c10.json": {
+                "target": {"goalSoc": 97},
+                "manual": {},
+                "slim": {"enabled": True},
+            },
             "actual/c10.json": online(),
         })
         adapter = Mock()
@@ -215,6 +219,7 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(actual["statusVersion"], 3)
         self.assertEqual(actual["soc"], 91)
         publisher.publish.assert_called_once_with(actual)
+        adapter.configureer_doel.assert_called_once_with(97, True)
 
     def test_goal_run_gebruikt_de_remote_guard_en_bevestigt(self):
         actual = online()

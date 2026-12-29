@@ -288,6 +288,19 @@ class WakeStatusTest(unittest.TestCase):
         self.assertEqual(resultaat, 1)
 
 
+class C10BridgeRestoreTest(unittest.TestCase):
+    def test_herstel_gebruikt_het_nieuwe_doel_en_ruimt_legacy_op(self):
+        state = {"limietHerstel": {"leap": 94, "tesla": None}}
+        with (
+            patch.object(leapmotor_command.c10_bridge, "doel_uit_bestanden", return_value=97),
+            patch.object(leapmotor_command, "lees_slim_state", return_value=state),
+            patch.object(leapmotor_command, "sla_slim_state_op") as schrijf,
+        ):
+            self.assertEqual(leapmotor_command.pak_herstel_limiet(), 97)
+        self.assertIsNone(state["limietHerstel"]["leap"])
+        schrijf.assert_called_once_with(state)
+
+
 class TeslaTokenCheckTest(unittest.TestCase):
     def test_slim_token_overslaan_leest_state_zonder_nameerror(self):
         with (

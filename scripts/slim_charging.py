@@ -10,6 +10,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import c10_bridge
 import command_queue
 
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -285,6 +286,18 @@ def beslis(naam, status, state, uren, nu):
         return "charging-start", "slim uur is begonnen"
     if status.get("charging"):
         return "charging-stop", "buiten de slimme uren"
+    if naam == "leap" and c10_bridge.doel_uit_bestanden() is not None:
+        raw = status.get("rawChargeLimit", status.get("chargeLimit"))
+        if (
+            isinstance(raw, (int, float))
+            and not isinstance(raw, bool)
+            and isinstance(soc, (int, float))
+            and not isinstance(soc, bool)
+            and int(soc) >= 50
+            and int(raw) > max(50, int(soc) - 1)
+        ):
+            return "cap-limit", f"limiet preventief op {int(soc)}% (buiten slim uur)"
+        return None, "buiten de slimme uren"
     if (
         naam == "leap"
         and status.get("limietVerlaagd") is not True
@@ -359,6 +372,11 @@ def main():
     acties_gedaan = False
     for naam in actieve_autos:
         status = ververs_status(naam)
+        if naam == "leap" and status is not None:
+            status = c10_bridge.doel_voor_beslissing(
+                status,
+                c10_bridge.doel_uit_bestanden(),
+            )
         if status is not None:
             gewijzigde_status = True
         label = (status or {}).get("vehicle") or naam

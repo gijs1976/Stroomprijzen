@@ -9,6 +9,7 @@ from pathlib import Path
 
 from leapmotor_api import LeapmotorApiClient
 
+from c10_bridge import presenteer_doel
 from leapmotor_command import is_token_fout, zet_laadplan
 from leapmotor_status import verzamel_status
 
@@ -149,6 +150,12 @@ class C10Adapter:
         self.client = None
         self.vehicle = None
         self.session_state = "new"
+        self.target_soc = None
+        self.slim_actief = False
+
+    def configureer_doel(self, target_soc, slim_actief):
+        self.target_soc = target_soc
+        self.slim_actief = bool(slim_actief)
 
     def _ensure_client(self):
         if self.client is not None:
@@ -197,9 +204,15 @@ class C10Adapter:
         self._ensure_client()
         vehicle = self._get_vehicle()
         with contextlib.redirect_stdout(io.StringIO()):
-            payload = verzamel_status(self.client, vehicle, pas_herstel_limiet_toe=False)
+            payload = verzamel_status(
+                self.client,
+                vehicle,
+                pas_herstel_limiet_toe=self.target_soc is None,
+            )
         if payload is None:
             raise RuntimeError("Geen C10-status ontvangen")
+        if self.target_soc is not None:
+            payload = presenteer_doel(payload, self.target_soc, self.slim_actief)
         return payload
 
     def _zet_laadplan(self, vin, goal):

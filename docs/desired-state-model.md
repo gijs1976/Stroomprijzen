@@ -116,6 +116,11 @@ sessieserialisatie voor alle C10-verkeer is pas na de latere migratie bereikt.
 {
   "car": "c10",
   "desiredVersion": 1,
+  "target": {
+    "goalSoc": 100,
+    "source": "manual",
+    "updatedAt": "2026-12-29T11:59:00+00:00"
+  },
   "manual": {
     "commandId": "manual-100",
     "goalSoc": 100,
@@ -127,14 +132,19 @@ sessieserialisatie voor alle C10-verkeer is pas na de latere migratie bereikt.
 }
 ```
 
+- `target` is het persistente doel en blijft ook na commando-afronding bestaan.
+  Bij initialisatie zonder commando is `manual` leeg; er wordt dan geen nepcommando
+  bevestigd.
+- `manual` bevat het actuele commando. `completedDesiredVersion` in actual voorkomt
+  dat een afgerond commando bij iedere poll opnieuw wordt uitgevoerd.
 - `commandId` is uniek. Een exacte retry is idempotent; hergebruik voor een ander
   doel wordt geweigerd.
 - `goalSoc` is een integer van 50 t/m 100.
 - `desiredVersion` stijgt bij elke nieuwe handmatige aanvraag.
 - Een oudere `requestedAt` wordt geweigerd.
 - `baseStatusVersion` is de actual-versie waarop de aanvraag is gebaseerd.
-- Handmatig doel heeft in `select_goal()` voorrang op slim; slim-reconciliatie is
-  nog niet gemigreerd.
+- `select_goal()` kiest `target`, daarna een nog actief handmatig doel en pas daarna
+  slim. De bridge voor oude slim-runs gebruikt dezelfde keuze.
 
 ### Actual
 
@@ -145,6 +155,11 @@ sessieserialisatie voor alle C10-verkeer is pas na de latere migratie bereikt.
   "sourceRunId": "123456789",
   "lastCommandId": "manual-100",
   "commandStatus": "confirmed",
+  "completedDesiredVersion": 1,
+  "lastCommand": {
+    "commandId": "manual-100",
+    "commandStatus": "confirmed"
+  },
   "chargeLimit": 100,
   "rawChargeLimit": 100,
   "soc": 90,
@@ -160,10 +175,14 @@ laadstatus, vermogen, bereik en slaapstatus. `dataTimestamp` is de meettijd van 
 auto en kan bij cached of slapende data oud zijn. `updatedAt` is de tijdaanduiding
 van de geslaagde status-readback; zonder die tijd valt de driver terug op de
 run-tijd. `statusVersion` is monotoon en `sourceRunId` maakt de writer traceerbaar.
+`rawChargeLimit` is altijd de ruwe autolimiet en wordt voor goalbevestiging gebruikt.
+`chargeLimit` mag daarnaast de doelweergave voor de app zijn; die twee waarden
+worden nooit door elkaar gehaald.
 
-`lastCommandId`, `commandStatus` en `error` zijn optioneel. Een read-only observatie
-laat ze weg, tenzij ze bij het huidige handmatige commando horen; dan blijven de
-eerdere commandouitslag en fout traceerbaar terwijl de meting ververst.
+`lastCommandId`, `commandStatus` en `error` zijn optioneel. Bij een terminale
+observatie verhuizen ze naar `lastCommand` en wordt `completedDesiredVersion` gezet.
+Daarna is de commandostaat `idle`, terwijl `target` en de historische uitslag
+bewaard blijven. Een nieuwe `desiredVersion` start een nieuw commando.
 
 Bij een adapterfout wordt alleen de exception-klassenaam opgeslagen, niet de ruwe
 foutmelding. `merge_actual()` weigert lagere/gelijke versies, oudere meettijden en
@@ -176,6 +195,7 @@ Python en JavaScript gebruiken dezelfde kernregels:
 | Situatie | Resultaat |
 | --- | --- |
 | Geen handmatig doel | `idle` |
+| `completedDesiredVersion >= desiredVersion` | `idle` |
 | Actual-versie is niet nieuwer dan `baseStatusVersion` | `pending` |
 | Passend command-ID met `running` | `pending` |
 | Passend command-ID met `failed` | `failed` |
@@ -237,6 +257,7 @@ De tests gebruiken fake clients en adapters. Ze dekken onder andere:
 - read-only observaties en behoud van een eerdere commandouitslag;
 - remote desired-guards en weigering van late status;
 - verse readback bij oude auto-data en weigering van een oude readback;
+- persistent target, commando-afronding en raw/display-scheiding;
 - running-publicatie vóór het commando en blokkade bij een mislukte push;
 - desired-commit vóór dispatch en gedeelde concurrency met oude C10-runs.
 

@@ -162,5 +162,48 @@ class BeslisMetBeideDagenTest(unittest.TestCase):
         self.assertIsNone(actie, f"ladende auto in een slim uur mag niet gestopt worden ({reden})")
 
 
+class SlimDoelBridgeTest(unittest.TestCase):
+    def setUp(self):
+        self.state = {
+            "slim": {"leap": True, "tesla": False},
+            "minSoc": {"leap": 50, "tesla": 20},
+        }
+        self.status = {
+            "soc": 95,
+            "chargeLimit": 97,
+            "rawChargeLimit": 94,
+            "charging": False,
+            "plugged": True,
+            "thuis": True,
+            "asleep": False,
+            "driving": False,
+        }
+
+    def beslis_met_doel(self, uren=None):
+        with patch.object(slim_charging.c10_bridge, "doel_uit_bestanden", return_value=97):
+            return beslis("leap", self.status, self.state, uren or [], NU_UTC)
+
+    def test_bestaande_cap_wordt_niet_opnieuw_gezet(self):
+        actie, _ = self.beslis_met_doel()
+        self.assertIsNone(actie)
+
+    def test_hogere_ruwe_limiet_wordt_buiten_blok_gecapt(self):
+        self.status["rawChargeLimit"] = 98
+        self.status["chargeLimit"] = 98
+        actie, _ = self.beslis_met_doel()
+        self.assertEqual(actie, "cap-limit")
+
+    def test_laden_buiten_blok_stopt_nog_steeds(self):
+        self.status["rawChargeLimit"] = 98
+        self.status["charging"] = True
+        actie, _ = self.beslis_met_doel()
+        self.assertEqual(actie, "charging-stop")
+
+    def test_slim_start_herstelt_het_nieuwe_doel(self):
+        uur = NU_UTC.replace(minute=0, second=0, microsecond=0)
+        actie, _ = self.beslis_met_doel([uur])
+        self.assertEqual(actie, "charging-start")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

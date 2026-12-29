@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { goalCommandState } from "../js/car-state.js";
+import { goalCommandState, goalTarget } from "../js/car-state.js";
 
 const requestedAt = "2026-12-29T12:00:00+00:00";
 const desired = {
+  desiredVersion: 1,
   manual: {
     commandId: "manual-100",
     goalSoc: 100,
@@ -94,4 +95,29 @@ test("running blijft pending", () => {
     chargeLimit: 100,
   });
   assert.equal(goalCommandState(desired, status), "pending");
+});
+
+test("een afgerond commando is idle maar het persistente doel blijft", () => {
+  const status = actual({
+    completedDesiredVersion: 1,
+    lastCommand: { commandId: "manual-100", commandStatus: "confirmed" },
+  });
+  assert.equal(goalCommandState(desired, status), "idle");
+  assert.equal(goalTarget({ target: { goalSoc: 97 }, manual: { goalSoc: 94 } }), 97);
+  assert.equal(goalTarget({ manual: { goalSoc: 94 } }), 94);
+});
+
+test("goalbevestiging gebruikt de ruwe limiet en niet de weergavewaarde", () => {
+  const bevestigd = actual({
+    lastCommandId: "manual-100",
+    chargeLimit: 97,
+    rawChargeLimit: 100,
+  });
+  const afgekeurd = actual({
+    lastCommandId: "manual-100",
+    chargeLimit: 100,
+    rawChargeLimit: 95,
+  });
+  assert.equal(goalCommandState(desired, bevestigd), "confirmed");
+  assert.equal(goalCommandState(desired, afgekeurd), "failed");
 });
