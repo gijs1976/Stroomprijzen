@@ -171,11 +171,24 @@ Node-testrunner:
 node --test
 ```
 
-### Commando- en statusmodel
+### Desired-state-experiment
 
-Het ontwerp voor betrouwbare commando's en statuspublicatie staat in
+De nieuwe richting voor auto-communicatie staat in
+[`docs/desired-state-model.md`](docs/desired-state-model.md). De eerste slice
+behandelt alleen het handmatige doel-SOC van de C10 met desired/actual-state en
+een fake adapter. `scripts/c10_goal.py` en `js/car-state.js` zijn nog niet aan de
+app of aan workflows gekoppeld; er is geen echte adapter of nieuwe workflow actief.
+
+```bash
+python3 test/test_c10_goal.py
+node --test test/car-state.test.mjs
+```
+
+### Bestaand commando- en statusmodel
+
+Het huidige productiesysteem staat beschreven in
 [`docs/command-status-model.md`](docs/command-status-model.md). Browser en slim
-gebruiken nu dezelfde per-auto commandoworkflows. De acceptatietests voor de
+gebruiken dezelfde per-auto commandoworkflows. De acceptatietests voor de
 race tussen een handmatige doelwijziging en een oude slim-cap draaien volledig
 met mocks:
 
@@ -186,7 +199,7 @@ python3 test/race_goal_vs_slim.py
 ### Versiebeheer
 
 De app-versie heeft één bron van waarheid: het bestand `VERSION` in de
-repo-root (nu `v425`). Verhoog de versie met één commando:
+repo-root. Verhoog de versie met één commando:
 
 ```bash
 python3 scripts/bump_version.py        # verhoog met 1

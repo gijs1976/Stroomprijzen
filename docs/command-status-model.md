@@ -2,10 +2,10 @@
 
 ## Status van dit document
 
-Dit document beschrijft de risico's, de gewenste invarianten en de incrementele
-aanpak. Fase 2 is inmiddels geïmplementeerd voor het goal-SOC-/cap-scenario:
-commando's delen nu een per-auto workflow, handmatige runs hebben prioriteit en
-een verouderde C10-cap wordt overgeslagen. Fase 3 en 4 zijn nog niet gebouwd.
+Dit document beschrijft het **bestaande productiesysteem** en de daarin gebouwde
+fase 2 voor het goal-SOC-/cap-scenario. De nieuwe desired-state-richting staat in
+[`desired-state-model.md`](desired-state-model.md). Die nieuwe slice is geïsoleerd,
+gebruikt een fake adapter en vervangt het hieronder beschreven systeem nog niet.
 
 ## Architectuur en risico's
 

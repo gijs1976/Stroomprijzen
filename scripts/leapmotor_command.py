@@ -10,7 +10,6 @@ from leapmotor_status import schrijf_status, verzamel_status
 
 BEVESTIG_TIMEOUT = 30
 BEVESTIG_INTERVAL = 5
-LOGIN_RETRY_DELAY = 5
 STOP_TIMEOUT = 360
 SLIM_STATE = "slim-state.json"
 
@@ -157,21 +156,6 @@ def zet_laadplan(client, vin, waarde):
         return client.set_charge_limit(vin, w)
 
 
-def is_tijdelijke_login_fout(fout):
-    return "failed to issue certificate" in str(fout).lower()
-
-
-def login_met_retry(client):
-    try:
-        client.login()
-    except Exception as fout:
-        if not is_tijdelijke_login_fout(fout):
-            raise
-        print(f"Leapmotor-certificaat uitgeven mislukt; opnieuw over {LOGIN_RETRY_DELAY} s")
-        time.sleep(LOGIN_RETRY_DELAY)
-        client.login()
-
-
 def is_token_fout(fout):
     return "token is invalid" in str(fout).lower()
 
@@ -183,7 +167,7 @@ def zet_laadplan_met_retry(client, vin, waarde):
         if not is_token_fout(fout):
             raise
         print("Leapmotor-token ongeldig; opnieuw inloggen en één keer opnieuw proberen")
-        login_met_retry(client)
+        client.login()
         return zet_laadplan(client, vin, waarde)
 
 
@@ -241,7 +225,7 @@ def main():
         operation_password=pin,
     )
     try:
-        login_met_retry(client)
+        client.login()
         vehicles = client.get_vehicle_list()
         if not vehicles:
             print("Geen voertuigen gevonden in dit account")

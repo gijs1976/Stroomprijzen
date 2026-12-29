@@ -58,38 +58,6 @@ class LeapmotorRetryTest(unittest.TestCase):
         client.login.assert_called_once_with()
         self.assertEqual(zet_laadplan.call_count, 2)
 
-    def test_tijdelijke_certificaatfout_wordt_eenmaal_opnieuw_geprobeerd(self):
-        client = Mock()
-        client.login.side_effect = [Exception("Failed to issue certificate"), None]
-        with patch.object(leapmotor_command.time, "sleep") as sleep:
-            leapmotor_command.login_met_retry(client)
-
-        self.assertEqual(client.login.call_count, 2)
-        sleep.assert_called_once_with(leapmotor_command.LOGIN_RETRY_DELAY)
-
-    def test_andere_loginfout_wordt_niet_opnieuw_geprobeerd(self):
-        client = Mock()
-        client.login.side_effect = Exception("invalid credentials")
-        with patch.object(leapmotor_command.time, "sleep") as sleep:
-            with self.assertRaisesRegex(Exception, "invalid credentials"):
-                leapmotor_command.login_met_retry(client)
-
-        self.assertEqual(client.login.call_count, 1)
-        sleep.assert_not_called()
-
-    def test_persistente_certificaatfout_blijft_zichtbaar_als_fout(self):
-        client = Mock()
-        client.login.side_effect = [
-            Exception("Failed to issue certificate"),
-            Exception("Failed to issue certificate"),
-        ]
-        with patch.object(leapmotor_command.time, "sleep"):
-            with self.assertRaisesRegex(Exception, "Failed to issue certificate"):
-                leapmotor_command.login_met_retry(client)
-
-        self.assertEqual(client.login.call_count, 2)
-
-
 class LeapmotorDoelBevestigingTest(unittest.TestCase):
     def test_doel_wordt_tegen_ruwe_auto_limiet_gecontroleerd(self):
         controle = leapmotor_command.bevestigingscontrole("set-charging-limit", "95")

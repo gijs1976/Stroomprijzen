@@ -1,0 +1,309 @@
+import argparse
+import copy
+import json
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+RUNNING_TIMEOUT_SECONDS = 900
+
+
+class StaleUpdate(ValueError):
+    pass
+
+
+def parse_time(value):
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def load_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except FileNotFoundError:
+        return copy.deepcopy(default)
+
+
+def write_json(path, data):
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        "w",
+        encoding="utf-8",
+        dir=destination.parent,
+        prefix=destination.name + ".",
+        delete=False,
+    ) as handle:
+        temporary = handle.name
+        json.dump(data, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+    os.replace(temporary, destination)
+
+
+def new_desired(current, actual, command_id, goal_soc, requested_at):
+    command_id = (command_id or "").strip()
+    if not command_id:
+        raise ValueError("commandId ontbreekt")
+    if isinstance(goal_soc, bool) or not isinstance(goal_soc, int) or not 50 <= goal_soc <= 100:
+        raise ValueError("goalSoc moet een integer van 50 t/m 100 zijn")
+    requested = parse_time(requested_at)
+    if requested is None:
+        raise ValueError("requestedAt is geen geldige ISO-tijd")
+    previous_manual = current.get("manual") or {}
+    previous_time = parse_time(previous_manual.get("requestedAt"))
+    if previous_manual.get("commandId") == command_id:
+        if previous_time == requested and previous_manual.get("goalSoc") == goal_soc:
+            return copy.deepcopy(current)
+        raise ValueError("commandId is al voor een ander desired-doel gebruikt")
+    if previous_time and requested < previous_time:
+        raise StaleUpdate("oudere desired update geweigerd")
+    return {
+        "car": "c10",
+        "desiredVersion": int(current.get("desiredVersion") or 0) + 1,
+        "manual": {
+            "commandId": command_id,
+            "goalSoc": goal_soc,
+            "requestedAt": requested.isoformat(),
+            "source": "manual",
+            "baseStatusVersion": int((actual or {}).get("statusVersion") or 0),
+        },
+        "slim": copy.deepcopy(current.get("slim") or {}),
+    }
+
+
+def select_goal(desired):
+    manual = desired.get("manual") or {}
+    if manual.get("goalSoc") is not None:
+        return manual["goalSoc"]
+    slim = desired.get("slim") or {}
+    if slim.get("enabled") and slim.get("goalSoc") is not None:
+        return slim["goalSoc"]
+    return None
+
+
+def evaluate_command(desired, actual):
+    manual = desired.get("manual") or {}
+    if not manual:
+        return "idle"
+    actual = actual or {}
+    if int(actual.get("statusVersion") or 0) <= int(manual.get("baseStatusVersion") or 0):
+        return "pending"
+    measured = parse_time(actual.get("dataTimestamp"))
+    requested = parse_time(manual.get("requestedAt"))
+    fresh = measured is not None and requested is not None and measured >= requested
+    if actual.get("lastCommandId") == manual["commandId"]:
+        status = actual.get("commandStatus")
+        if status == "failed":
+            return "failed"
+        if status != "confirmed" or not fresh:
+            return "pending"
+        return "confirmed" if actual.get("chargeLimit") == manual["goalSoc"] else "failed"
+    if not fresh:
+        return "pending"
+    return "confirmed" if actual.get("chargeLimit") == manual["goalSoc"] else "pending"
+
+
+def measurement_confirms(manual, measurement):
+    measured = parse_time((measurement or {}).get("dataTimestamp"))
+    requested = parse_time(manual.get("requestedAt"))
+    return bool(
+        measured
+        and requested
+        and measured >= requested
+        and (measurement or {}).get("chargeLimit") == manual.get("goalSoc")
+    )
+
+
+def make_actual(desired, online, measurement, command_status, source_run_id, now, error=None):
+    manual = desired["manual"]
+    online = online or {}
+    measurement = measurement or {}
+    online_time = parse_time(online.get("dataTimestamp"))
+    measured_time = parse_time(measurement.get("dataTimestamp")) or online_time
+    if online_time and measured_time and measured_time < online_time:
+        raise StaleUpdate("oudere meting geweigerd")
+    actual = {
+        "car": "c10",
+        "statusVersion": int(online.get("statusVersion") or 0) + 1,
+        "sourceRunId": str(source_run_id),
+        "lastCommandId": manual["commandId"],
+        "commandStatus": command_status,
+        "chargeLimit": measurement.get("chargeLimit", online.get("chargeLimit")),
+        "soc": measurement.get("soc", online.get("soc")),
+        "dataTimestamp": measured_time.isoformat() if measured_time else None,
+        "updatedAt": now.isoformat(),
+    }
+    if error:
+        actual["error"] = error
+    return actual
+
+
+def merge_actual(online, candidate):
+    if not online:
+        return candidate
+    if int(candidate.get("statusVersion") or 0) <= int(online.get("statusVersion") or 0):
+        return online
+    online_time = parse_time(online.get("dataTimestamp"))
+    candidate_time = parse_time(candidate.get("dataTimestamp"))
+    if online_time and candidate_time and candidate_time < online_time:
+        return online
+    return candidate
+
+
+def run_c10_goal(desired, online, adapter, source_run_id, now, desired_guard=None):
+    manual = desired.get("manual") or {}
+    if not manual:
+        return online or {}, "idle"
+    online = online or {}
+    if int(online.get("statusVersion") or 0) < int(manual.get("baseStatusVersion") or 0):
+        return online, "stale"
+    command_id = manual["commandId"]
+    state = evaluate_command(desired, online)
+    if state in ("confirmed", "failed"):
+        return online, state
+    if online.get("lastCommandId") == command_id and online.get("commandStatus") == "running":
+        updated = parse_time(online.get("updatedAt"))
+        if updated and 0 <= (now - updated).total_seconds() < RUNNING_TIMEOUT_SECONDS:
+            return online, "pending"
+    if desired_guard and not desired_guard(command_id):
+        return online, "stale"
+
+    measurement = dict(online)
+    try:
+        measurement = adapter.read_status()
+        running = make_actual(desired, online, measurement, "running", source_run_id, now)
+    except StaleUpdate:
+        return online, "stale"
+    except Exception as fout:
+        failed = make_actual(
+            desired, online, measurement, "failed", source_run_id, now, type(fout).__name__
+        )
+        merged = merge_actual(online, failed)
+        return (merged, "failed") if merged is failed else (merged, "stale")
+
+    current = merge_actual(online, running)
+    if current is not running:
+        return current, "stale"
+    if desired_guard and not desired_guard(command_id):
+        return current, "stale"
+
+    try:
+        adapter.set_goal(manual["goalSoc"], command_id)
+        measurement = adapter.read_status()
+    except Exception as fout:
+        failed = make_actual(
+            desired, current, measurement, "failed", source_run_id, now, type(fout).__name__
+        )
+        merged = merge_actual(current, failed)
+        return (merged, "failed") if merged is failed else (merged, "stale")
+
+    if desired_guard and not desired_guard(command_id):
+        return current, "stale"
+    confirmed = measurement_confirms(manual, measurement)
+    try:
+        final = make_actual(
+            desired,
+            current,
+            measurement,
+            "confirmed" if confirmed else "failed",
+            source_run_id,
+            now,
+            None if confirmed else "goal not confirmed",
+        )
+    except StaleUpdate:
+        return current, "stale"
+    merged = merge_actual(current, final)
+    if merged is not final:
+        return merged, "stale"
+    return merged, "confirmed" if confirmed else "failed"
+
+
+class FakeAdapter:
+    def __init__(self):
+        self.charge_limit = int(os.environ.get("FAKE_CHARGE_LIMIT", "95"))
+        self.fail_read = os.environ.get("FAKE_FAIL_READ") == "1"
+        self.fail_set = os.environ.get("FAKE_FAIL_SET") == "1"
+        self.no_change = os.environ.get("FAKE_NO_CHANGE") == "1"
+
+    def read_status(self):
+        if self.fail_read:
+            raise RuntimeError("fake read failure")
+        return {
+            "chargeLimit": self.charge_limit,
+            "soc": 90,
+            "dataTimestamp": datetime.now(timezone.utc).isoformat(),
+        }
+
+    def set_goal(self, goal, command_id):
+        del command_id
+        if self.fail_set:
+            raise RuntimeError("fake set failure")
+        if not self.no_change:
+            self.charge_limit = goal
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    for name in ("desired", "run"):
+        subparser = subparsers.add_parser(name)
+        subparser.add_argument("--desired-file", required=True)
+        subparser.add_argument("--actual-file", required=True)
+        if name == "desired":
+            subparser.add_argument("--command-id", required=True)
+            subparser.add_argument("--goal-soc", required=True, type=int)
+            subparser.add_argument("--requested-at", required=True)
+        else:
+            subparser.add_argument("--source-run-id", required=True)
+    args = parser.parse_args(argv)
+
+    if args.command == "desired":
+        current = load_json(args.desired_file, {})
+        actual = load_json(args.actual_file, {})
+        desired = new_desired(
+            current, actual, args.command_id, args.goal_soc, args.requested_at
+        )
+        write_json(args.desired_file, desired)
+        print(f"requested desiredVersion={desired['desiredVersion']}")
+        return 0
+
+    desired = load_json(args.desired_file, {})
+    if not (desired.get("manual") or {}).get("commandId"):
+        print("Geen geldig handmatig desired-doel", file=sys.stderr)
+        return 1
+    original = load_json(args.actual_file, {})
+    desired_version = desired.get("desiredVersion")
+
+    def guard(command_id):
+        latest = load_json(args.desired_file, {})
+        return (
+            latest.get("desiredVersion") == desired_version
+            and (latest.get("manual") or {}).get("commandId") == command_id
+        )
+
+    actual, state = run_c10_goal(
+        desired,
+        original,
+        FakeAdapter(),
+        args.source_run_id,
+        datetime.now(timezone.utc),
+        guard,
+    )
+    if actual != original:
+        write_json(args.actual_file, actual)
+    print(f"fake adapter; state={state} statusVersion={actual.get('statusVersion')}")
+    return {"failed": 1, "stale": 2}.get(state, 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
