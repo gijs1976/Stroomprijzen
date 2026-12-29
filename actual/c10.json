@@ -26,11 +26,28 @@
     "goalSoc": 97
   },
   "car": "c10",
-  "statusVersion": 23,
+  "statusVersion": 24,
   "sourceRunId": "52546710530",
-  "dataTimestamp": "2026-12-29T14:57:31+00:00",
-  "updatedAt": "2026-12-29T14:57:34+00:00",
+  "dataTimestamp": "2026-12-29T14:57:35+00:00",
+  "updatedAt": "2026-12-29T14:57:41+00:00",
   "lastCommandId": "slimladen-manual-leap-1798556229671-9rzib3o6dmb",
-  "commandStatus": "running",
-  "commandAction": "charging-start"
+  "commandStatus": "confirmed",
+  "commandAction": "charging-start",
+  "slimDecision": {
+    "enabled": true,
+    "updatedAt": "2026-12-29T14:57:03.580934+00:00",
+    "laadblokken": {
+      "uren": [],
+      "melding": "",
+      "nodig": 0
+    },
+    "appLaden": false,
+    "teLangzaam": "",
+    "action": null,
+    "reason": "doel bereikt of onbekend",
+    "laatsteSlimStop": "2026-12-29T14:14:57+00:00",
+    "laatsteSlimStopSoc": 96,
+    "laatsteSoc": 97,
+    "laatsteLimiet": 97
+  }
 }
