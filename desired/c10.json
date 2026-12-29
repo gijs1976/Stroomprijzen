@@ -1,17 +1,17 @@
 {
   "car": "c10",
-  "desiredVersion": 7,
+  "desiredVersion": 8,
   "target": {
     "goalSoc": 100,
     "source": "manual",
-    "updatedAt": "2026-12-29T14:57:29.544000+00:00"
+    "updatedAt": "2026-12-29T15:12:14.642000+00:00"
   },
   "manual": {
-    "commandId": "slimladen-manual-leap-1798556314407-jqj7ebbjuhl",
-    "requestedAt": "2026-12-29T14:58:34.407000+00:00",
+    "commandId": "slimladen-manual-leap-1798557134642-ysbdnepbid",
+    "requestedAt": "2026-12-29T15:12:14.642000+00:00",
     "source": "manual",
-    "baseStatusVersion": 26,
-    "action": "charging-stop"
+    "baseStatusVersion": 28,
+    "goalSoc": 100
   },
   "slim": {
     "enabled": true
