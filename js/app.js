@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=444";
+} from "./prices.js?v=445";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1673,7 +1673,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v444";
+const APP_VERSION = "v445";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2258,6 +2258,10 @@ async function dispatchWorkflow(url, inputs) {
   return response;
 }
 
+function nieuwCommandId(naam) {
+  return `slimladen-manual-${naam}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 // Zie het documentatieblok boven renderLeapStatus: deze functie is een bewuste
 // bijna-kopie met per-auto verschillen (range-fallback, klaar-logica, deadlines,
 // asleep-check). Bij wijzigingen in de gedeelde logica ook renderLeapStatus aanpassen.
@@ -2562,14 +2566,20 @@ async function wachtOpTeslaCommand(clientId, token) {
   throw new Error("Time-out bij ophalen van de Tesla-commando-uitslag");
 }
 
-function dispatchTeslaCommand(inputs, behoudWatch = false) {
-  const clientId = `slimladen-tesla-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+function dispatchTeslaCommand(inputs, behoudWatch = false, commandId = null) {
+  const clientId = commandId || nieuwCommandId("tesla");
+  const commandInputs = {
+    ...inputs,
+    clientId,
+    commandSource: inputs.commandSource || "manual",
+    requestedAt: inputs.requestedAt || new Date().toISOString(),
+  };
   const voerUit = async () => {
     if (!behoudWatch) stopTeslaWatch();
     try {
       const token = readLeapPat();
-      if (!token) return await dispatchWorkflow(TESLA_COMMAND_URL, inputs);
-      const response = await dispatchWorkflow(TESLA_COMMAND_URL, { ...inputs, clientId });
+      if (!token) return await dispatchWorkflow(TESLA_COMMAND_URL, commandInputs);
+      const response = await dispatchWorkflow(TESLA_COMMAND_URL, commandInputs);
       if (!response?.ok) return response;
       await wachtOpTeslaCommand(clientId, token);
       return response;
@@ -2798,14 +2808,20 @@ async function wachtOpLeapCommand(clientId, token) {
   throw new Error("Time-out bij ophalen van de Leapmotor-commando-uitslag");
 }
 
-function dispatchLeapCommand(inputs, behoudWatch = false) {
-  const clientId = `slimladen-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+function dispatchLeapCommand(inputs, behoudWatch = false, commandId = null) {
+  const clientId = commandId || nieuwCommandId("leap");
+  const commandInputs = {
+    ...inputs,
+    clientId,
+    commandSource: inputs.commandSource || "manual",
+    requestedAt: inputs.requestedAt || new Date().toISOString(),
+  };
   const voerUit = async () => {
     if (!behoudWatch) stopLeapWatch();
     try {
       const token = readLeapPat();
-      if (!token) return await dispatchWorkflow(LEAP_COMMAND_URL, inputs);
-      const response = await dispatchWorkflow(LEAP_COMMAND_URL, { ...inputs, clientId });
+      if (!token) return await dispatchWorkflow(LEAP_COMMAND_URL, commandInputs);
+      const response = await dispatchWorkflow(LEAP_COMMAND_URL, commandInputs);
       if (!response?.ok) return response;
       await wachtOpLeapCommand(clientId, token);
       return response;
@@ -2963,7 +2979,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=444", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=445", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3185,11 +3201,17 @@ const DOEL_CFG = {
   tesla: { nuEl: () => el.teslaDoelNu, inputEl: () => el.teslaDoelInput, knopEl: () => el.teslaDoelOpslaan, url: TESLA_COMMAND_URL, key: TESLA_DOEL_KEY, tijdKey: TESLA_TIJD_KEY },
 };
 
-function dispatchDoelCommando(naam, waarde, behoudWatch = false) {
-  const inputs = { actie: "set-charging-limit", percentage: String(waarde) };
+function dispatchDoelCommando(naam, waarde, behoudWatch = false, commando = null) {
+  const inputs = {
+    actie: "set-charging-limit",
+    percentage: String(waarde),
+    commandSource: "manual",
+    requestedAt: commando?.requestedAt || new Date().toISOString(),
+  };
+  const commandId = commando?.commandId || null;
   return naam === "leap"
-    ? dispatchLeapCommand(inputs, behoudWatch)
-    : dispatchTeslaCommand(inputs, behoudWatch);
+    ? dispatchLeapCommand(inputs, behoudWatch, commandId)
+    : dispatchTeslaCommand(inputs, behoudWatch, commandId);
 }
 
 function stopDoelWatch(naam) {
@@ -3251,14 +3273,16 @@ async function doelZet(naam, waarde) {
   // Optimistisch: doelVerwacht direct zetten (vóór de dispatch-await) en
   // persisteren. Een status-render in het dispatch-venster mag het bolletje
   // niet terugzetten naar de oude waarde.
-  doelVerwacht[naam] = { waarde, tot: Date.now() + DOEL_BEVESTIG_MS, gestart: Date.now() };
+  const gestart = Date.now();
+  const commando = { commandId: nieuwCommandId(naam), requestedAt: new Date(gestart).toISOString() };
+  doelVerwacht[naam] = { waarde, tot: gestart + DOEL_BEVESTIG_MS, gestart, ...commando };
   bewaarDoelVerwacht(naam);
   werkDoelKnopBij(naam, cfg.inputEl(), cfg.knopEl(), cfg.key);
   if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
   if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
   try {
     startDoelWatch(naam);
-    const response = await dispatchDoelCommando(naam, waarde, true);
+    const response = await dispatchDoelCommando(naam, waarde, true, commando);
     if (!isActueleDoelGeneratie(naam, generatie)) return;
     if (response && response.ok) {
       setDoel(cfg.nuEl(), cfg.inputEl(), cfg.key, waarde);

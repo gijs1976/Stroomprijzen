@@ -2,13 +2,12 @@
 
 ## Status van dit document
 
-Dit is een ontwerpdocument voor de eerste verbeterfase. Het beschrijft de
-huidige risico's, de gewenste invarianten en een reproduceerbaar scenario.
-Het wijzigt nog geen productiegedrag. De bedoeling is om daarna gericht te
-refactoren in plaats van voor elk symptoom een nieuwe watch of fallback toe
-te voegen.
+Dit document beschrijft de risico's, de gewenste invarianten en de incrementele
+aanpak. Fase 2 is inmiddels geïmplementeerd voor het goal-SOC-/cap-scenario:
+commando's delen nu een per-auto workflow, handmatige runs hebben prioriteit en
+een verouderde C10-cap wordt overgeslagen. Fase 3 en 4 zijn nog niet gebouwd.
 
-## Huidige architectuur en risico's
+## Architectuur en risico's
 
 De app communiceert niet rechtstreeks met de auto's. De browser start
 GitHub-workflows; die workflows roepen de auto-API's aan en publiceren JSON in
@@ -22,20 +21,21 @@ Daar zitten vier verschillende tijden en waarheden tussen:
 3. de auto bevestigt of weigert de gewenste staat;
 4. de app leest een gepubliceerde status.
 
-Die stappen zijn nu niet aan één command-ID gekoppeld. Daarnaast schrijven
-meerdere workflows naar dezelfde bestanden:
+Vóór fase 2 waren die stappen niet aan één command-ID gekoppeld. Daarnaast
+schreven meerdere workflows naar dezelfde bestanden:
 
-- `js/app.js` serialiseert alleen commando's die vanuit de browser komen;
-- `scripts/slim_charging.py` voert via `voer_commando()` ook zelf commando's uit;
+- `js/app.js` serialiseerde alleen commando's die vanuit de browser komen;
+- `scripts/slim_charging.py` voerde via `voer_commando()` ook zelf commando's uit;
 - `leapmotor-command.yml`, `tesla-command.yml`, `slim-charging.yml` en de
-  statusworkflows publiceren status- en state-bestanden;
-- de publicatie gebruikt git-pushes, waardoor een late, oudere run een
-  nieuwere stand kan overschrijven.
+  statusworkflows publiceerden status- en state-bestanden;
+- de publicatie gebruikt nog steeds git-pushes, waardoor een late, oudere
+  statusrun een nieuwere stand kan overschrijven.
 
 `pasChargeLimitMonotoon()` in `js/app.js` beschermt alleen `chargeLimit` en
 alleen in de browser. Het beschermt niet de andere statusvelden en niet de
 publicatie zelf. `updatedAt` is bovendien de tijd van een fetch/publicatie,
-niet noodzakelijk het moment waarop de auto de waarde bevestigde.
+niet noodzakelijk het moment waarop de auto de waarde bevestigde. Daarom blijft
+fase 3 voor één gezaghebbende, geversionerde statuspublicatie nodig.
 
 ## Begrippen
 
@@ -92,6 +92,28 @@ geïnterpreteerd.
    commandostaat en UI-regels. Auto-specifieke API-verschillen blijven in de
    respectieve commando- en statusadapters.
 
+## Geïmplementeerd in fase 2
+
+- De browser geeft handmatige commando's een unieke `commandId`, `commandSource`
+  en `requestedAt`. De pending doelstatus in de app bevat dezelfde commandId;
+  de Actions-runnaam maakt die ook zichtbaar.
+- Slim dispatcht via `scripts/command_queue.py` naar dezelfde
+  `leapmotor-command.yml`- of `tesla-command.yml`-workflow als de browser en
+  wacht op de specifieke run. De bestaande concurrency-groep serialiseert
+  browser en slim per auto.
+- Een niet-afgeronde handmatige run blokkeert een slim-actie. Als de pending
+  status niet kan worden gelezen, wordt de slim-actie uit veiligheid overgeslagen.
+- Een C10-cap krijgt de limiet mee waarop de slim-beslissing is gebaseerd. Vlak
+  voor het commando wordt de werkelijke auto-limiet opnieuw gelezen; bij een
+  afwijkende of onbekende waarde volgt geen cap.
+- De slim-workflow blijft periodieke auto-status publiceren, maar alleen via een
+  merge-guard: een meting die niet nieuwer is dan de online status wint niet.
+  Bij `slim-state.json` wint daarnaast de online `limietHerstel`, zodat een oude
+  slim-run die niet over een nieuwer handmatig doel heen zet.
+- De bestaande UI bevestigt een doel nog via een verse status met de gewenste
+  waarde en stopt bij een mislukte run met een fout. Koppeling van de
+  bevestiging aan `lastCommandId` hoort bij fase 3.
+
 ## Eerste race-scenario: handmatig doel versus slim cap
 
 ### Uitgangspositie
@@ -101,7 +123,7 @@ geïnterpreteerd.
 - De auto is thuis, aangesloten, wakker en laadt niet.
 - De gebruiker zet handmatig de doel-SOC op 98%.
 
-### Mogelijke huidige volgorde
+### Mogelijke volgorde vóór fase 2
 
 | Tijd | Actor | Gebeurtenis |
 | --- | --- | --- |
@@ -112,7 +134,7 @@ geïnterpreteerd.
 | t4 | browser/commando | publiceert limiet 98% |
 | t5 | oude slim-run | publiceert haar latere, verouderde cap van 90% |
 
-De huidige publicatie kent geen command- of statusversie. Daardoor kan de
+De publicatie vóór fase 2 kent geen command- of statusversie. Daardoor kan de
 uiteindelijke JSON op 90% eindigen, terwijl de gebruiker 98% heeft gevraagd en
 de app dat mogelijk al als bevestigd heeft getoond.
 
@@ -125,7 +147,7 @@ de app dat mogelijk al als bevestigd heeft getoond.
 In beide gevallen blijft 98% de gezaghebbende doelwaarde. De app toont
 `pending` tot de auto 98% bevestigt en toont een fout als dat niet lukt.
 
-### Reproductie
+### Acceptatietest
 
 Voer vanuit de repository-root uit:
 
@@ -133,17 +155,16 @@ Voer vanuit de repository-root uit:
 python3 test/race_goal_vs_slim.py
 ```
 
-Het script gebruikt de echte `slim_charging.beslis()` voor de slim-beslissing
-en simuleert daarna de publicatievolgorde. Het doet geen netwerk- of
-auto-API-calls. In de huidige architectuur eindigt het met exitcode 1 en
-rapporteert het de invariantenschending. Het is een reproductiescript van het
-huidige ontwerp, geen bewijs dat een toekomstige fix werkt; bij de
-implementatie wordt het scenario omgezet in een integratietest tegen de nieuwe
-publicatie- en commandohelpers.
+Het script gebruikt de echte beslissings-, commando- en publicatiehelpers. Alle
+GitHub- en auto-API-calls zijn gemockt. Exitcode 0 betekent dat de geteste
+invarianten gehouden worden: pending handmatige runs blokkeren slim, een late
+cap wordt overgeslagen, Tesla gebruikt zijn eigen gedeelde workflow en de
+publicatie-merges bewaren de nieuwere herstel-limiet en auto-status.
 
 ## Voorstel voor het gegevensmodel
 
-Dit is een illustratie, nog geen geïmplementeerd schema:
+Dit is een illustratie voor fase 3. `commandId` en `requestedAt` zijn al in
+gebruik; de onderstaande statusvelden zijn nog niet geïmplementeerd:
 
 ```json
 {
@@ -164,13 +185,15 @@ geschikt register.
 
 ## Implementatie in kleine fasen
 
-1. **Document en race** — dit document en het reproductiescript.
-2. **Correlatie en serialisatie** — `commandId`, logging en een gedeelde
-   commando-concurrency per auto; leg de handmatige prioriteit vast.
-3. **Gezaghebbende publicatie** — `statusVersion`, `sourceRunId` en een
-   centrale schrijver of centrale weigering van verouderde publicaties.
-4. **Gedeelde UI-state-machine** — eerst wekken, daarna doel-SOC, handmatig
-   laden en slim laden; verwijder pas daarna overbodige watches en
+1. **Document en race** — afgerond; het reproductiescript is nu een
+   acceptatietest.
+2. **Correlatie en serialisatie** — afgerond voor het eerste scenario:
+   `commandId`, logging, gedeelde commando-concurrency per auto en handmatige
+   prioriteit.
+3. **Gezaghebbende publicatie** — open: `statusVersion`, `sourceRunId`,
+   `lastCommandId` en centrale weigering van verouderde publicaties.
+4. **Gedeelde UI-state-machine** — open: eerst wekken, daarna doel-SOC,
+   handmatig laden en slim laden; verwijder pas daarna overbodige watches en
    fallbacklogica.
 
 Een centrale commandobroker wordt pas geïntroduceerd als fase 2 en 3

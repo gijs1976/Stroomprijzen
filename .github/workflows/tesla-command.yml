@@ -19,7 +19,15 @@ on:
         required: false
         default: ""
       clientId:
-        description: "Unieke client-ID voor het volgen van de run"
+        description: "Unieke commandId voor het volgen van de run"
+        required: false
+        default: ""
+      commandSource:
+        description: "Bron van het commando: manual of slim"
+        required: false
+        default: "manual"
+      requestedAt:
+        description: "ISO-tijdstip waarop het commando is aangevraagd"
         required: false
         default: ""
 
@@ -107,6 +115,9 @@ jobs:
         env:
           ACTIE: ${{ inputs.actie }}
           PERCENTAGE: ${{ inputs.percentage }}
+          COMMAND_ID: ${{ inputs.clientId }}
+          COMMAND_SOURCE: ${{ inputs.commandSource }}
+          COMMAND_REQUESTED_AT: ${{ inputs.requestedAt }}
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}
         run: python scripts/tesla_command.py

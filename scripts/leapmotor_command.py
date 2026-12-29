@@ -5,6 +5,7 @@ import time
 
 from leapmotor_api import LeapmotorApiClient
 
+from command_queue import heeft_pending_handmatig_commando, log_command_context
 from leapmotor_status import schrijf_status, verzamel_status
 
 BEVESTIG_TIMEOUT = 30
@@ -79,6 +80,22 @@ def bevestigingscontrole(actie, percentage):
     if actie == "cap-limit":
         return None
     return None
+
+
+def huidige_limiet(payload):
+    raw = payload.get("rawChargeLimit")
+    return payload.get("chargeLimit") if raw is None else raw
+
+
+def cap_is_verouderd(payload, basis_limiet):
+    try:
+        basis = int(basis_limiet)
+    except (TypeError, ValueError):
+        return True
+    huidig = huidige_limiet(payload)
+    if isinstance(huidig, bool) or not isinstance(huidig, (int, float)):
+        return True
+    return int(huidig) != basis
 
 
 def lees_en_schrijf_status(client, vehicle, actie, percentage, timeout=BEVESTIG_TIMEOUT):
@@ -175,12 +192,30 @@ def main():
     pin = os.environ.get("LEAPMOTOR_PIN")
     actie = os.environ.get("ACTIE", "")
     percentage = os.environ.get("PERCENTAGE", "").strip()
+    log_command_context(actie)
     if not username or not password:
         print("LEAPMOTOR_USERNAME of LEAPMOTOR_PASSWORD niet ingesteld; overslaan")
         return 0
     if not pin:
         print("LEAPMOTOR_PIN niet ingesteld; remote-commando's zijn niet mogelijk")
         return 1
+
+    basis_limiet = None
+    if actie == "cap-limit":
+        pending = heeft_pending_handmatig_commando("leap")
+        if pending is None:
+            print("Pending handmatige commando's zijn niet controleerbaar; cap overgeslagen")
+            return 1
+        if pending:
+            print("Handmatig commando pending; cap overgeslagen")
+            return 0
+        raw_basis = os.environ.get("BASE_CHARGE_LIMIT", "").strip()
+        if raw_basis:
+            try:
+                basis_limiet = int(raw_basis)
+            except ValueError:
+                print(f"Ongeldige basis-limiet: {raw_basis}")
+                return 1
 
     client = LeapmotorApiClient(
         username=username,
@@ -256,6 +291,11 @@ def main():
             if not vooraf:
                 print("Geen status; cap niet uitgevoerd")
                 return 1
+            if basis_limiet is not None and cap_is_verouderd(vooraf, basis_limiet):
+                huidig = huidige_limiet(vooraf)
+                print(f"Doel gewijzigd sinds de slim-beslissing ({basis_limiet}% -> {huidig}%); cap overgeslagen")
+                schrijf_status(vooraf)
+                return 0
             if vooraf.get("limietVerlaagd"):
                 print("Limiet al afgekapt; niets te doen")
                 schrijf_status(vooraf)

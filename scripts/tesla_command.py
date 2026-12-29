@@ -3,6 +3,7 @@ import os
 import sys
 import time
 
+from command_queue import log_command_context
 from tesla_status import asleep_status, build_status
 from tesla_token import json_request
 
@@ -171,6 +172,7 @@ def main():
         return 1
 
     actie = os.environ.get("ACTIE", "")
+    log_command_context(actie)
     if actie == "wake":
         print("Auto wordt gewekt…")
         if not wake_and_wait(token, vehicle_id):

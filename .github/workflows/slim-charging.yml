@@ -126,6 +126,7 @@ jobs:
           LEAPMOTOR_PIN: ${{ secrets.LEAPMOTOR_PIN }}
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/slim_charging.py
 
       - name: Publiceer status en instellingen
@@ -137,26 +138,29 @@ jobs:
             echo "Niets gewijzigd; niets te committen"
             exit 0
           fi
-          cp slim-state.json /tmp/
-          # Statusbestanden meekopiëren naar /tmp: na reset --hard hieronder
-          # worden ze anders stilzwijgend teruggezet naar de origin-versie en
-          # publiceert de slim-run de ververste status nooit.
-          cp leap-status.json /tmp/ 2>/dev/null || true
-          cp tesla-status.json /tmp/ 2>/dev/null || true
+          cp slim-state.json /tmp/slim-state-local.json
+          cp leap-status.json /tmp/slim-leap-status-local.json 2>/dev/null || true
+          cp tesla-status.json /tmp/slim-tesla-status-local.json 2>/dev/null || true
           cp accu-status.json /tmp/ 2>/dev/null || true
           cp accu-history.json /tmp/ 2>/dev/null || true
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            # newest-wins: bij nieuwere instellingen online deze (oudere) run niet pushen
             online_ts=$(jq -r '.settingsTs // 0' slim-state.json 2>/dev/null || echo 0)
             if [ "$online_ts" -gt "${{ steps.ts.outputs.ts }}" ] 2>/dev/null; then
               echo "Nieuwere instellingen (settingsTs=$online_ts) al online; deze slim-run publiceert niet"
               exit 0
             fi
-            cp /tmp/slim-state.json .
-            cp /tmp/leap-status.json . 2>/dev/null || true
-            cp /tmp/tesla-status.json . 2>/dev/null || true
+            python scripts/slim_publicatie.py slim-state.json /tmp/slim-state-local.json > /tmp/slim-state-merged.json
+            cp /tmp/slim-state-merged.json slim-state.json
+            if [ -f /tmp/slim-leap-status-local.json ]; then
+              python scripts/slim_publicatie.py status leap-status.json /tmp/slim-leap-status-local.json > /tmp/slim-leap-status-merged.json
+              cp /tmp/slim-leap-status-merged.json leap-status.json
+            fi
+            if [ -f /tmp/slim-tesla-status-local.json ]; then
+              python scripts/slim_publicatie.py status tesla-status.json /tmp/slim-tesla-status-local.json > /tmp/slim-tesla-status-merged.json
+              cp /tmp/slim-tesla-status-merged.json tesla-status.json
+            fi
             cp /tmp/accu-status.json . 2>/dev/null || true
             cp /tmp/accu-history.json . 2>/dev/null || true
             git add slim-state.json leap-status.json tesla-status.json accu-status.json; git add accu-history.json 2>/dev/null || true

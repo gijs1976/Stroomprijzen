@@ -1,6 +1,5 @@
 import json
 import math
-import os
 import re
 import subprocess
 import sys
@@ -11,6 +10,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import command_queue
+
 TZ = ZoneInfo("Europe/Amsterdam")
 PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices"
 STATE_FILE = "slim-state.json"
@@ -18,10 +19,6 @@ STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}
 STATUS_SCRIPTS = {
     "leap": "scripts/leapmotor_status.py",
     "tesla": "scripts/tesla_status.py",
-}
-COMMAND_SCRIPTS = {
-    "leap": "scripts/leapmotor_command.py",
-    "tesla": "scripts/tesla_command.py",
 }
 CARS = ("leap", "tesla")
 DEFAULTS = {
@@ -299,25 +296,8 @@ def beslis(naam, status, state, uren, nu):
     return None, "buiten de slimme uren"
 
 
-def voer_commando(naam, actie):
-    omgeving = dict(os.environ)
-    omgeving["ACTIE"] = actie
-    try:
-        resultaat = subprocess.run(
-            [sys.executable, COMMAND_SCRIPTS[naam]],
-            env=omgeving,
-            capture_output=True,
-            text=True,
-            timeout=480,
-        )
-    except subprocess.TimeoutExpired:
-        return False, "timeout"
-    if resultaat.stdout:
-        print(resultaat.stdout.strip())
-    uitvoer = (resultaat.stdout or "") + (resultaat.stderr or "")
-    regels = [regel for regel in uitvoer.strip().splitlines() if regel.strip()]
-    samenvatting = regels[-1] if regels else f"exit {resultaat.returncode}"
-    return resultaat.returncode == 0, samenvatting
+def voer_commando(naam, actie, basis_limiet=None):
+    return command_queue.voer_commando(naam, actie, basis_limiet)
 
 
 def ververs_status(naam):
@@ -422,9 +402,17 @@ def main():
         if waarschuwing:
             print(f"{label}: waarschuwing {waarschuwing}")
         if actie:
-            print(f"  -> {actie} versturen...")
-            gelukt, samenvatting = voer_commando(naam, actie)
-            print(f"  -> {'gelukt' if gelukt else 'mislukt'}: {samenvatting}")
+            basis_limiet = None
+            if actie == "cap-limit" and status:
+                basis_limiet = status.get("rawChargeLimit")
+                if basis_limiet is None:
+                    basis_limiet = status.get("chargeLimit")
+            print(f"  -> {actie} versturen via de gedeelde commandoworkflow...")
+            gelukt, samenvatting = voer_commando(naam, actie, basis_limiet)
+            if gelukt is None:
+                print(f"  -> overgeslagen: {samenvatting}")
+            else:
+                print(f"  -> {'gelukt' if gelukt else 'mislukt'}: {samenvatting}")
             if gelukt:
                 acties_gedaan = True
                 if actie == "charging-stop":
@@ -435,18 +423,6 @@ def main():
                         state["appLaden"][naam] = False
                 elif actie == "charging-start":
                     state.setdefault("appLaden", {})[naam] = True
-                nieuwe_status = ververs_status(naam)
-                if nieuwe_status is not None:
-                    status = nieuwe_status
-                    gewijzigde_status = True
-
-    # Het commando-script kan tussendoor limietHerstel in slim-state.json hebben
-    # gezet (stop) of gewist (start); de schijfversie wint voor die sleutel.
-    schijf = load_json(STATE_FILE) or {}
-    state["limietHerstel"] = {
-        "leap": (schijf.get("limietHerstel") or {}).get("leap"),
-        "tesla": (schijf.get("limietHerstel") or {}).get("tesla"),
-    }
     if gewijzigde_status or acties_gedaan or opgeslagen.get("laadblokken") != state.get("laadblokken"):
         state["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         save_json(STATE_FILE, state)

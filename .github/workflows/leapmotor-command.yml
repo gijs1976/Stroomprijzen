@@ -13,13 +13,26 @@ on:
           - wake
           - charging-start
           - charging-stop
+          - cap-limit
           - set-charging-limit
       percentage:
         description: "Laadlimiet in % (alleen bij set-charging-limit)"
         required: false
         default: ""
       clientId:
-        description: "Unieke client-ID voor het volgen van de run"
+        description: "Unieke commandId voor het volgen van de run"
+        required: false
+        default: ""
+      commandSource:
+        description: "Bron van het commando: manual of slim"
+        required: false
+        default: "manual"
+      requestedAt:
+        description: "ISO-tijdstip waarop het commando is aangevraagd"
+        required: false
+        default: ""
+      baseChargeLimit:
+        description: "Limiet waarop een slim-cap-beslissing is gebaseerd"
         required: false
         default: ""
 
@@ -62,6 +75,11 @@ jobs:
           HOME_LON: ${{ secrets.HOME_LON }}
           ACTIE: ${{ inputs.actie }}
           PERCENTAGE: ${{ inputs.percentage }}
+          COMMAND_ID: ${{ inputs.clientId }}
+          COMMAND_SOURCE: ${{ inputs.commandSource }}
+          COMMAND_REQUESTED_AT: ${{ inputs.requestedAt }}
+          BASE_CHARGE_LIMIT: ${{ inputs.baseChargeLimit }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/leapmotor_command.py
 
       - name: Publiceer status

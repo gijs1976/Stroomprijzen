@@ -174,8 +174,10 @@ node --test
 ### Commando- en statusmodel
 
 Het ontwerp voor betrouwbare commando's en statuspublicatie staat in
-[`docs/command-status-model.md`](docs/command-status-model.md). De eerste race
-tussen een handmatige doelwijziging en slim laden is reproduceerbaar met:
+[`docs/command-status-model.md`](docs/command-status-model.md). Browser en slim
+gebruiken nu dezelfde per-auto commandoworkflows. De acceptatietests voor de
+race tussen een handmatige doelwijziging en een oude slim-cap draaien volledig
+met mocks:
 
 ```bash
 python3 test/race_goal_vs_slim.py
