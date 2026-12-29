@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=450";
+} from "./prices.js?v=451";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1225,11 +1225,22 @@ function restLaadtijdTekst(data, naam) {
 // bold SoC-% rechts ervan). Alleen zichtbaar als de auto aangesloten is.
 // Bij laden staat het vermogen (kW) in de balk; bij handmatig laden
 // (slimladen uit) staat de resterende laadtijd ertussen haakjes achter.
+function werkMeterVullingBij(fill, pct) {
+  const waarde = Math.max(0, Math.min(100, Number(pct)));
+  fill.style.width = `${waarde}%`;
+  fill.style.setProperty("--soc", `${waarde}%`);
+  fill.classList.toggle("vol", waarde >= 100);
+  return waarde;
+}
+
+function zetAutoDoelMarkerLinks(marker, pct) {
+  const waarde = Math.max(0, Math.min(100, Number(pct)));
+  marker.style.left = `clamp(9px, ${waarde}%, calc(100% - 9px))`;
+}
+
 // Meter: balk vanaf links gevuld tot SOC; doelPct = streepje voor het laadplan-doel
 function zetMeter(meter, fill, pct, doelPct = null) {
-  const pctKlem = `${Math.max(0, Math.min(100, Number(pct)))}%`;
-  fill.style.width = pctKlem;
-  fill.style.setProperty("--soc", pctKlem); // startpunt voor de flow-animatie
+  werkMeterVullingBij(fill, pct);
   // laaddoel als indicator-streepje (zelfde stijl als in de thuisaccu-balk)
   const doelMarker = meter.querySelector(".accu-marker-doel");
   if (doelMarker) {
@@ -1250,9 +1261,7 @@ function werkCarMeterBij(meter, fill, socEl, data, socLaag, naam) {
   // auto-balk is altijd zichtbaar; vanaf links gevuld tot SOC
   meter.hidden = false;
   socEl.hidden = false;
-  const pct = soc === null || soc === undefined ? 0 : Math.max(0, Math.min(100, Number(soc)));
-  fill.style.width = `${pct}%`;
-  fill.style.setProperty("--soc", `${pct}%`);
+  const pct = werkMeterVullingBij(fill, soc === null || soc === undefined ? 0 : soc);
   // kleur: laden = pulserend groen, aangesloten én op/boven doel = groen,
   // anders blauw. Bij een nieuw hoger doel (ook pending) dus weer blauw.
   const socBekend = soc !== null && soc !== undefined;
@@ -1338,7 +1347,7 @@ function werkCarMeterBij(meter, fill, socEl, data, socLaag, naam) {
       : (data.chargeLimit !== null && data.chargeLimit !== undefined ? data.chargeLimit : null);
     if (limiet !== null) {
       doelMarker.hidden = false;
-      doelMarker.style.left = `${Math.min(96, Math.max(4, Number(limiet)))}%`;
+      zetAutoDoelMarkerLinks(doelMarker, limiet);
       doelMarker.textContent = `${Math.round(Number(limiet))}`;
       doelMarker.classList.toggle("pending", !!verwacht);
     } else {
@@ -1668,7 +1677,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v450";
+const APP_VERSION = "v451";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2808,7 +2817,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=450", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=451", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3145,7 +3154,7 @@ function bindDoelMarkerDrag(naam, meter) {
     const rect = meter.getBoundingClientRect();
     const pct = Math.min(100, Math.max(50, Math.round(((event.clientX - rect.left) / rect.width) * 100)));
     dragWaarde = pct;
-    marker.style.left = `${Math.min(96, Math.max(4, pct))}%`;
+    zetAutoDoelMarkerLinks(marker, pct);
     marker.textContent = `${pct}`;
   });
   marker.addEventListener("pointerup", async () => {
