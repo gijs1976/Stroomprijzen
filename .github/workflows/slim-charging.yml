@@ -33,8 +33,9 @@ jobs:
           actief=$(jq -r '[.slim.leap // false, .slim.tesla // false] | any' slim-state.json 2>/dev/null || echo true)
           echo "actief=$actief" >> "$GITHUB_OUTPUT"
 
-      - name: Installeer pynacl
-        run: pip install pynacl
+      - name: Installeer leapmotor-api en pynacl
+        if: steps.toggles.outputs.actief == 'true'
+        run: pip install leapmotor-api pynacl
 
       - name: Haal ook de thuisaccu-status op (voor slim laden-algoritme en app)
         if: steps.toggles.outputs.actief == 'true'
@@ -42,6 +43,16 @@ jobs:
           BALANS_EMAIL: ${{ secrets.BALANS_EMAIL }}
           BALANS_PASSWORD: ${{ secrets.BALANS_PASSWORD }}
         run: python scripts/accu_status.py
+
+      - name: Certificaten ophalen
+        if: steps.toggles.outputs.actief == 'true'
+        run: |
+          mkdir -p certs certs-src
+          wget -q https://github.com/markoceri/leapmotor-certs/archive/refs/tags/v1.0.0.zip
+          unzip -q v1.0.0.zip -d certs-src
+          find certs-src -name "app.crt" -exec cp {} certs/app_cert.pem \;
+          find certs-src -name "app.key" -exec cp {} certs/app_key.pem \;
+          ls -l certs
 
       - name: Herstel Tesla access-token uit cache
         uses: actions/cache/restore@v4
@@ -110,9 +121,11 @@ jobs:
           TESLA_REFRESH_TOKEN: ${{ secrets.TESLA_REFRESH_TOKEN }}
           TESLA_VIN: ${{ secrets.TESLA_VIN }}
           TESLA_GH_PAT: ${{ secrets.TESLA_GH_PAT }}
+          LEAPMOTOR_USERNAME: ${{ secrets.LEAPMOTOR_USERNAME }}
+          LEAPMOTOR_PASSWORD: ${{ secrets.LEAPMOTOR_PASSWORD }}
+          LEAPMOTOR_PIN: ${{ secrets.LEAPMOTOR_PIN }}
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/slim_charging.py
 
       - name: Publiceer status en instellingen
@@ -120,31 +133,33 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain slim-state.json tesla-status.json accu-status.json accu-history.json)" ]; then
+          if [ -z "$(git status --porcelain slim-state.json leap-status.json tesla-status.json accu-status.json accu-history.json)" ]; then
             echo "Niets gewijzigd; niets te committen"
             exit 0
           fi
-          cp slim-state.json /tmp/slim-state-local.json
-          cp tesla-status.json /tmp/slim-tesla-status-local.json 2>/dev/null || true
+          cp slim-state.json /tmp/
+          # Statusbestanden meekopiëren naar /tmp: na reset --hard hieronder
+          # worden ze anders stilzwijgend teruggezet naar de origin-versie en
+          # publiceert de slim-run de ververste status nooit.
+          cp leap-status.json /tmp/ 2>/dev/null || true
+          cp tesla-status.json /tmp/ 2>/dev/null || true
           cp accu-status.json /tmp/ 2>/dev/null || true
           cp accu-history.json /tmp/ 2>/dev/null || true
           for poging in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
+            # newest-wins: bij nieuwere instellingen online deze (oudere) run niet pushen
             online_ts=$(jq -r '.settingsTs // 0' slim-state.json 2>/dev/null || echo 0)
             if [ "$online_ts" -gt "${{ steps.ts.outputs.ts }}" ] 2>/dev/null; then
               echo "Nieuwere instellingen (settingsTs=$online_ts) al online; deze slim-run publiceert niet"
               exit 0
             fi
-            python scripts/slim_publicatie.py slim-state.json /tmp/slim-state-local.json > /tmp/slim-state-merged.json
-            cp /tmp/slim-state-merged.json slim-state.json
-            if [ -f /tmp/slim-tesla-status-local.json ]; then
-              python scripts/slim_publicatie.py status tesla-status.json /tmp/slim-tesla-status-local.json > /tmp/slim-tesla-status-merged.json
-              cp /tmp/slim-tesla-status-merged.json tesla-status.json
-            fi
+            cp /tmp/slim-state.json .
+            cp /tmp/leap-status.json . 2>/dev/null || true
+            cp /tmp/tesla-status.json . 2>/dev/null || true
             cp /tmp/accu-status.json . 2>/dev/null || true
             cp /tmp/accu-history.json . 2>/dev/null || true
-            git add slim-state.json tesla-status.json accu-status.json; git add accu-history.json 2>/dev/null || true
+            git add slim-state.json leap-status.json tesla-status.json accu-status.json; git add accu-history.json 2>/dev/null || true
             git commit -m "Slim laden update" || true
             if git push; then
               echo "gewijzigd=ja" >> "$GITHUB_OUTPUT"

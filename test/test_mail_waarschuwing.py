@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from mail_waarschuwing import laadt_buiten_slim, state_voor_auto
+from mail_waarschuwing import laadt_buiten_slim
 
 UUR_MS = 1767225600000  # willekeurige uur-start in ms
 
@@ -60,16 +60,6 @@ class LaadtBuitenSlimTest(unittest.TestCase):
 
     def test_ontbrekende_status_geeft_geen_warning(self):
         self.assertFalse(laadt_buiten_slim("leap", None, state(slim=False), UUR_MS))
-
-    def test_c10_gebruikt_de_laadblokken_uit_actual(self):
-        basis = state(slim=True, uren=[])
-        status_met_beslissing = {
-            "slimDecision": {"laadblokken": {"uren": [UUR_MS]}},
-        }
-        car_state = state_voor_auto("leap", status_met_beslissing, basis)
-        self.assertEqual(car_state["laadblokken"]["leap"]["uren"], [UUR_MS])
-        self.assertFalse(laadt_buiten_slim("leap", status(), car_state, UUR_MS))
-        self.assertEqual(basis["laadblokken"]["leap"]["uren"], [])
 
 
 if __name__ == "__main__":

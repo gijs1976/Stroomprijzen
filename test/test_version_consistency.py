@@ -62,8 +62,8 @@ class VersieConsistentieTest(unittest.TestCase):
     def test_verwachte_aantallen_verwijzingen(self):
         """Vangstnet als er per ongelijk een verwijzing verdwijnt."""
         verwacht = {
-            "js/app.js": 3,   # prices.js- en car-state.js-imports + sw.js-registratie
-            "sw.js": 6,       # ASSETS-lijst inclusief car-state.js
+            "js/app.js": 2,   # prices.js-import + sw.js-registratie
+            "sw.js": 5,       # ASSETS-lijst
             "index.html": 4,  # manifest, favicon, css, app.js
             "manifest.json": 4,  # icoon-verwijzingen
         }

@@ -55,13 +55,16 @@ zou kunnen uitlezen. Gebruik daarom een fine-grained PAT met alleen toegang
 tot deze repository en alleen de benodigde permissies (Actions: read and
 write, Contents: read).
 
-De status-workflow "Tesla status" (`tesla-status.yml`) draait op handmatige
-trigger vanuit de app of Actions. De C10-status komt uit `c10-driver.yml`, die
-elke 15 minuten en op handmatige trigger draait. Bij openen van de app worden
-eerst de JSON-statusbestanden gelezen; alleen verouderde statussen worden
-dan ververst. "Tesla commando" (`tesla-command.yml`) gebruikt de REST Fleet API.
-Alle C10-acties — doel-SOC, wekken, start, stop en cap — gaan via
-`c10-desired.yml` en daarna dezelfde geserialiseerde C10-driver.
+De status-workflows "Tesla status" (`tesla-status.yml`) en "Leapmotor status"
+(`leapmotor-status.yml`) draaien alleen op handmatige trigger
+(workflow_dispatch): vanuit de app (bolletje) of handmatig in Actions. Bij
+openen van de app worden alleen de JSON-statusbestanden gelezen (geen run).
+Tijdens actief slim laden publiceert de workflow "Slim laden"
+(`slim-charging.yml`, elke 15 minuten) de status van de actieve auto's
+automatisch mee. "Tesla commando" (`tesla-command.yml`) en "Leapmotor commando"
+(`leapmotor-command.yml`) versturen `charging-start`,
+`charging-stop` of `set-charging-limit`; bij Tesla via de REST Fleet API (de Model S is
+een legacy-voertuig en ondersteunt het ondertekende commandoprotocol niet).
 ## Tesla token (refresh-serialisatie)
 
 "Tesla token" (`tesla-token.yml`, groep `tesla-token`) is de énige workflow die
@@ -77,9 +80,9 @@ Zet bij het developer-app op developer.tesla.com de allowed origin
 ## Slim laden
 
 Elke auto-tegel heeft een **slim laden**-toggle. Uit (standaard): de auto laadt
-meteen bij het aansluiten. Aan: voor de C10 zorgt `c10-driver.yml` elke 15 minuten
-en direct na een instellingswijziging voor laden in de **goedkoopste uren** tot
-het ingestelde doel-SOC; voor Tesla doet `slim-charging.yml` dat via de legacy-route. De kleuren: toggle donkergrijs = uit, lichtgrijs = aan
+meteen bij het aansluiten. Aan: de workflow "Slim laden" (`slim-charging.yml`, elke 15 minuten, en direct bij het
+aanzetten van de toggle) zorgt dat er alleen in de **goedkoopste uren** geladen wordt tot het
+ingestelde doel-SOC. De kleuren: toggle donkergrijs = uit, lichtgrijs = aan
 maar laadt nog niet, groen = aan en aan het laden; het laadvakje wordt alleen
 groen bij handmatig laden (tik op het vakje), wat de slim-toggle meteen op
 uit zet. De benodigde laadtijd wordt berekend uit de
@@ -102,11 +105,11 @@ laadtijd-voorgang laadt de auto door ook voorbij de eindtijd. De keuze wordt
 per auto bewaard.
 
 De stand van de toggles, de eindtijden en de keuze worden via
-het GitHub-token uit de app in `slim-state.json` bewaard, zodat de workflows ze
-kent. Daarnaast staat daar de accucapaciteit (C10: 28,4 kWh, Tesla: 65 kWh) en
-het laadvermogen (C10: 3,2 kW, Tesla: 6,5 kW). De C10-laadblokken en de laatste
-slimbeslissing staan in `actual/c10.json` onder `slimDecision`; die dynamische
-C10-velden worden niet meer door de Tesla-workflow overschreven.
+het GitHub-token uit de app in `slim-state.json` bewaard, zodat de workflow ze
+kent. Daarnaast staat daar
+de accucapaciteit (C10: 28,4 kWh, Tesla: 65 kWh) en het laadvermogen (C10:
+3,2 kW, Tesla: 6,5 kW); het werkelijk gemeten vermogen wordt per laadsessie
+teruggeschreven (`powerGemeten`) als kalibratie.
 
 ## E-mailwaarschuwing
 
@@ -168,45 +171,10 @@ Node-testrunner:
 node --test
 ```
 
-### C10 desired-state backend en app
-
-De C10-communicatie staat in
-[`docs/desired-state-model.md`](docs/desired-state-model.md). De app leest
-`actual/c10.json` en `desired/c10.json`. Status, doel-SOC, wekken, handmatig
-laden en slim laden gebruiken allemaal dezelfde geserialiseerde driver en
-sessiecache. De oude Leapmotor-status- en commando-workflows zijn verwijderd.
-
-- **C10 driver** meet de status, berekent de slimbeslissing en voert openstaande
-  commando's uit. `forceLogin` is alleen voor een expliciete eenmalige login;
-  `cacheKey` herstelt desgewenst één exacte eerdere sessiecache zonder login.
-- **C10 desired** persisteert eerst de actie in `desired/c10.json` en dispatcht
-  daarna pas de driver. Deze workflow kan **echte auto-commando's versturen** en
-  is daarom niet bedoeld voor read-only tests.
-
-```bash
-python3 test/test_c10_goal.py
-python3 test/test_c10_adapter.py
-python3 test/test_c10_driver.py
-python3 test/test_c10_slim.py
-node --test test/car-state.test.mjs
-node --test test/c10-app-state.test.mjs
-```
-
-### Tesla legacy-model
-
-Het oude commando- en statusmodel staat beschreven in
-[`docs/command-status-model.md`](docs/command-status-model.md). Dat model is nu
-alleen nog voor Tesla en voor de historie van de C10-migratie. De acceptatietests
-voor cap-veiligheid, publicatie-guards en de Tesla-queue draaien volledig met mocks:
-
-```bash
-python3 test/race_goal_vs_slim.py
-```
-
 ### Versiebeheer
 
 De app-versie heeft één bron van waarheid: het bestand `VERSION` in de
-repo-root. Verhoog de versie met één commando:
+repo-root (nu `v425`). Verhoog de versie met één commando:
 
 ```bash
 python3 scripts/bump_version.py        # verhoog met 1

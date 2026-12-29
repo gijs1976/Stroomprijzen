@@ -1,7 +1,5 @@
 name: Tesla commando
 
-run-name: ${{ inputs.clientId || 'Tesla commando' }}
-
 on:
   workflow_dispatch:
     inputs:
@@ -16,18 +14,6 @@ on:
           - wake
       percentage:
         description: "Laadlimiet in % (alleen bij set-charging-limit)"
-        required: false
-        default: ""
-      clientId:
-        description: "Unieke commandId voor het volgen van de run"
-        required: false
-        default: ""
-      commandSource:
-        description: "Bron van het commando: manual of slim"
-        required: false
-        default: "manual"
-      requestedAt:
-        description: "ISO-tijdstip waarop het commando is aangevraagd"
         required: false
         default: ""
 
@@ -115,15 +101,11 @@ jobs:
         env:
           ACTIE: ${{ inputs.actie }}
           PERCENTAGE: ${{ inputs.percentage }}
-          COMMAND_ID: ${{ inputs.clientId }}
-          COMMAND_SOURCE: ${{ inputs.commandSource }}
-          COMMAND_REQUESTED_AT: ${{ inputs.requestedAt }}
           HOME_LAT: ${{ secrets.HOME_LAT }}
           HOME_LON: ${{ secrets.HOME_LON }}
         run: python scripts/tesla_command.py
 
       - name: Publiceer status
-        if: always()
         id: publiceer
         run: |
           git config user.name "github-actions[bot]"
@@ -149,7 +131,7 @@ jobs:
 
 
       - name: Status verversen
-        if: always() && inputs.actie != 'wake'
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run "Tesla status" --repo gijs1976/Stroomprijzen --ref main

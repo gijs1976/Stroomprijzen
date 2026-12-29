@@ -3,7 +3,6 @@ import os
 import sys
 import time
 
-from command_queue import log_command_context
 from tesla_status import asleep_status, build_status
 from tesla_token import json_request
 
@@ -151,17 +150,13 @@ def schrijf_status_na_commando(token, vehicle_id, actie, percentage):
         time.sleep(BEVESTIG_INTERVAL)
     if status_json is None:
         print("Geen status kunnen lezen na het commando; de status-workflow doet dit later")
-        return False
-    bevestigd = controle is None or controle(status_json)
-    if not bevestigd:
-        print(f"Auto heeft de wijziging niet binnen {BEVESTIG_TIMEOUT} s NIET bevestigd; commando telt als mislukt")
+        return
     with open(STATUS_FILE, "w") as handle:
         json.dump(status_json, handle, indent=2)
     print(
         f"Status weggeschreven naar {STATUS_FILE}: "
         f"soc={status_json['soc']} charging={status_json['charging']}"
     )
-    return bevestigd
 
 
 def main():
@@ -172,16 +167,12 @@ def main():
         return 1
 
     actie = os.environ.get("ACTIE", "")
-    log_command_context(actie)
     if actie == "wake":
         print("Auto wordt gewekt…")
         if not wake_and_wait(token, vehicle_id):
             print("Auto kwam niet binnen 2 minuten online")
             return 1
         print("Auto is online")
-        if not schrijf_status_na_commando(token, vehicle_id, "wake", ""):
-            print("Auto is online, maar de actuele status kon niet worden gelezen")
-            return 1
         return 0
     if actie not in COMMANDS:
         print(f"Onbekende actie: {actie}")
@@ -208,9 +199,7 @@ def main():
     print(f"Commando {actie}: {reason or 'uitgevoerd'}")
 
     if actie != "charging-start":
-        bevestigd = schrijf_status_na_commando(token, vehicle_id, actie, os.environ.get("PERCENTAGE", "").strip())
-        if actie in ("set-charging-limit", "charging-stop") and not bevestigd:
-            return 1
+        schrijf_status_na_commando(token, vehicle_id, actie, os.environ.get("PERCENTAGE", "").strip())
         return 0
     print("Controleren of het laden daadwerkelijk start\u2026")
     gelukt = wacht_tot_laden(token, vehicle_id, pogingen=5)

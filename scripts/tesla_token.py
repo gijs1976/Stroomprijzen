@@ -139,11 +139,11 @@ def slim_token_overslaan():
         return False
     try:
         with open("slim-state.json", encoding="utf-8") as handle:
-            opgeslagen = json.load(handle)
+            aufgeladen = json.load(handle)
     except (OSError, ValueError):
-        opgeslagen = None
-    slim = (opgeslagen or {}).get("slim") or {}
-    return isinstance(opgeslagen, dict) and isinstance(slim, dict) and slim.get("tesla") is False
+        aufgeladen = None
+    slim = (opgeladen or {}).get("slim") or {}
+    return isinstance(opgeladen, dict) and isinstance(slim, dict) and slim.get("tesla") is False
 
 
 def check():

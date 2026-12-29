@@ -35,7 +35,7 @@ ACCU_VERLIES_PCT = 10.0  # verlies door batterij + omvormer (inefficiëntie)
 ACCU_MIN_ONTLADEN_PCT = 5.0  # accu ontlaadt nooit verder dan 5%
 ACCU_MAX_OUDER_MIN = 60  # minuten; oudere accustatus -> geen warning
 
-STATUS_FILES = {"leap": "actual/c10.json", "tesla": "tesla-status.json"}
+STATUS_FILES = {"leap": "leap-status.json", "tesla": "tesla-status.json"}
 ACCU_FILE = "accu-status.json"
 
 
@@ -119,19 +119,6 @@ def eur(waarde):
     return f"€{waarde:.3f}".replace(".", ",")
 
 
-def state_voor_auto(naam, status, state):
-    if naam != "leap":
-        return state
-    decision = (status or {}).get("slimDecision") or {}
-    return {
-        **state,
-        "laadblokken": {
-            **(state.get("laadblokken") or {}),
-            "leap": decision.get("laadblokken") or {"uren": []},
-        },
-    }
-
-
 def check(nu=None):
     """Geeft (getriggerd, meldingsregels) terug op basis van de huidige bestanden."""
     nu = nu or datetime.now(timezone.utc)
@@ -157,10 +144,9 @@ def check(nu=None):
     regels = []
     for naam in CARS:
         status = load_json(STATUS_FILES[naam]) or {}
-        car_state = state_voor_auto(naam, status, state)
-        if not laadt_buiten_slim(naam, status, car_state, uur_start_ms):
+        if not laadt_buiten_slim(naam, status, state, uur_start_ms):
             continue
-        onvoldoende, nodig = accu_voldoende_voor(naam, status, car_state, usable)
+        onvoldoende, nodig = accu_voldoende_voor(naam, status, state, usable)
         if not onvoldoende:
             continue
         label = status.get("vehicle") or naam
