@@ -20,6 +20,7 @@ function actual(overrides = {}) {
     commandStatus: "confirmed",
     chargeLimit: 95,
     dataTimestamp: "2026-12-29T12:00:05+00:00",
+    updatedAt: "2026-12-29T12:00:06+00:00",
     ...overrides,
   };
 }
@@ -31,32 +32,40 @@ test("zonder handmatig doel is de staat idle en een nieuwe aanvraag pending", ()
   assert.equal(goalCommandState(desired, actual({ statusVersion: 4 })), "pending");
 });
 
-test("een verse passende bevestiging wordt confirmed", () => {
+test("een verse passende readback wordt confirmed", () => {
+  const status = actual({ lastCommandId: "manual-100", chargeLimit: 100 });
+  assert.equal(goalCommandState(desired, status), "confirmed");
+});
+
+test("een passende readback bevestigt ondanks oude auto-data", () => {
   const status = actual({
     lastCommandId: "manual-100",
     chargeLimit: 100,
+    dataTimestamp: "2026-12-29T11:54:00+00:00",
+    updatedAt: "2026-12-29T12:00:06+00:00",
   });
   assert.equal(goalCommandState(desired, status), "confirmed");
 });
 
-test("een passende fout en een verse afwijkende bevestiging worden failed", () => {
+test("een passende fout en een verse afwijkende readback worden failed", () => {
   const mislukt = actual({
     lastCommandId: "manual-100",
     commandStatus: "failed",
     dataTimestamp: "2026-12-29T11:59:00+00:00",
+    updatedAt: "2026-12-29T11:59:00+00:00",
   });
   const abweichend = actual({ lastCommandId: "manual-100", chargeLimit: 95 });
   assert.equal(goalCommandState(desired, mislukt), "failed");
   assert.equal(goalCommandState(desired, abweichend), "failed");
 });
 
-test("late versies en oude meettijden bevestigen niet", () => {
+test("late versies, oude readback en oude onafhankelijke metingen bevestigen niet", () => {
   const gevallen = [
     actual({ lastCommandId: "manual-100", chargeLimit: 100, statusVersion: 4 }),
     actual({
       lastCommandId: "manual-100",
       chargeLimit: 100,
-      dataTimestamp: "2026-12-29T11:59:59+00:00",
+      updatedAt: "2026-12-29T11:59:59+00:00",
     }),
     actual({ chargeLimit: 100, statusVersion: 3 }),
     actual({ chargeLimit: 100, dataTimestamp: "2026-12-29T11:59:59+00:00" }),
@@ -69,7 +78,7 @@ test("late versies en oude meettijden bevestigen niet", () => {
   }
 });
 
-test("alleen een nieuwere onafhankelijke meting kan bevestigen", () => {
+test("alleen een nieuwere onafhankelijke meting kan zonder command-ID bevestigen", () => {
   assert.equal(goalCommandState(desired, actual({ chargeLimit: 100 })), "confirmed");
   assert.equal(goalCommandState(desired, actual({ chargeLimit: 95 })), "pending");
   assert.equal(

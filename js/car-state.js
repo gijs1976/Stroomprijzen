@@ -8,12 +8,15 @@ export function goalCommandState(desired, actual) {
   if (version < 0 || baseVersion < 0 || version <= baseVersion) return "pending";
   const measured = Date.parse(current.dataTimestamp);
   const requested = Date.parse(manual.requestedAt);
-  const fresh = Number.isFinite(measured) && Number.isFinite(requested) && measured >= requested;
   if (current.lastCommandId === manual.commandId) {
     if (current.commandStatus === "failed") return "failed";
+    const parsedReadback = Date.parse(current.updatedAt);
+    const readback = Number.isFinite(parsedReadback) ? parsedReadback : measured;
+    const fresh = Number.isFinite(readback) && Number.isFinite(requested) && readback >= requested;
     if (current.commandStatus !== "confirmed" || !fresh) return "pending";
     return current.chargeLimit === manual.goalSoc ? "confirmed" : "failed";
   }
+  const fresh = Number.isFinite(measured) && Number.isFinite(requested) && measured >= requested;
   if (!fresh) return "pending";
   return current.chargeLimit === manual.goalSoc ? "confirmed" : "pending";
 }

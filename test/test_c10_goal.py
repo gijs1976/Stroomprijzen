@@ -157,6 +157,7 @@ class CommandStateTest(unittest.TestCase):
             command_id="manual-100",
             charge_limit=100,
             data_timestamp=T0 + timedelta(seconds=5),
+            updated_at=T0 + timedelta(seconds=5),
         )
         mislukt = maak_actual(
             status_version=5,
@@ -169,10 +170,21 @@ class CommandStateTest(unittest.TestCase):
             command_id="manual-100",
             charge_limit=95,
             data_timestamp=T0 + timedelta(seconds=5),
+            updated_at=T0 + timedelta(seconds=5),
         )
         self.assertEqual(c10_goal.evaluate_command(self.desired, bevestigd), "confirmed")
         self.assertEqual(c10_goal.evaluate_command(self.desired, mislukt), "failed")
         self.assertEqual(c10_goal.evaluate_command(self.desired, abweichend), "failed")
+
+    def test_passende_readback_bevestigt_ondanks_oude_auto_meettijd(self):
+        actual = maak_actual(
+            status_version=5,
+            command_id="manual-100",
+            charge_limit=100,
+            data_timestamp=T0 - timedelta(minutes=6),
+            updated_at=T0 + timedelta(seconds=5),
+        )
+        self.assertEqual(c10_goal.evaluate_command(self.desired, actual), "confirmed")
 
     def test_late_of_oude_status_bevestigt_niet(self):
         gevallen = [
@@ -187,6 +199,13 @@ class CommandStateTest(unittest.TestCase):
                 command_id="manual-100",
                 charge_limit=100,
                 data_timestamp=T0 - timedelta(seconds=1),
+            ),
+            maak_actual(
+                status_version=5,
+                command_id="manual-100",
+                charge_limit=100,
+                data_timestamp=T0 + timedelta(seconds=5),
+                updated_at=T0 - timedelta(seconds=1),
             ),
             maak_actual(
                 status_version=3,
@@ -229,6 +248,19 @@ class CommandStateTest(unittest.TestCase):
         self.assertIs(c10_goal.merge_actual(online, lagere_versie), online)
         self.assertIs(c10_goal.merge_actual(online, oudere_meting), online)
 
+    def test_merge_bewaart_ook_een_nieuwere_readback_tijd(self):
+        online = maak_actual(
+            status_version=5,
+            data_timestamp=T0,
+            updated_at=T0 + timedelta(seconds=5),
+        )
+        kandidaat = maak_actual(
+            status_version=6,
+            data_timestamp=T0 + timedelta(seconds=1),
+            updated_at=T0 - timedelta(seconds=1),
+        )
+        self.assertIs(c10_goal.merge_actual(online, kandidaat), online)
+
 
 class DriverTest(unittest.TestCase):
     def setUp(self):
@@ -264,6 +296,44 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(adapter.read_calls, 2)
         self.assertEqual(adapter.set_calls, 1)
         self.assertEqual(adapter.command_ids, ["manual-100"])
+
+    def test_verse_readback_bevestigt_gecachte_auto_data(self):
+        online = maak_actual(
+            status_version=2,
+            data_timestamp=T0 - timedelta(minutes=10),
+            updated_at=T0 - timedelta(minutes=10),
+        )
+        desired = maak_desired(online)
+        adapter = Mock()
+        adapter.read_status.side_effect = [
+            {
+                "chargeLimit": 95,
+                "soc": 90,
+                "dataTimestamp": tijd(T0 - timedelta(minutes=6)),
+                "updatedAt": tijd(T0 + timedelta(seconds=30)),
+            },
+            {
+                "chargeLimit": 100,
+                "soc": 90,
+                "dataTimestamp": tijd(T0 - timedelta(minutes=6)),
+                "updatedAt": tijd(T0 + timedelta(minutes=1)),
+            },
+        ]
+        publisher = Mock()
+        actual, state = c10_goal.run_c10_goal(
+            desired,
+            online,
+            adapter,
+            "run-cached",
+            T0 + timedelta(minutes=2),
+            running_publisher=publisher,
+        )
+        self.assertEqual(state, "confirmed")
+        self.assertEqual(actual["dataTimestamp"], tijd(T0 - timedelta(minutes=6)))
+        self.assertEqual(actual["updatedAt"], tijd(T0 + timedelta(minutes=1)))
+        self.assertEqual(c10_goal.evaluate_command(desired, actual), "confirmed")
+        publisher.assert_called_once()
+        self.assertEqual(publisher.call_args.args[0]["commandStatus"], "running")
 
     def test_adapterfout_wordt_failed_zonder_ruwe_foutmelding(self):
         for plek in ("read", "set"):
@@ -413,6 +483,7 @@ class DriverObservatieTest(unittest.TestCase):
             command_status="confirmed",
             charge_limit=100,
             data_timestamp=T0 + timedelta(seconds=30),
+            updated_at=T0 + timedelta(seconds=30),
         )
         adapter = Mock()
         adapter.read_status.return_value = {

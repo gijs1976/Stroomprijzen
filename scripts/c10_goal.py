@@ -100,27 +100,36 @@ def evaluate_command(desired, actual):
         return "pending"
     measured = parse_time(actual.get("dataTimestamp"))
     requested = parse_time(manual.get("requestedAt"))
-    fresh = measured is not None and requested is not None and measured >= requested
     if actual.get("lastCommandId") == manual["commandId"]:
         status = actual.get("commandStatus")
         if status == "failed":
             return "failed"
-        if status != "confirmed" or not fresh:
+        readback = parse_time(actual.get("updatedAt")) or measured
+        if (
+            status != "confirmed"
+            or readback is None
+            or requested is None
+            or readback < requested
+        ):
             return "pending"
         return "confirmed" if actual.get("chargeLimit") == manual["goalSoc"] else "failed"
+    fresh = measured is not None and requested is not None and measured >= requested
     if not fresh:
         return "pending"
     return "confirmed" if actual.get("chargeLimit") == manual["goalSoc"] else "pending"
 
 
 def measurement_confirms(manual, measurement):
-    measured = parse_time((measurement or {}).get("dataTimestamp"))
+    measurement = measurement or {}
+    readback = parse_time(measurement.get("updatedAt")) or parse_time(
+        measurement.get("dataTimestamp")
+    )
     requested = parse_time(manual.get("requestedAt"))
     return bool(
-        measured
+        readback
         and requested
-        and measured >= requested
-        and (measurement or {}).get("chargeLimit") == manual.get("goalSoc")
+        and readback >= requested
+        and measurement.get("chargeLimit") == manual.get("goalSoc")
     )
 
 
@@ -143,6 +152,11 @@ def _new_actual(online, measurement, source_run_id, now):
     measured_time = parse_time(measurement.get("dataTimestamp")) or online_time
     if online_time and measured_time and measured_time < online_time:
         raise StaleUpdate("oudere meting geweigerd")
+    online_updated = parse_time(online.get("updatedAt"))
+    measurement_updated = parse_time(measurement.get("updatedAt"))
+    if online_updated and measurement_updated and measurement_updated < online_updated:
+        raise StaleUpdate("oudere readback geweigerd")
+    updated = measurement_updated or now
     actual = {
         key: value
         for key, value in measurement.items()
@@ -155,7 +169,7 @@ def _new_actual(online, measurement, source_run_id, now):
         "chargeLimit": measurement.get("chargeLimit", online.get("chargeLimit")),
         "soc": measurement.get("soc", online.get("soc")),
         "dataTimestamp": measured_time.isoformat() if measured_time else None,
-        "updatedAt": now.isoformat(),
+        "updatedAt": updated.isoformat(),
     })
     return actual
 
@@ -192,6 +206,10 @@ def merge_actual(online, candidate):
     online_time = parse_time(online.get("dataTimestamp"))
     candidate_time = parse_time(candidate.get("dataTimestamp"))
     if online_time and candidate_time and candidate_time < online_time:
+        return online
+    online_updated = parse_time(online.get("updatedAt"))
+    candidate_updated = parse_time(candidate.get("updatedAt"))
+    if online_updated and candidate_updated and candidate_updated < online_updated:
         return online
     return candidate
 

@@ -157,15 +157,17 @@ sessieserialisatie voor alle C10-verkeer is pas na de latere migratie bereikt.
 
 Naast de protocolvelden bewaart actual de volledige statuspayload, zoals SOC,
 laadstatus, vermogen, bereik en slaapstatus. `dataTimestamp` is de meettijd van de
-auto; `updatedAt` is de driver-tijd. `statusVersion` is monotoon en `sourceRunId`
-maakt de writer traceerbaar.
+auto en kan bij cached of slapende data oud zijn. `updatedAt` is de tijdaanduiding
+van de geslaagde status-readback; zonder die tijd valt de driver terug op de
+run-tijd. `statusVersion` is monotoon en `sourceRunId` maakt de writer traceerbaar.
 
 `lastCommandId`, `commandStatus` en `error` zijn optioneel. Een read-only observatie
 laat ze weg, tenzij ze bij het huidige handmatige commando horen; dan blijven de
 eerdere commandouitslag en fout traceerbaar terwijl de meting ververst.
 
 Bij een adapterfout wordt alleen de exception-klassenaam opgeslagen, niet de ruwe
-foutmelding. `merge_actual()` weigert lagere/gelijke versies en oudere meettijden.
+foutmelding. `merge_actual()` weigert lagere/gelijke versies, oudere meettijden en
+oudere readback-tijden.
 
 ## Commandostaat
 
@@ -177,13 +179,18 @@ Python en JavaScript gebruiken dezelfde kernregels:
 | Actual-versie is niet nieuwer dan `baseStatusVersion` | `pending` |
 | Passend command-ID met `running` | `pending` |
 | Passend command-ID met `failed` | `failed` |
-| Passend command-ID, `confirmed`, verse meting en juiste limiet | `confirmed` |
-| Passend command-ID, `confirmed`, verse meting en afwijkende limiet | `failed` |
-| Passende bevestiging met oude of ontbrekende meettijd | `pending` |
-| Ander command-ID, nieuwere versie en verse meting met juiste limiet | `confirmed` |
-| Ander command-ID met afwijkende limiet of oude meting | `pending` |
+| Passend command-ID, `confirmed`, verse readback en juiste limiet | `confirmed` |
+| Passend command-ID, `confirmed`, verse readback en afwijkende limiet | `failed` |
+| Passende bevestiging met oude of ontbrekende readback-tijd | `pending` |
+| Ander command-ID, nieuwere versie en verse auto-meting met juiste limiet | `confirmed` |
+| Ander command-ID met afwijkende limiet of oude auto-meting | `pending` |
 
-Een meting is vers als `dataTimestamp >= requestedAt`. Voor iedere bevestiging of
+Voor een passend command-ID is de readback vers als `updatedAt >= requestedAt`.
+Die tijd komt uit de geslaagde statusreadback ná `set_goal()`, niet uit de mogelijk
+oude `collectTime` van de auto. Voor een onafhankelijke meting zonder passend
+command-ID blijft de regel `dataTimestamp >= requestedAt`. Zo bevestigt cached
+auto-data een expliciet commando niet op basis van haar oude meettijd, maar kan
+een geslaagde readback dat commando wél bevestigen. Voor iedere bevestiging of
 fout moet `statusVersion > baseStatusVersion` gelden. Dispatch, HTTP-succes en
 Pages zijn geen voertuigbevestiging.
 
@@ -229,6 +236,7 @@ De tests gebruiken fake clients en adapters. Ze dekken onder andere:
 - tokenrefresh zonder blind loginretry;
 - read-only observaties en behoud van een eerdere commandouitslag;
 - remote desired-guards en weigering van late status;
+- verse readback bij oude auto-data en weigering van een oude readback;
 - running-publicatie vóór het commando en blokkade bij een mislukte push;
 - desired-commit vóór dispatch en gedeelde concurrency met oude C10-runs.
 
