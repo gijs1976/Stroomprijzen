@@ -8,7 +8,7 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=445";
+} from "./prices.js?v=446";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1673,7 +1673,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v445";
+const APP_VERSION = "v446";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2979,7 +2979,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=445", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=446", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);
@@ -3126,7 +3126,7 @@ function werkDoelKnopBij(naam, inputEl, knopEl, key) {
       nuEl.textContent = "";
       nuEl.classList.remove("fout");
     } else if (referentie !== null && referentie !== undefined) {
-      nuEl.textContent = `${label} heeft ${desync.verwacht}% niet bevestigd (auto staat op ${referentie}%).`;
+      nuEl.textContent = desync.melding || `${label} heeft ${desync.verwacht}% niet bevestigd (auto staat op ${referentie}%).`;
       nuEl.classList.add("fout");
     }
   }
@@ -3230,6 +3230,23 @@ function verversDoelStatus(naam) {
   else loadTeslaStatus();
 }
 
+function faalDoel(naam, waarde, melding) {
+  const cfg = DOEL_CFG[naam];
+  const data = naam === "leap" ? lastLeapData : lastTeslaData;
+  const echt = data ? data.chargeLimit : null;
+  stopDoelWatch(naam);
+  doelVerwacht[naam] = null;
+  bewaarDoelVerwacht(naam);
+  doelDesync[naam] = { verwacht: waarde, echt, melding };
+  if (echt !== null && echt !== undefined) {
+    setDoel(cfg.nuEl(), cfg.inputEl(), cfg.key, echt);
+  }
+  if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
+  if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
+  cfg.nuEl().textContent = melding;
+  cfg.nuEl().classList.add("fout");
+}
+
 function isActueleDoelGeneratie(naam, generatie) {
   return generatie === (naam === "leap" ? leapDoelGeneratie : teslaDoelGeneratie);
 }
@@ -3309,23 +3326,11 @@ async function doelZet(naam, waarde) {
       // NB: geen auto-retry hier — commando-runs draaien in een eigen concurrency-groep,
       // los van de frequente status-runs (anders worden ze geannuleerd).
     } else {
-      stopDoelWatch(naam);
-      doelVerwacht[naam] = null;
-      bewaarDoelVerwacht(naam);
-      if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
-      if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
-      cfg.nuEl().textContent = `versturen mislukt (${response ? response.status : "fout"})`;
-      cfg.nuEl().classList.add("fout");
+      faalDoel(naam, waarde, `versturen mislukt (${response ? response.status : "fout"})`);
     }
   } catch (error) {
     if (!isActueleDoelGeneratie(naam, generatie)) return;
-    stopDoelWatch(naam);
-    doelVerwacht[naam] = null;
-    bewaarDoelVerwacht(naam);
-    if (naam === "leap" && lastLeapData) renderLeapStatus(lastLeapData);
-    if (naam === "tesla" && lastTeslaData) renderTeslaStatus(lastTeslaData);
-    cfg.nuEl().textContent = `versturen mislukt: ${error.message}`;
-    cfg.nuEl().classList.add("fout");
+    faalDoel(naam, waarde, `versturen mislukt: ${error.message}`);
   } finally {
     if (isActueleDoelGeneratie(naam, generatie)) cfg.knopEl().disabled = false;
   }
