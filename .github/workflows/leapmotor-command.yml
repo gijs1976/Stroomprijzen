@@ -37,7 +37,7 @@ on:
         default: ""
 
 concurrency:
-  group: leapmotor-command
+  group: c10-driver
   cancel-in-progress: false
 
 permissions:

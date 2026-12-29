@@ -1,0 +1,84 @@
+name: C10 desired
+
+run-name: ${{ inputs.commandId || 'C10 desired' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commandId:
+        description: "Unieke commandId; leeg voor automatisch genereren"
+        required: false
+        default: ""
+      goalSoc:
+        description: "Gewenste laadlimiet in % (50-100)"
+        required: true
+        type: string
+      requestedAt:
+        description: "ISO-tijdstip; leeg voor nu"
+        required: false
+        default: ""
+
+concurrency:
+  group: c10-desired
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  desired:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sla desired op
+        env:
+          COMMAND_ID: ${{ inputs.commandId }}
+          GOAL_SOC: ${{ inputs.goalSoc }}
+          REQUESTED_AT: ${{ inputs.requestedAt }}
+        run: |
+          set -e
+          command_id="$COMMAND_ID"
+          if [ -z "$command_id" ]; then
+            command_id="manual-$(date -u +%Y%m%dT%H%M%S%N)-$$"
+          fi
+          requested_at="$REQUESTED_AT"
+          if [ -z "$requested_at" ]; then
+            requested_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          fi
+          python scripts/c10_goal.py desired \
+            --desired-file desired/c10.json \
+            --actual-file actual/c10.json \
+            --command-id "$command_id" \
+            --goal-soc "$GOAL_SOC" \
+            --requested-at "$requested_at"
+
+      - name: Publiceer desired
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain desired/c10.json)" ]; then
+            echo "Desired ongewijzigd; dispatch blijft mogelijk"
+            exit 0
+          fi
+          git add desired/c10.json
+          git commit -m "C10 desired update"
+          for poging in 1 2 3; do
+            if git push origin main; then
+              exit 0
+            fi
+            git fetch origin main
+            git rebase origin/main
+          done
+          exit 1
+
+      - name: Start C10-driver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run c10-driver.yml --repo gijs1976/Stroomprijzen --ref main

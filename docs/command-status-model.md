@@ -2,10 +2,12 @@
 
 ## Status van dit document
 
-Dit document beschrijft het **bestaande productiesysteem** en de daarin gebouwde
-fase 2 voor het goal-SOC-/cap-scenario. De nieuwe desired-state-richting staat in
-[`desired-state-model.md`](desired-state-model.md). Die nieuwe slice is geïsoleerd,
-gebruikt een fake adapter en vervangt het hieronder beschreven systeem nog niet.
+Dit document beschrijft het **bestaande app-productiesysteem** en de daarin
+gebouwde fase 2 voor het goal-SOC-/cap-scenario. De nieuwe desired-state-backend
+staat in [`desired-state-model.md`](desired-state-model.md). Die gebruikt een
+echte adapter en eigen workflows, maar is nog niet aan de app gekoppeld en
+vervangt het hieronder beschreven systeem niet. De oude Leapmotor-status- en
+commando-workflows delen wel de concurrency-groep `c10-driver` met de nieuwe driver.
 
 ## Architectuur en risico's
 

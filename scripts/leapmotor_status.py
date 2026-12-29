@@ -80,7 +80,7 @@ def bereken_plugged(status, battery):
     return parked and (dc == 1 or state in CHARGE_STATE_PLUGGED)
 
 
-def verzamel_status(client, vehicle=None):
+def verzamel_status(client, vehicle=None, pas_herstel_limiet_toe=True):
     if vehicle is None:
         vehicles = client.get_vehicle_list()
         if not vehicles:
@@ -160,7 +160,7 @@ def verzamel_status(client, vehicle=None):
         "asleep": slaapt(getattr(status, "collect_time", None)),
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
-    herstel = herstel_limiet_uit_state()
+    herstel = herstel_limiet_uit_state() if pas_herstel_limiet_toe else None
     if herstel is not None:
         payload["chargeLimit"] = herstel
         raw_limiet = (schedule or {}).get("chargesoc")

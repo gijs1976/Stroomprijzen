@@ -1,0 +1,295 @@
+import argparse
+import copy
+import os
+import subprocess
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+import c10_driver
+import c10_goal
+
+
+T0 = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
+
+
+class FakeRemote:
+    def __init__(self, data):
+        self.data = copy.deepcopy(data)
+        self.fetch_calls = 0
+        self.on_fetch = None
+
+    def fetch(self):
+        self.fetch_calls += 1
+        if self.on_fetch:
+            self.on_fetch(self.fetch_calls)
+
+    def read(self, path, default=None):
+        return copy.deepcopy(self.data.get(path, default))
+
+
+class GoalAdapter:
+    def __init__(self):
+        self.charge_limit = 95
+        self.read_calls = 0
+        self.set_calls = 0
+
+    def read_status(self):
+        self.read_calls += 1
+        return {
+            "chargeLimit": self.charge_limit,
+            "soc": 90,
+            "dataTimestamp": (T0 + timedelta(minutes=1)).isoformat(),
+        }
+
+    def set_goal(self, goal, command_id):
+        self.set_calls += 1
+        self.charge_limit = goal
+
+
+def args():
+    return argparse.Namespace(
+        desired_file="desired/c10.json",
+        actual_file="actual/c10.json",
+        source_run_id="run-1",
+    )
+
+def online(status_version=2):
+    return {
+        "car": "c10",
+        "statusVersion": status_version,
+        "sourceRunId": "old-run",
+        "chargeLimit": 95,
+        "soc": 90,
+        "dataTimestamp": (T0 - timedelta(minutes=1)).isoformat(),
+        "updatedAt": (T0 - timedelta(minutes=1)).isoformat(),
+    }
+
+
+def desired(actual):
+    return c10_goal.new_desired(
+        {},
+        actual,
+        "manual-100",
+        100,
+        T0.isoformat(),
+    )
+
+
+class RemoteStateTest(unittest.TestCase):
+    def test_alleen_een_echt_ontbrekend_bestand_krijgt_een_default(self):
+        remote = c10_driver.RemoteState()
+        with patch.object(
+            c10_driver.subprocess,
+            "run",
+            return_value=Mock(stdout="", returncode=0),
+        ) as run:
+            self.assertEqual(remote.read("actual/c10.json", {}), {})
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0][:2], ["git", "ls-tree"])
+
+    def test_bestaande_json_wordt_gelezen(self):
+        remote = c10_driver.RemoteState()
+        with patch.object(
+            c10_driver.subprocess,
+            "run",
+            side_effect=[
+                Mock(stdout="actual/c10.json\n", returncode=0),
+                Mock(stdout='{"statusVersion": 3}', returncode=0),
+            ],
+        ):
+            self.assertEqual(remote.read("actual/c10.json", {}), {"statusVersion": 3})
+
+    def test_git_fout_wordt_niet_als_ontbrekend_bestand_gelezen(self):
+        remote = c10_driver.RemoteState()
+        with patch.object(
+            c10_driver.subprocess,
+            "run",
+            side_effect=subprocess.CalledProcessError(1, "git"),
+        ):
+            with self.assertRaises(subprocess.CalledProcessError):
+                remote.read("actual/c10.json", {})
+
+
+class RemoteGuardTest(unittest.TestCase):
+    def test_guard_vergelijkt_de_remote_versie_en_command_id(self):
+        requested = desired(online())
+        remote = FakeRemote({"desired/c10.json": requested})
+        guard = c10_driver.RemoteDesiredGuard(remote, "desired/c10.json", requested)
+        self.assertTrue(guard("manual-100"))
+        remote.data["desired/c10.json"]["desiredVersion"] = 2
+        self.assertFalse(guard("manual-100"))
+        self.assertEqual(remote.fetch_calls, 2)
+
+    def test_guard_faalt_dicht_bij_leesfout(self):
+        requested = desired(online())
+        remote = Mock()
+        remote.read.side_effect = ValueError("kapot")
+        guard = c10_driver.RemoteDesiredGuard(remote, "desired/c10.json", requested)
+        self.assertFalse(guard("manual-100"))
+
+
+class WorkflowTest(unittest.TestCase):
+    def lees(self, naam):
+        root = Path(__file__).resolve().parent.parent
+        return (root / ".github" / "workflows" / naam).read_text(encoding="utf-8")
+
+    def test_driver_is_real_geserialiseerd_en_gebruikt_een_externe_cache(self):
+        workflow = self.lees("c10-driver.yml")
+        self.assertIn("group: c10-driver", workflow)
+        self.assertIn("pip install leapmotor-api==0.6.0", workflow)
+        self.assertIn("sha256sum -c", workflow)
+        self.assertIn("path: /tmp/stroomprijzen-c10-session", workflow)
+        self.assertIn("python scripts/c10_driver.py", workflow)
+        self.assertNotIn("python scripts/c10_driver.py --fake", workflow)
+        self.assertIn("git config user.name", workflow)
+
+    def test_desired_wordt_voor_dispatch_gecommit(self):
+        workflow = self.lees("c10-desired.yml")
+        desired = workflow.index("python scripts/c10_goal.py desired")
+        publiceer = workflow.index("- name: Publiceer desired")
+        dispatch = workflow.index("- name: Start C10-driver")
+        self.assertLess(desired, publiceer)
+        self.assertLess(publiceer, dispatch)
+        self.assertIn("git commit -m \"C10 desired update\"", workflow)
+        self.assertIn("gh workflow run c10-driver.yml", workflow)
+
+    def test_oude_c10_runs_delen_de_nieuwe_concurrency_groep(self):
+        self.assertIn("group: c10-driver", self.lees("leapmotor-status.yml"))
+        self.assertIn("group: c10-driver", self.lees("leapmotor-command.yml"))
+        self.assertIn("group: slim-charging", self.lees("slim-charging.yml"))
+
+
+class ActualPublisherTest(unittest.TestCase):
+    def test_ongewijzigde_actual_wordt_niet_gecommit(self):
+        publisher = c10_driver.ActualPublisher("actual/c10.json")
+        publisher._git = Mock(return_value=Mock(stdout="", returncode=0))
+        with patch.object(c10_driver, "write_json") as schrijf:
+            self.assertFalse(publisher.publish({"statusVersion": 1}))
+        schrijf.assert_called_once()
+        publisher._git.assert_called_once_with("status", "--porcelain", "--", "actual/c10.json")
+
+    def test_push_met_rebase_en_daarna_succes(self):
+        publisher = c10_driver.ActualPublisher("actual/c10.json")
+        push_calls = 0
+
+        def git(*args, check=True):
+            if args[0] == "status":
+                return Mock(stdout=" M actual/c10.json", returncode=0)
+            if args[0] == "push":
+                nonlocal push_calls
+                push_calls += 1
+                return Mock(returncode=1 if push_calls == 1 else 0)
+            return Mock(returncode=0, stdout="")
+
+        publisher._git = Mock(side_effect=git)
+        with patch.object(c10_driver, "write_json"):
+            self.assertTrue(publisher.publish({"statusVersion": 1}))
+        self.assertEqual(push_calls, 2)
+        git_commando_regels = [aanroep.args for aanroep in publisher._git.call_args_list]
+        self.assertIn(("rebase", "origin/main"), git_commando_regels)
+
+
+class DriverTest(unittest.TestCase):
+    def test_read_only_run_publiceert_een_nieuwere_observatie(self):
+        remote = FakeRemote({
+            "desired/c10.json": {"manual": {}},
+            "actual/c10.json": online(),
+        })
+        adapter = Mock()
+        adapter.read_status.return_value = {
+            "chargeLimit": 95,
+            "soc": 91,
+            "charging": False,
+            "dataTimestamp": (T0 + timedelta(minutes=1)).isoformat(),
+        }
+        publisher = Mock()
+        actual, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), publisher
+        )
+        self.assertEqual(state, "observed")
+        self.assertEqual(actual["statusVersion"], 3)
+        self.assertEqual(actual["soc"], 91)
+        publisher.publish.assert_called_once_with(actual)
+
+    def test_goal_run_gebruikt_de_remote_guard_en_bevestigt(self):
+        actual = online()
+        requested = desired(actual)
+        remote = FakeRemote({
+            "desired/c10.json": requested,
+            "actual/c10.json": actual,
+        })
+        adapter = GoalAdapter()
+        publisher = Mock()
+        published, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), publisher
+        )
+        self.assertEqual(state, "confirmed")
+        self.assertEqual(published["commandStatus"], "confirmed")
+        self.assertEqual(published["chargeLimit"], 100)
+        self.assertEqual(adapter.set_calls, 1)
+        self.assertEqual(remote.fetch_calls, 3)
+        self.assertEqual(publisher.publish.call_count, 2)
+        self.assertEqual(publisher.publish.call_args_list[0].args[0]["commandStatus"], "running")
+        self.assertEqual(publisher.publish.call_args_list[1].args[0], published)
+
+    def test_remote_wijziging_na_set_blokkeert_definitieve_publicatie(self):
+        actual = online()
+        requested = desired(actual)
+        remote = FakeRemote({
+            "desired/c10.json": requested,
+            "actual/c10.json": actual,
+        })
+
+        def wijzig_bij_derde_fetch(fetch_calls):
+            if fetch_calls == 3:
+                remote.data["desired/c10.json"] = c10_goal.new_desired(
+                    requested,
+                    actual,
+                    "manual-95",
+                    95,
+                    (T0 + timedelta(seconds=1)).isoformat(),
+                )
+
+        remote.on_fetch = wijzig_bij_derde_fetch
+        adapter = GoalAdapter()
+        publisher = Mock()
+        published, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), publisher
+        )
+        self.assertEqual(state, "stale")
+        self.assertEqual(published["commandStatus"], "running")
+        self.assertEqual(adapter.set_calls, 1)
+        self.assertEqual(publisher.publish.call_count, 2)
+        for aanroep in publisher.publish.call_args_list:
+            self.assertEqual(aanroep.args[0]["commandStatus"], "running")
+
+    def test_mislukte_running_publicatie_blokkeert_het_commando(self):
+        actual = online()
+        requested = desired(actual)
+        remote = FakeRemote({
+            "desired/c10.json": requested,
+            "actual/c10.json": actual,
+        })
+        adapter = GoalAdapter()
+        publisher = Mock()
+        publisher.publish.side_effect = RuntimeError("push mislukt")
+        with self.assertRaisesRegex(RuntimeError, "push mislukt"):
+            c10_driver.run_driver(
+                args(), remote, adapter, T0 + timedelta(minutes=2), publisher
+            )
+        self.assertEqual(adapter.set_calls, 0)
+        self.assertEqual(publisher.publish.call_count, 1)
+
+    def test_ontbrekende_credentials_zijn_een_duidelijke_fout(self):
+        with patch.dict(os.environ, {"LEAPMOTOR_USERNAME": "", "LEAPMOTOR_PASSWORD": ""}):
+            with self.assertRaisesRegex(RuntimeError, "LEAPMOTOR_USERNAME"):
+                c10_driver.build_real_adapter()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
@@ -72,6 +72,8 @@ class NepAdapter:
         return {
             "chargeLimit": self.charge_limit,
             "soc": 90,
+            "charging": False,
+            "rangeKm": 123,
             "dataTimestamp": tijd(self.data_timestamp),
         }
 
@@ -257,6 +259,8 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(actual["lastCommandId"], "manual-100")
         self.assertEqual(actual["commandStatus"], "confirmed")
         self.assertEqual(actual["chargeLimit"], 100)
+        self.assertEqual(actual["charging"], False)
+        self.assertEqual(actual["rangeKm"], 123)
         self.assertEqual(adapter.read_calls, 2)
         self.assertEqual(adapter.set_calls, 1)
         self.assertEqual(adapter.command_ids, ["manual-100"])
@@ -349,6 +353,102 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(state, "stale")
         self.assertEqual(actual["commandStatus"], "running")
         self.assertEqual(adapter.set_calls, 0)
+
+
+class DriverObservatieTest(unittest.TestCase):
+    def test_read_only_observatie_bewaart_volledige_status(self):
+        online = maak_actual(status_version=2)
+        adapter = Mock()
+        adapter.read_status.return_value = {
+            "chargeLimit": 95,
+            "soc": 91,
+            "charging": True,
+            "rangeKm": 234,
+            "dataTimestamp": tijd(T0 + timedelta(minutes=1)),
+        }
+        actual, state = c10_goal.run_c10_driver(
+            {"manual": {}}, online, adapter, "run-observe", T0 + timedelta(minutes=2)
+        )
+        self.assertEqual(state, "observed")
+        self.assertEqual(actual["statusVersion"], 3)
+        self.assertEqual(actual["sourceRunId"], "run-observe")
+        self.assertEqual(actual["soc"], 91)
+        self.assertEqual(actual["charging"], True)
+        self.assertEqual(actual["rangeKm"], 234)
+        self.assertNotIn("lastCommandId", actual)
+
+    def test_observatie_bewaart_een_eerdere_commando_fout(self):
+        basis = maak_actual(status_version=2)
+        desired = maak_desired(basis)
+        online = maak_actual(
+            status_version=3,
+            command_id="manual-100",
+            command_status="failed",
+            data_timestamp=T0 + timedelta(seconds=30),
+        )
+        online["error"] = "RuntimeError"
+        adapter = Mock()
+        adapter.read_status.return_value = {
+            "chargeLimit": 95,
+            "soc": 91,
+            "dataTimestamp": tijd(T0 + timedelta(minutes=1)),
+        }
+        actual, state = c10_goal.run_c10_driver(
+            desired, online, adapter, "run-observe", T0 + timedelta(minutes=2)
+        )
+        self.assertEqual(state, "observed")
+        self.assertEqual(actual["statusVersion"], 4)
+        self.assertEqual(actual["commandStatus"], "failed")
+        self.assertEqual(actual["error"], "RuntimeError")
+        self.assertEqual(actual["soc"], 91)
+        self.assertEqual(c10_goal.evaluate_command(desired, actual), "failed")
+        adapter.set_goal.assert_not_called()
+
+    def test_al_bevestigd_doel_wordt_alleen_geobserveerd(self):
+        basis = maak_actual(status_version=2)
+        desired = maak_desired(basis)
+        online = maak_actual(
+            status_version=3,
+            command_id="manual-100",
+            command_status="confirmed",
+            charge_limit=100,
+            data_timestamp=T0 + timedelta(seconds=30),
+        )
+        adapter = Mock()
+        adapter.read_status.return_value = {
+            "chargeLimit": 100,
+            "soc": 91,
+            "dataTimestamp": tijd(T0 + timedelta(minutes=1)),
+        }
+        actual, state = c10_goal.run_c10_driver(
+            desired, online, adapter, "run-observe", T0 + timedelta(minutes=2)
+        )
+        self.assertEqual(state, "observed")
+        self.assertEqual(actual["commandStatus"], "confirmed")
+        adapter.set_goal.assert_not_called()
+
+    def test_onafhankelijke_bevestiging_voorkomt_een_commando(self):
+        basis = maak_actual(status_version=2)
+        desired = maak_desired(basis)
+        online = maak_actual(
+            status_version=3,
+            command_id="ander",
+            charge_limit=100,
+            data_timestamp=T0 + timedelta(seconds=30),
+        )
+        adapter = Mock()
+        adapter.read_status.return_value = {
+            "chargeLimit": 100,
+            "soc": 91,
+            "dataTimestamp": tijd(T0 + timedelta(minutes=1)),
+        }
+        actual, state = c10_goal.run_c10_driver(
+            desired, online, adapter, "run-observe", T0 + timedelta(minutes=2)
+        )
+        self.assertEqual(state, "observed")
+        self.assertNotIn("lastCommandId", actual)
+        self.assertEqual(c10_goal.evaluate_command(desired, actual), "confirmed")
+        adapter.set_goal.assert_not_called()
 
 
 class JsonOpslagTest(unittest.TestCase):

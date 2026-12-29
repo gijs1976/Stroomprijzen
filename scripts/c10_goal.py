@@ -124,27 +124,63 @@ def measurement_confirms(manual, measurement):
     )
 
 
-def make_actual(desired, online, measurement, command_status, source_run_id, now, error=None):
-    manual = desired["manual"]
+PROTOCOL_FIELDS = {
+    "car",
+    "statusVersion",
+    "sourceRunId",
+    "lastCommandId",
+    "commandStatus",
+    "dataTimestamp",
+    "updatedAt",
+    "error",
+}
+
+
+def _new_actual(online, measurement, source_run_id, now):
     online = online or {}
-    measurement = measurement or {}
+    measurement = measurement or online
     online_time = parse_time(online.get("dataTimestamp"))
     measured_time = parse_time(measurement.get("dataTimestamp")) or online_time
     if online_time and measured_time and measured_time < online_time:
         raise StaleUpdate("oudere meting geweigerd")
     actual = {
+        key: value
+        for key, value in measurement.items()
+        if key not in PROTOCOL_FIELDS
+    }
+    actual.update({
         "car": "c10",
         "statusVersion": int(online.get("statusVersion") or 0) + 1,
         "sourceRunId": str(source_run_id),
-        "lastCommandId": manual["commandId"],
-        "commandStatus": command_status,
         "chargeLimit": measurement.get("chargeLimit", online.get("chargeLimit")),
         "soc": measurement.get("soc", online.get("soc")),
         "dataTimestamp": measured_time.isoformat() if measured_time else None,
         "updatedAt": now.isoformat(),
-    }
+    })
+    return actual
+
+
+def make_actual(desired, online, measurement, command_status, source_run_id, now, error=None):
+    actual = _new_actual(online, measurement, source_run_id, now)
+    actual.update({
+        "lastCommandId": desired["manual"]["commandId"],
+        "commandStatus": command_status,
+    })
     if error:
         actual["error"] = error
+    return actual
+
+
+def make_observation(desired, online, measurement, source_run_id, now):
+    online = online or {}
+    actual = _new_actual(online, measurement, source_run_id, now)
+    manual = desired.get("manual") or {}
+    if manual and online.get("lastCommandId") == manual.get("commandId"):
+        actual["lastCommandId"] = online["lastCommandId"]
+        if online.get("commandStatus"):
+            actual["commandStatus"] = online["commandStatus"]
+        if online.get("error"):
+            actual["error"] = online["error"]
     return actual
 
 
@@ -160,7 +196,15 @@ def merge_actual(online, candidate):
     return candidate
 
 
-def run_c10_goal(desired, online, adapter, source_run_id, now, desired_guard=None):
+def run_c10_goal(
+    desired,
+    online,
+    adapter,
+    source_run_id,
+    now,
+    desired_guard=None,
+    running_publisher=None,
+):
     manual = desired.get("manual") or {}
     if not manual:
         return online or {}, "idle"
@@ -196,6 +240,8 @@ def run_c10_goal(desired, online, adapter, source_run_id, now, desired_guard=Non
         return current, "stale"
     if desired_guard and not desired_guard(command_id):
         return current, "stale"
+    if running_publisher:
+        running_publisher(current)
 
     try:
         adapter.set_goal(manual["goalSoc"], command_id)
@@ -228,6 +274,35 @@ def run_c10_goal(desired, online, adapter, source_run_id, now, desired_guard=Non
     return merged, "confirmed" if confirmed else "failed"
 
 
+def run_c10_driver(
+    desired,
+    online,
+    adapter,
+    source_run_id,
+    now,
+    desired_guard=None,
+    running_publisher=None,
+):
+    manual = desired.get("manual") or {}
+    state = evaluate_command(desired, online) if manual else "idle"
+    if manual and state not in ("confirmed", "failed"):
+        return run_c10_goal(
+            desired,
+            online,
+            adapter,
+            source_run_id,
+            now,
+            desired_guard,
+            running_publisher,
+        )
+    measurement = adapter.read_status()
+    observed = make_observation(desired, online, measurement, source_run_id, now)
+    merged = merge_actual(online, observed)
+    if merged is not observed:
+        return merged, "stale"
+    return merged, "observed"
+
+
 class FakeAdapter:
     def __init__(self):
         self.charge_limit = int(os.environ.get("FAKE_CHARGE_LIMIT", "95"))
@@ -250,6 +325,12 @@ class FakeAdapter:
             raise RuntimeError("fake set failure")
         if not self.no_change:
             self.charge_limit = goal
+
+    def auth_summary(self):
+        return {"session": "fake", "logins": 0, "refreshes": 0}
+
+    def close(self):
+        pass
 
 
 def main(argv=None):

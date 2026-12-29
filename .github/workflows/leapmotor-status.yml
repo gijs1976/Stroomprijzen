@@ -4,11 +4,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Eigen groep: status-runs zijn frequent (elke 2 min) en mogen commando-runs
-  # NOOIT annuleren. Out-of-order publishes (status-run die vóór een commando
-  # las) worden client-side opgevangen: pending tot match met updatedAt >=
-  # commando-tijd + monotone chargeLimit-guard.
-  group: leapmotor-status
+  group: c10-driver
   cancel-in-progress: false
 
 permissions:

@@ -1,50 +1,112 @@
-# Desired-state-model voor auto-communicatie
+# Desired-state-model voor C10-communicatie
 
 ## Status en scope
 
-Dit document beschrijft de nieuwe richting voor betrouwbare auto-communicatie via
-GitHub. De huidige implementatie is een **geïsoleerde verticale slice voor het
-handmatige doel-SOC van de C10**:
+Dit document beschrijft de echte **backend-slice voor C10-status en handmatig
+doel-SOC** via GitHub Actions:
 
-- `scripts/c10_goal.py` bevat het desired/actual-model, de reconciliatie en een
-  fake adapter;
-- `js/car-state.js` bevat dezelfde commandostaat-regels voor een latere UI-koppeling;
-- `test/test_c10_goal.py` en `test/car-state.test.mjs` testen het model zonder auto-API.
+- `scripts/c10_adapter.py` bevat de Leapmotor-adapter en beveiligde sessiecache;
+- `scripts/c10_driver.py` leest remote state, reconcilieert en publiceert actual;
+- `scripts/c10_goal.py` bevat het desired/actual-model en de fake adapter;
+- `.github/workflows/c10-driver.yml` pollt en reconcilieert;
+- `.github/workflows/c10-desired.yml` persisteert een nieuw doel en dispatcht daarna.
 
-De slice is **niet** gekoppeld aan `js/app.js`, bestaande workflows of GitHub Pages.
-Er is geen echte C10-adapter en geen nieuwe workflow actief. Bestaande polling,
-Tesla, slim laden, wekken en handmatig laden blijven ongewijzigd. Er worden door
-deze code geen echte auto-commando's verstuurd.
+De bestaande app is nog niet gekoppeld. Tesla, slim laden, wekken, handmatig
+laden en de oude C10-status-/commando-workflows blijven bestaan. De oude
+Leapmotor-status- en commando-workflows delen wel de concurrency-groep
+`c10-driver`; `slim-charging.yml` heeft nog een eigen groep.
 
-## Beoogde GitHub-architectuur
+`js/car-state.js` is nog niet geïmporteerd door `js/app.js`. De nieuwe actual-state
+is daardoor nog geen vervanging voor `leap-status.json` in de zichtbare app.
+
+## Geïmplementeerde architectuur
 
 ```text
-PWA
-  └─ gewenste staat persisteren
-       └─ desired/c10.json
-              │
-              ▼
-       dispatch c10-driver
-              │
-              ▼
-       c10-driver.yml
-       concurrency: c10-driver
-              │
-              ├─ herbruikbare sessie en device-id
-              ├─ C10-adapter
-              └─ actual/c10.json ← enige statuswriter voor C10
-              │
-GitHub Pages / raw GitHub ◄── PWA
+Handmatige Actions-dispatch
+  └─ c10-desired.yml
+       ├─ valideer en commit desired/c10.json
+       ├─ push desired vóór dispatch
+       └─ dispatch c10-driver.yml
+                              │
+Schedule elke 15 min of handmatige dispatch
+                              ▼
+                       c10-driver.yml
+       concurrency: c10-driver; cancel-in-progress: false
+                              │
+              ┌───────────────┴────────────────┐
+              ▼                                ▼
+     Actions-cache buiten de repo       actual/c10.json
+     tokens + accountcertificaten       enige writer binnen dit model
+              │                                │
+              └──────── C10-adapter ───────────┘
+                              │
+                    raw GitHub / later de PWA
 ```
 
-De gewenste staat wordt vóór de dispatch opgeslagen. Een geannuleerde, late of
-mislukte driver-run verandert die aanvraag niet; een latere run kan opnieuw
-reconciliëren. Handmatige gewenste staat heeft voorrang op slim gewenste staat,
-onafhankelijk van de volgorde waarin workflows starten.
+Een geannuleerde desired-run laat hoogstens een al gecommitte desired-staat achter.
+Een latere scheduled run reconcilieert die staat. Een mislukte dispatch na de
+desired-push is daarom niet het einde van de aanvraag.
 
-Dit is het doelbeeld. De huidige slice implementeert de lokale state-overgangen en
-fake driver, maar nog niet de dispatch, Actions-concurrency, sessiecache of
-definitieve GitHub-publicatie.
+## Workflows
+
+### `c10-driver.yml`
+
+Draait elke 15 minuten en handmatig. Zonder pending doel voert hij een read-only
+statusmeting uit. Met een pending handmatig doel reconcilieert hij dat doel.
+
+Voor een read-only livetest dispatch je alleen deze workflow. Er is daarvoor geen
+`goalSoc` of commando-input nodig.
+
+### `c10-desired.yml`
+
+Deze handmatige workflow accepteert:
+
+- `commandId`: uniek ID, of leeg voor automatische generatie;
+- `goalSoc`: integer 50 t/m 100;
+- `requestedAt`: ISO-tijd, of leeg voor nu.
+
+**Deze workflow kan een echt doel-SOC-commando naar de C10 versturen.** Hij wordt
+niet gebruikt voor read-only tests. De volgorde is verplicht:
+
+1. desired valideren en lokaal schrijven;
+2. desired committen en naar `main` pushen;
+3. pas daarna `c10-driver.yml` dispatchen.
+
+De desired-workflow heeft eigen concurrency `c10-desired`. Bij een afgewezen push
+volgt fetch en rebase, maximaal drie pushpogingen. Een conflict stopt de workflow
+in plaats van een andere desired-staat stilzwijgend te overschrijven.
+
+## Sessie en geheimen
+
+De adapter gebruikt `leapmotor-api==0.6.0`. Het certificaatarchief `v1.0.0.zip`
+wordt gecontroleerd met SHA-256:
+`8aa7fa9a56ca3d53e21301a57604b450bee75b3aafd06cd3492ee09dfc87b6cc`.
+
+De Actions-cache staat op het runner-bestandssysteem in:
+
+- `/tmp/stroomprijzen-c10-session` voor de cache;
+- `/tmp/stroomprijzen-c10-work` voor tijdelijke werkkopieën;
+- `/tmp/stroomprijzen-c10-certs` voor de statische app-certificaten.
+
+De cache bevat access- en refresh-tokens, sign-materiaal en het accountcertificaat
+met privésleutel. Deze bestanden:
+
+- staan buiten de repository en worden niet gecommit;
+- komen niet in GitHub Pages of status-JSON;
+- hebben modus `600`;
+- worden nooit in logs geprint.
+
+Cachekeys bevatten `github.run_id` en `github.run_attempt`; restore gebruikt de
+prefix `c10-session-`. Bij een geldige cache herstelt de adapter token,
+device-id, sign-materiaal en accountcertificaat zonder volledige login. De
+bibliotheek kan bij tokenverloop de refresh-token gebruiken. Bij een doelcommando
+volgt na een tokenfout één expliciete refresh en één nieuwe poging; een mislukte
+refresh wordt niet door een blind loginretry gemaskeerd.
+
+Een beschadigde of onvolledige cache wordt niet gebruikt en kan een nieuwe login
+vereisen. De oude workflows gebruiken deze cache niet. Die kunnen de sessie nog
+steeds verstoren en `slim-charging.yml` kan nog overlappen; volledige
+sessieserialisatie voor alle C10-verkeer is pas na de latere migratie bereikt.
 
 ## Gegevensmodel
 
@@ -65,15 +127,14 @@ definitieve GitHub-publicatie.
 }
 ```
 
-- `commandId` identificeert één aanvraag en moet uniek zijn. Een exacte retry
-  geeft dezelfde desired-state terug; hergebruik voor een ander doel wordt geweigerd.
+- `commandId` is uniek. Een exacte retry is idempotent; hergebruik voor een ander
+  doel wordt geweigerd.
 - `goalSoc` is een integer van 50 t/m 100.
-- `requestedAt` is een ISO-tijd met tijdzone; een naïeve tijd wordt als UTC gelezen.
-- `desiredVersion` wordt bij elke nieuwere handmatige aanvraag verhoogd.
-- Een aanvraag met een oudere `requestedAt` dan het huidige handmatige doel wordt
-  geweigerd.
+- `desiredVersion` stijgt bij elke nieuwe handmatige aanvraag.
+- Een oudere `requestedAt` wordt geweigerd.
 - `baseStatusVersion` is de actual-versie waarop de aanvraag is gebaseerd.
-- `select_goal()` kiest een handmatig doel vóór een ingeschakeld slim doel.
+- Handmatig doel heeft in `select_goal()` voorrang op slim; slim-reconciliatie is
+  nog niet gemigreerd.
 
 ### Actual
 
@@ -85,32 +146,30 @@ definitieve GitHub-publicatie.
   "lastCommandId": "manual-100",
   "commandStatus": "confirmed",
   "chargeLimit": 100,
+  "rawChargeLimit": 100,
   "soc": 90,
+  "charging": false,
+  "plugged": true,
   "dataTimestamp": "2026-12-29T12:00:05+00:00",
-  "updatedAt": "2026-12-29T12:00:06+00:00",
-  "error": "optioneel"
+  "updatedAt": "2026-12-29T12:00:06+00:00"
 }
 ```
 
-- `statusVersion` is monotoon binnen de enige gezaghebbende C10-statuswriter.
-- `sourceRunId` maakt de publicerende driver-run traceerbaar.
-- `dataTimestamp` is de meettijd van de auto, niet de publicatietijd.
-- `updatedAt` is het moment waarop de driver de actual-state bijwerkte.
-- `lastCommandId` en `commandStatus` koppelen de meting aan een commando.
-- `commandStatus` is `running`, `confirmed` of `failed`.
-- Bij een adapterfout wordt alleen de exception-klassenaam opgeslagen, niet de
-  ruwe foutmelding. Die kan gevoelige sessiedetails bevatten.
+Naast de protocolvelden bewaart actual de volledige statuspayload, zoals SOC,
+laadstatus, vermogen, bereik en slaapstatus. `dataTimestamp` is de meettijd van de
+auto; `updatedAt` is de driver-tijd. `statusVersion` is monotoon en `sourceRunId`
+maakt de writer traceerbaar.
 
-`merge_actual()` weigert een kandidaat met een lagere of gelijke `statusVersion`
-en een kandidaat met een oudere `dataTimestamp`. Het lokale schrijven gebeurt via
-een tijdelijke file en `os.replace()`. Dit is nog geen gedistribueerde
-compare-and-swap: definitieve veiligheid vereist één writer en geserialiseerde
-GitHub-publicatie.
+`lastCommandId`, `commandStatus` en `error` zijn optioneel. Een read-only observatie
+laat ze weg, tenzij ze bij het huidige handmatige commando horen; dan blijven de
+eerdere commandouitslag en fout traceerbaar terwijl de meting ververst.
+
+Bij een adapterfout wordt alleen de exception-klassenaam opgeslagen, niet de ruwe
+foutmelding. `merge_actual()` weigert lagere/gelijke versies en oudere meettijden.
 
 ## Commandostaat
 
-Zowel Python als JavaScript gebruiken dezelfde regels voor `goalCommandState()` /
-`evaluate_command()`:
+Python en JavaScript gebruiken dezelfde kernregels:
 
 | Situatie | Resultaat |
 | --- | --- |
@@ -125,41 +184,55 @@ Zowel Python als JavaScript gebruiken dezelfde regels voor `goalCommandState()` 
 | Ander command-ID met afwijkende limiet of oude meting | `pending` |
 
 Een meting is vers als `dataTimestamp >= requestedAt`. Voor iedere bevestiging of
-fout moet `statusVersion > baseStatusVersion` gelden. Zo kan een late publicatie
-met het juiste command-ID toch niet als nieuwe bevestiging verschijnen.
+fout moet `statusVersion > baseStatusVersion` gelden. Dispatch, HTTP-succes en
+Pages zijn geen voertuigbevestiging.
 
-Een geslaagde workflow-dispatch, een HTTP-succes van GitHub of een bereikbare
-Pages-pagina is nooit een voertuigbevestiging. Alleen een gezaghebbende actual-
-meting kan `confirmed` opleveren.
+## Driver- en publicatievolgorde
 
-## Driver-gedrag in de slice
+De driver leest desired en actual via `git ls-tree` en `git show` van `origin/main`.
+Alleen een werkelijk ontbrekend bestand krijgt een lege default; een Git- of
+JSON-fout stopt de run.
 
-`run_c10_goal()` weigert eerst een online snapshot die ouder is dan
-`baseStatusVersion`. Daarna voert hij voor een handmatig C10-doel deze stappen uit:
+Bij een pending doel:
 
-1. Stop als de commandostaat al `confirmed` of `failed` is.
-2. Bij een passende `running`-status jonger dan 900 seconden: geen nieuw commando.
-3. Controleer met `desired_guard()` of de desired-versie nog actueel is.
-4. Lees de auto en maak een `running`-actual.
-5. Controleer de desired-guard opnieuw vóór `set_goal()`.
-6. Zet het doel en lees de auto opnieuw.
-7. Controleer de desired-guard nogmaals vóór de definitieve publicatie.
-8. Publiceer `confirmed` alleen als de nieuwe meting het doel bevestigt; anders
-   `failed`.
+1. Controleer de remote desired-versie.
+2. Lees de auto en maak `running`.
+3. Controleer desired opnieuw.
+4. **Commit en push `running` vóór `set_goal()`.** Als dit mislukt, volgt geen
+   autocommando.
+5. Zet het doel en lees de auto opnieuw.
+6. Controleer desired nogmaals; een wijziging geeft `stale` en geen eindbevestiging.
+7. Publiceer `confirmed` alleen bij een bevestigende meting, anders `failed`.
 
-Als de desired-versie onderweg wijzigt, is het resultaat `stale` en wordt geen
-definitieve bevestiging gepubliceerd. Het commando kan op dat moment al bij de auto
-zijn aangekomen; een latere driver moet daarom de nieuwste desired-state opnieuw
-reconciliëren. De running-timeout is herstel na een vastgelopen run, geen bewijs
-dat een oude run werkelijk gestopt is. Actions-concurrency blijft nodig om twee
-actieve drivers te voorkomen.
+De running-publicatie voorkomt dat een cancel direct tot een dubbel commando leidt.
+Een volgende run ziet `running` en wacht; na 900 seconden is herstel mogelijk. Die
+timeout is geen bewijs dat een oude run gestopt is, daarom blijft concurrency nodig.
 
-De slice verwerkt alleen `manual.goalSoc`. `slim` blijft in het desired-document
-bewaard en de prioriteit is getest, maar slim-reconciliatie is nog niet gebouwd.
+Zonder pending commando—of na een eerdere bevestiging/fout—voert de driver een
+read-only observatie uit. `ActualPublisher` commit en pusht actual met fetch/rebase
+bij een afgewezen push. De nieuwe concurrency-groep en het enkele actual-bestand
+vormen de writer-grens; externe handmatige wijzigingen vallen buiten dat contract.
 
-## Fake adapter en lokale acceptatie
+## Tests
 
-De CLI gebruikt uitsluitend `FakeAdapter`:
+```bash
+python3 test/test_c10_goal.py
+python3 test/test_c10_adapter.py
+python3 test/test_c10_driver.py
+node --test test/car-state.test.mjs
+```
+
+De tests gebruiken fake clients en adapters. Ze dekken onder andere:
+
+- sessiesave/-restore zonder nieuwe login en met bestandsmodus 600;
+- geen wachtwoord of PIN in de cache en geen secrets in de summary;
+- tokenrefresh zonder blind loginretry;
+- read-only observaties en behoud van een eerdere commandouitslag;
+- remote desired-guards en weigering van late status;
+- running-publicatie vóór het commando en blokkade bij een mislukte push;
+- desired-commit vóór dispatch en gedeelde concurrency met oude C10-runs.
+
+De bestaande fake-CLI blijft beschikbaar:
 
 ```bash
 python3 scripts/c10_goal.py desired \
@@ -175,51 +248,27 @@ python3 scripts/c10_goal.py run \
   --source-run-id fake-run
 ```
 
-De run print expliciet `fake adapter`. Exitcode 0 betekent `confirmed` of
-`pending`; 1 betekent `failed` of een ontbrekend desired-doel; 2 betekent `stale`.
-Een `failed`-actual wordt vóór exitcode 1 nog wel opgeslagen. Omgevingsvariabelen
-voor tests:
+## Invarianten en huidige grenzen
 
-- `FAKE_CHARGE_LIMIT` zet de beginlimiet, standaard 95;
-- `FAKE_NO_CHANGE=1` laat de auto het doel niet overnemen;
-- `FAKE_FAIL_READ=1` simuleert een leesfout;
-- `FAKE_FAIL_SET=1` simuleert een commando-fout.
-
-Draai de acceptatietests met:
-
-```bash
-python3 test/test_c10_goal.py
-node --test test/car-state.test.mjs
-```
-
-Een ontbrekend JSON-bestand mag als lege staat beginnen. Beschadigde JSON geeft
-een fout en wordt niet stilzwijgend door een lege staat vervangen.
-
-## Invarianten en implementatiegrens
-
-| Invariant | In deze slice |
+| Invariant | Status |
 | --- | --- |
-| Desired vóór dispatch persisteren | CLI scheidt beide stappen; dispatch ontbreekt nog |
-| Desired-updates serialiseren | Versie en guard aanwezig; gedistribueerde CAS ontbreekt |
-| Handmatig vóór slim | Keuzehelper en test aanwezig; slim-driver ontbreekt |
-| Eén driver per auto | Nog niet afgedwongen; vereist Actions-concurrency |
-| Sessie en device-id hergebruiken | Nog niet geïmplementeerd |
-| Eén actual-writer per auto | Merge-helper aanwezig; GitHub-writer ontbreekt |
-| Monotone statusversie en traceerbare bron | Aanwezig en getest |
-| Dispatch is geen bevestiging | Aanwezig in model en documentatie |
-| Pages is geen bewijs | Nieuwe helper leest alleen expliciete actual-state |
-| Late status wint niet | Merge- en state-regels getest; publicatie-CAS ontbreekt |
-| Echte auto-commando's | Volledig buiten scope en niet aanwezig |
+| Desired vóór dispatch persisteren | Geïmplementeerd in `c10-desired.yml` |
+| Desired-updates serialiseren | Eigen concurrency plus push/rebase; conflicten stoppen |
+| Handmatig vóór slim | Keuzehelper aanwezig; slim nog niet gemigreerd |
+| Eén driver per auto | Nieuwe driver geserialiseerd; oude status/commando delen de groep |
+| Alle C10-verkeer serialiseren | Nog niet: slim heeft een eigen groep |
+| Sessie en device-id hergebruiken | Geïmplementeerd voor de nieuwe driver |
+| Geen login per poll | Nieuwe driver herstelt de cache; oude workflows doen nog volledige logins |
+| Eén actual-writer | `actual/c10.json` alleen via `c10-driver.yml` |
+| Monotone versie en traceerbare bron | Aanwezig en getest |
+| Running vóór commando publiceren | Verplicht en getest |
+| Late status wint niet | Merge, versies, meettijden en remote guards |
+| Echte doelcommando's | Beschikbaar via `c10-desired.yml`; niet tijdens development getest |
+| Bestaande app gebruiken | Nog niet gekoppeld |
 
-## Vervolg na afzonderlijke goedkeuring
+## Vervolg
 
-Pas na een nieuwe expliciete keuze kunnen de volgende stappen volgen:
-
-1. een echte C10-adapter met stabiele sessie en device-id;
-2. één geserialiseerde C10-driver en gezaghebbende publicatie;
-3. koppeling van de bestaande UI aan deze commandostaat;
-4. migratie van C10-polling en daarna Tesla en slim laden;
-5. verwijderen van oude commando-, watch- en publicatieworkarounds.
-
-Tot die tijd blijft `docs/command-status-model.md` de beschrijving van het
-bestaande productiesysteem.
+Latere, afzonderlijk te kiezen stappen zijn koppeling van de app aan desired/actual,
+migratie van C10-polling en slim laden, daarna Tesla, en pas daarna verwijdering van
+oude workflows en workarounds. `docs/command-status-model.md` beschrijft nog het
+bestaande productiesysteem van de app.

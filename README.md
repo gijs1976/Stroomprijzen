@@ -171,16 +171,24 @@ Node-testrunner:
 node --test
 ```
 
-### Desired-state-experiment
+### C10 desired-state backend
 
-De nieuwe richting voor auto-communicatie staat in
-[`docs/desired-state-model.md`](docs/desired-state-model.md). De eerste slice
-behandelt alleen het handmatige doel-SOC van de C10 met desired/actual-state en
-een fake adapter. `scripts/c10_goal.py` en `js/car-state.js` zijn nog niet aan de
-app of aan workflows gekoppeld; er is geen echte adapter of nieuwe workflow actief.
+De nieuwe C10-communicatie staat in
+[`docs/desired-state-model.md`](docs/desired-state-model.md). De backend-slice
+gebruikt een echte Leapmotor-adapter, een Actions-sessiecache buiten de repo,
+`actual/c10.json` en de geserialiseerde workflow `c10-driver.yml`. De bestaande
+app is nog niet gekoppeld; Tesla, slim laden en de oude app-workflows blijven
+bestaan.
+
+- Dispatch **C10 driver** voor een read-only statusmeting of reconciliatie.
+- **C10 desired** persisteert eerst `desired/c10.json` en dispatcht daarna pas.
+  Deze laatste workflow kan een **echt doel-SOC-commando naar de auto versturen**
+  en is daarom niet bedoeld voor read-only tests.
 
 ```bash
 python3 test/test_c10_goal.py
+python3 test/test_c10_adapter.py
+python3 test/test_c10_driver.py
 node --test test/car-state.test.mjs
 ```
 
