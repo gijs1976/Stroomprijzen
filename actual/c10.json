@@ -26,13 +26,13 @@
     "action": "charging-stop"
   },
   "car": "c10",
-  "statusVersion": 18,
-  "sourceRunId": "52544118498",
+  "statusVersion": 19,
+  "sourceRunId": "52545412938",
   "dataTimestamp": "2026-12-29T14:17:05+00:00",
-  "updatedAt": "2026-12-29T14:43:34+00:00",
+  "updatedAt": "2026-12-29T14:50:30+00:00",
   "slimDecision": {
     "enabled": true,
-    "updatedAt": "2026-12-29T14:14:42.890925+00:00",
+    "updatedAt": "2026-12-29T14:50:29.585744+00:00",
     "laadblokken": {
       "uren": [
         1798596000000
@@ -42,13 +42,11 @@
     },
     "appLaden": false,
     "teLangzaam": "",
-    "action": "charging-stop",
+    "action": null,
     "reason": "buiten de slimme uren",
     "laatsteSlimStop": "2026-12-29T14:14:57+00:00",
     "laatsteSlimStopSoc": 96,
     "laatsteSoc": 96,
-    "laatsteLimiet": 97,
-    "commandId": "slim-7dda8a16191e43ab860ff25539b669aa",
-    "commandStatus": "confirmed"
+    "laatsteLimiet": 97
   }
 }
