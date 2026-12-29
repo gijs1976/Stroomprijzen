@@ -171,6 +171,16 @@ Node-testrunner:
 node --test
 ```
 
+### Commando- en statusmodel
+
+Het ontwerp voor betrouwbare commando's en statuspublicatie staat in
+[`docs/command-status-model.md`](docs/command-status-model.md). De eerste race
+tussen een handmatige doelwijziging en slim laden is reproduceerbaar met:
+
+```bash
+python3 test/race_goal_vs_slim.py
+```
+
 ### Versiebeheer
 
 De app-versie heeft één bron van waarheid: het bestand `VERSION` in de
