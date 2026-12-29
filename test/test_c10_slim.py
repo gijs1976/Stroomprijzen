@@ -132,6 +132,25 @@ class SlimBeslissingTest(unittest.TestCase):
         self.assertEqual(verder["presentation"]["laatsteSlimStop"], stop_tijd.isoformat())
         self.assertEqual(verder["presentation"]["laatsteSlimStopSoc"], 95)
 
+    def test_bestaande_slimsessie_en_legacy_stop_historiek_blijven_behouden(self):
+        state = slim_state()
+        state["slim"]["leap"] = False
+        state["appLaden"] = {"leap": True}
+        state["laatsteSlimStop"] = {"leap": "2026-12-29T11:45:01+00:00"}
+        state["laatsteSlimStopSoc"] = {"leap": 95}
+        actual = status(slimDecision={
+            "appLaden": True,
+            "laatsteSlimStop": None,
+            "laatsteSlimStopSoc": None,
+        })
+        resultaat = c10_slim.evalueer_slim(self.desired, state, actual, T0)
+        self.assertTrue(resultaat["presentation"]["appLaden"])
+        self.assertEqual(
+            resultaat["presentation"]["laatsteSlimStop"],
+            "2026-12-29T11:45:01+00:00",
+        )
+        self.assertEqual(resultaat["presentation"]["laatsteSlimStopSoc"], 95)
+
 
 if __name__ == "__main__":
     unittest.main()

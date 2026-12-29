@@ -161,6 +161,52 @@ def build_real_adapter():
     )
 
 
+def _werk_slim_sessie_bij(desired, legacy_slim, online, actual, state, now):
+    manual = desired.get("manual") or {}
+    command_id = manual.get("commandId")
+    if not command_id:
+        return
+    if state in ("confirmed", "failed"):
+        command = actual
+        if actual.get("lastCommandId") != command_id:
+            return
+        status = actual.get("commandStatus")
+    elif state == "observed" and online.get("lastCommandId") == command_id:
+        command = online
+        status = online.get("commandStatus")
+    else:
+        return
+    if status != "confirmed":
+        return
+    action = manual.get("action", "set-goal")
+    source = manual.get("source", "manual")
+    slim_actief = (legacy_slim.get("slim") or {}).get(
+        "leap", (desired.get("slim") or {}).get("enabled")
+    )
+    if action not in ("charging-start", "charging-stop"):
+        return
+    if source == "manual" and not slim_actief:
+        return
+    presentation = copy.deepcopy(
+        actual.get("slimDecision") or online.get("slimDecision") or {}
+    )
+    presentation.setdefault("enabled", bool(slim_actief))
+    presentation.setdefault("updatedAt", now.isoformat())
+    if action == "charging-start":
+        presentation["appLaden"] = actual.get("charging") is True
+    else:
+        presentation["appLaden"] = False
+        if source == "slim":
+            presentation["laatsteSlimStop"] = (
+                command.get("updatedAt") or actual.get("updatedAt") or now.isoformat()
+            )
+            soc = command.get("soc")
+            presentation["laatsteSlimStopSoc"] = (
+                soc if soc is not None else actual.get("soc")
+            )
+    actual["slimDecision"] = presentation
+
+
 def run_driver(
     args,
     remote,
@@ -191,6 +237,7 @@ def run_driver(
 
     if online.get("slimDecision") is not None:
         actual["slimDecision"] = copy.deepcopy(online["slimDecision"])
+    _werk_slim_sessie_bij(desired, legacy_slim, online, actual, state, now)
     decision = None
     if state != "stale" and evaluate_command(desired, actual) == "idle" and slim_decider is not None:
         try:
@@ -229,6 +276,7 @@ def run_driver(
     )
     desired_publisher.publish(requested)
     requested_guard = RemoteDesiredGuard(remote, args.desired_file, requested)
+    command_online = copy.deepcopy(actual)
     actual, state = run_c10_driver(
         requested,
         actual,
@@ -251,6 +299,7 @@ def run_driver(
     actual["slimDecision"] = presentation
     actual["slimDecision"]["commandId"] = requested["manual"]["commandId"]
     actual["slimDecision"]["commandStatus"] = state
+    _werk_slim_sessie_bij(requested, legacy_slim, command_online, actual, state, now)
     publisher.publish(actual)
     return actual, state
 

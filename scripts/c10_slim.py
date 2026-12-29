@@ -7,16 +7,28 @@ def evalueer_slim(desired, slim_state, actual, now):
     state = slim_charging.maak_state(slim_state or {})
     enabled = (state.get("slim") or {}).get("leap") is True
     vorige_decision = actual.get("slimDecision") or {}
+    vorige_app_laden = bool(
+        vorige_decision.get(
+            "appLaden",
+            (state.get("appLaden") or {}).get("leap"),
+        )
+    )
+    vorige_stop = vorige_decision.get("laatsteSlimStop")
+    if vorige_stop is None:
+        vorige_stop = (state.get("laatsteSlimStop") or {}).get("leap")
+    vorige_stop_soc = vorige_decision.get("laatsteSlimStopSoc")
+    if vorige_stop_soc is None:
+        vorige_stop_soc = (state.get("laatsteSlimStopSoc") or {}).get("leap")
     presentation = {
         "enabled": enabled,
         "updatedAt": now.isoformat(),
         "laadblokken": {"uren": [], "melding": "", "nodig": None},
-        "appLaden": False,
+        "appLaden": vorige_app_laden,
         "teLangzaam": "",
         "action": None,
         "reason": "slim uit",
-        "laatsteSlimStop": vorige_decision.get("laatsteSlimStop"),
-        "laatsteSlimStopSoc": vorige_decision.get("laatsteSlimStopSoc"),
+        "laatsteSlimStop": vorige_stop,
+        "laatsteSlimStopSoc": vorige_stop_soc,
     }
     if not enabled:
         return {"presentation": presentation, "command": None}
@@ -41,12 +53,6 @@ def evalueer_slim(desired, slim_state, actual, now):
         "reason": reason,
     })
 
-    vorige_app_laden = bool(
-        vorige_decision.get(
-            "appLaden",
-            (state.get("appLaden") or {}).get("leap"),
-        )
-    )
     app_laden = vorige_app_laden
     if action == "charging-start":
         app_laden = True

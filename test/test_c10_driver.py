@@ -516,6 +516,97 @@ class SlimDriverTest(unittest.TestCase):
         self.assertIn(("actual", 3, None), events)
         self.assertLess(events.index(("actual", 3, None)), events.index(("desired", "cap-limit")))
 
+    def test_observatie_rondt_een_slim_stop_met_historiek_af(self):
+        requested = {
+            "car": "c10",
+            "desiredVersion": 3,
+            "target": {"goalSoc": 97},
+            "manual": {
+                "commandId": "slim-stop",
+                "requestedAt": T0.isoformat(),
+                "source": "slim",
+                "baseStatusVersion": 14,
+                "action": "charging-stop",
+            },
+            "slim": {"enabled": True},
+        }
+        basis = online(status_version=16)
+        basis.update({
+            "chargeLimit": 97,
+            "rawChargeLimit": 95,
+            "soc": 96,
+            "charging": False,
+            "completedDesiredVersion": 2,
+            "lastCommandId": "slim-stop",
+            "commandStatus": "confirmed",
+            "commandAction": "charging-stop",
+            "dataTimestamp": (T0 + timedelta(minutes=1)).isoformat(),
+            "updatedAt": (T0 + timedelta(minutes=1)).isoformat(),
+            "slimDecision": {
+                "enabled": True,
+                "appLaden": False,
+                "laatsteSlimStop": None,
+                "laatsteSlimStopSoc": None,
+            },
+        })
+        remote = FakeRemote({
+            "desired/c10.json": requested,
+            "actual/c10.json": basis,
+            "slim-state.json": {"slim": {"leap": True}},
+        })
+        adapter = Mock()
+        adapter.read_status.return_value = {
+            "chargeLimit": 97,
+            "rawChargeLimit": 95,
+            "soc": 96,
+            "charging": False,
+            "asleep": False,
+            "dataTimestamp": (T0 + timedelta(minutes=3)).isoformat(),
+            "updatedAt": (T0 + timedelta(minutes=3)).isoformat(),
+        }
+        actual, state = c10_driver.run_driver(
+            args(), remote, adapter, T0 + timedelta(minutes=2), Mock()
+        )
+        self.assertEqual(state, "observed")
+        self.assertEqual(actual["completedDesiredVersion"], 3)
+        self.assertEqual(actual["lastCommand"]["commandId"], "slim-stop")
+        self.assertEqual(actual["slimDecision"]["laatsteSlimStop"], basis["updatedAt"])
+        self.assertEqual(actual["slimDecision"]["laatsteSlimStopSoc"], 96)
+
+    def test_handmatige_laadacties_werken_de_slimsessie_bij(self):
+        for action, charging, verwacht in (
+            ("charging-start", False, True),
+            ("charging-stop", True, False),
+        ):
+            with self.subTest(action=action):
+                remote = self.remote()
+                basis = online()
+                basis.update({
+                    "charging": charging,
+                    "slimDecision": {"enabled": True, "appLaden": not verwacht},
+                })
+                requested = c10_goal.new_desired(
+                    remote.data["desired/c10.json"],
+                    basis,
+                    f"manual-{action}",
+                    None,
+                    T0.isoformat(),
+                    action=action,
+                    source="manual",
+                )
+                remote.data["desired/c10.json"] = requested
+                remote.data["actual/c10.json"] = basis
+                adapter = SlimAdapter([])
+                adapter.charging = charging
+                decider = Mock()
+                actual, state = c10_driver.run_driver(
+                    args(), remote, adapter, T0 + timedelta(minutes=2), Mock(),
+                    slim_decider=decider,
+                )
+                self.assertEqual(state, "confirmed")
+                self.assertEqual(actual["slimDecision"]["appLaden"], verwacht)
+                decider.assert_not_called()
+
     def test_mislukte_desired_publicatie_blokkeert_het_auto_commando(self):
         events = []
         remote = self.remote()
