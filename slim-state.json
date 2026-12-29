@@ -29,11 +29,11 @@
   },
   "laatsteSlimStop": {
     "leap": "2026-12-29T11:45:01+00:00",
-    "tesla": "2026-12-27T06:25:24+00:00"
+    "tesla": "2026-12-29T17:47:08+00:00"
   },
   "laatsteSlimStopSoc": {
     "leap": 95,
-    "tesla": 57
+    "tesla": 35
   },
   "limietHerstel": {
     "leap": 97,
@@ -70,5 +70,5 @@
       "nodig": 6
     }
   },
-  "updatedAt": "2026-12-29T17:48:19+00:00"
+  "updatedAt": "2026-12-29T17:49:11+00:00"
 }
