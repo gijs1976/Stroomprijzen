@@ -1,12 +1,12 @@
-const CACHE = "stroomprijzen-v453";
+const CACHE = "stroomprijzen-v454";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json?v=453",
-  "./favicon.svg?v=453",
-  "./css/style.css?v=453",
-  "./js/app.js?v=453",
-  "./js/prices.js?v=453",
+  "./manifest.json?v=454",
+  "./favicon.svg?v=454",
+  "./css/style.css?v=454",
+  "./js/app.js?v=454",
+  "./js/prices.js?v=454",
 ];
 
 self.addEventListener("install", (event) => {

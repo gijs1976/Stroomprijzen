@@ -163,12 +163,14 @@ test("beide auto-renders geven de opgeloste thuiswaarde aan de meter door", () =
   }
 });
 
-test("alle accubalken reserveren dezelfde breedte voor een SOC van 100%", () => {
+test("alle percentagevakken hebben de vaste breedte van 100%", () => {
   const start = css.indexOf(".car-soc {");
   const end = css.indexOf("}", start);
   assert.ok(start >= 0 && end > start);
   const block = css.slice(start, end);
-  assert.match(block, /min-width:\s*2\.5em;/);
+  assert.match(block, /width:\s*40px;/);
+  assert.match(block, /flex-shrink:\s*0;/);
+  assert.doesNotMatch(block, /min-width:/);
   assert.match(block, /text-align:\s*right;/);
 });
 
@@ -178,6 +180,8 @@ test("alle accubalken hebben niet-interactieve stippellijnen op 25, 50 en 75 pro
   assert.ok(start >= 0 && end > start);
   const block = css.slice(start, end);
   assert.match(block, /repeating-linear-gradient\(to bottom,/);
+  assert.equal((block.match(/#fff 0 2px/g) || []).length, 3);
+  assert.doesNotMatch(block, /rgba\(127, 127, 127/);
   assert.match(block, /pointer-events:\s*none;/);
   for (const pct of [25, 50, 75]) {
     assert.ok(block.includes(`${pct}% 0 / 1px 100% no-repeat`));
