@@ -2,13 +2,13 @@
   "vehicle": "C10",
   "soc": 96,
   "rangeKm": 139,
-  "charging": true,
+  "charging": false,
   "plugged": true,
-  "powerKw": 2.314,
-  "restLaadtijdMin": 10,
+  "powerKw": 0.0,
+  "restLaadtijdMin": null,
   "chargeLimit": 97,
-  "rawChargeLimit": 97,
-  "socSetting": 97,
+  "rawChargeLimit": 95,
+  "socSetting": 95,
   "driving": false,
   "parked": true,
   "speedKmh": 0.0,
@@ -16,7 +16,7 @@
   "lat": 52.14,
   "lon": 5.24,
   "asleep": false,
-  "limietVerlaagd": false,
+  "limietVerlaagd": true,
   "completedDesiredVersion": 2,
   "lastCommand": {
     "commandId": "live-start-97-20261229-1",
@@ -26,11 +26,32 @@
     "action": "charging-start"
   },
   "car": "c10",
-  "statusVersion": 15,
+  "statusVersion": 16,
   "sourceRunId": "52538898324",
-  "dataTimestamp": "2026-12-29T14:14:45+00:00",
-  "updatedAt": "2026-12-29T14:14:48+00:00",
+  "dataTimestamp": "2026-12-29T14:14:54+00:00",
+  "updatedAt": "2026-12-29T14:14:57+00:00",
   "lastCommandId": "slim-7dda8a16191e43ab860ff25539b669aa",
-  "commandStatus": "running",
-  "commandAction": "charging-stop"
+  "commandStatus": "confirmed",
+  "commandAction": "charging-stop",
+  "slimDecision": {
+    "enabled": true,
+    "updatedAt": "2026-12-29T14:14:42.890925+00:00",
+    "laadblokken": {
+      "uren": [
+        1798596000000
+      ],
+      "melding": "",
+      "nodig": 1
+    },
+    "appLaden": false,
+    "teLangzaam": "",
+    "action": "charging-stop",
+    "reason": "buiten de slimme uren",
+    "laatsteSlimStop": null,
+    "laatsteSlimStopSoc": null,
+    "laatsteSoc": 96,
+    "laatsteLimiet": 97,
+    "commandId": "slim-7dda8a16191e43ab860ff25539b669aa",
+    "commandStatus": "confirmed"
+  }
 }
