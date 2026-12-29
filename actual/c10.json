@@ -18,8 +18,8 @@
   "asleep": false,
   "limietVerlaagd": true,
   "car": "c10",
-  "statusVersion": 8,
-  "sourceRunId": "52524124285",
+  "statusVersion": 9,
+  "sourceRunId": "52524197329",
   "dataTimestamp": "2026-12-29T12:31:12+00:00",
-  "updatedAt": "2026-12-29T12:49:42+00:00"
+  "updatedAt": "2026-12-29T12:50:11+00:00"
 }
