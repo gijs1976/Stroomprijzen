@@ -114,6 +114,41 @@ class LeapmotorConfirmationTest(unittest.TestCase):
         self.assertFalse(bevestigd)
         self.assertEqual(schrijf.call_args.args[0]["chargeLimit"], 90)
 
+    def test_echte_statusmapping_bevestigt_handmatige_limiet_onder_herstelweergave(self):
+        vehicle = types.SimpleNamespace(vin="test-vin", car_type="C10")
+        status = types.SimpleNamespace(
+            battery=types.SimpleNamespace(soc=100),
+            collect_time=None,
+            driving=None,
+            location=None,
+        )
+        client = Mock()
+        client.get_vehicle_status.return_value = status
+        client.get_charge_schedule.return_value = {"chargesoc": 90, "percent": 90}
+        client.get_vehicle_raw_status.return_value = {}
+        with (
+            patch.object(leapmotor_status, "herstel_limiet_uit_state", return_value=100),
+            patch.object(leapmotor_status, "is_thuis", return_value=True),
+            patch.object(leapmotor_status.thuis_check, "thuis_punt", return_value=None),
+        ):
+            payload = leapmotor_status.verzamel_status(client, vehicle)
+
+        self.assertEqual(payload["chargeLimit"], 100)
+        self.assertTrue(payload["limietVerlaagd"])
+        with (
+            patch.object(leapmotor_command, "verzamel_status", return_value=payload),
+            patch.object(leapmotor_command, "schrijf_status") as schrijf,
+        ):
+            bevestigd = leapmotor_command.lees_en_schrijf_status(
+                Mock(), Mock(), "set-charging-limit", "90", timeout=0
+            )
+
+        self.assertTrue(bevestigd)
+        geschreven = schrijf.call_args.args[0]
+        self.assertEqual(geschreven["rawChargeLimit"], 90)
+        self.assertEqual(geschreven["chargeLimit"], 90)
+        self.assertNotIn("limietVerlaagd", geschreven)
+
 
 class TeslaConfirmationTest(unittest.TestCase):
     def voer_status_uit(self, limiet):
