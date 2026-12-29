@@ -8,8 +8,8 @@ import {
   mapPubliekePrijzen,
   niceScale,
   zonedTimeToUtcMs,
-} from "./prices.js?v=448";
-import { commandState, goalCommandState, goalTarget } from "./car-state.js?v=448";
+} from "./prices.js?v=449";
+import { commandState, goalCommandState, goalTarget } from "./car-state.js?v=449";
 
 const PUBLIC_API_URL = "https://public.api.energyzero.nl/public/v1/prices";
 const HOUR_MS = 3600000;
@@ -1031,6 +1031,7 @@ let teslaCharging = false;
 let teslaWasLaden = readWasLaden(TESLA_WASLADEN_KEY);
 let teslaStopGezien = false;
 let leapCharging = false;
+let leapChargePending = null;
 let leapBusy = false;
 let leapWasLaden = readWasLaden(LEAP_WASLADEN_KEY);
 let leapStopGezien = false;
@@ -1501,6 +1502,15 @@ function werkC10SlimDecisionBij(data) {
   }
 }
 
+function werkLeapChargeKlasseBij(data, view = data) {
+  const status = data || {};
+  const meting = view || status;
+  const pending = leapChargePending;
+  leapCharging = pending ? pending === "charging-start" : meting.charging === true;
+  el.leapCharge.classList.toggle("on", leapCharging);
+  el.leapCharge.classList.toggle("off", !pending && (status.asleep === true || !(status.plugged || status.charging)));
+}
+
 function renderLeapStatus(data) {
   lastLeapData = data;
   verwerkC10DoelState(data);
@@ -1638,32 +1648,33 @@ function renderLeapStatus(data) {
   } else {
     zetSlimMelding(el.leapSlimMsg, null);
   }
-  leapCharging = leapView.charging === true;
+  verwerkC10ActieState(data);
+  werkLeapChargeKlasseBij(data, leapView);
   el.leapWake.hidden = data.asleep !== true;
-  el.leapCharge.classList.toggle("on", leapCharging);
-  // bij slaapstand het bed-icoon tonen en de laadknop áltijd verbergen (ook als hij "aan" staat)
-  el.leapCharge.classList.toggle("off", data.asleep === true || !(data.plugged || data.charging));
   // idem: bij pending doel-wijziging (doelVerwacht) sowieso niet klaar
-  const klaar = !leapCharging && data.plugged === true && !doelVerwacht.leap
+  const klaar = !leapChargePending && !leapCharging && data.plugged === true && !doelVerwacht.leap
     && data.soc !== null && data.soc !== undefined
     && data.chargeLimit !== null && data.chargeLimit !== undefined
     && data.soc >= data.chargeLimit;
   el.leapCharge.classList.toggle("klaar", klaar);
   leapKlaar = klaar;
-  const slimBeheert = !klaar && el.leapSlim.checked
+  const slimBeheert = !leapChargePending && !klaar && el.leapSlim.checked
     && thuis === true && data.plugged === true;
   el.leapCharge.classList.toggle("locked", slimBeheert);
-  const vakTitel = klaar
+  let vakTitel = klaar
     ? "Laden klaar volgens de auto \u00b7 tik voor statusverversing"
     : slimBeheert
       ? "Slim laden regelt het laden \u2014 zet de toggle uit voor handmatig laden"
       : "Laden starten of stoppen";
+  if (leapChargePending) {
+    vakTitel = leapChargePending === "charging-start" ? "Laden starten …" : "Laden stoppen …";
+    el.leapText.textContent = leapChargePending === "charging-start" ? "Laden wordt gestart…" : "Laden wordt gestopt…";
+  }
   el.leapCharge.title = vakTitel;
   el.leapCharge.setAttribute("aria-label", vakTitel);
   if (data.slimDecision?.error) {
     zetSlimMelding(el.leapSlimMsg, `Slim laden kon niet worden berekend (${data.slimDecision.error})`, "slim-msg waarschuwing");
   }
-  verwerkC10ActieState(data);
   el.leapStatus.hidden = false;
   minLadenBijOpen("leap");
   if (state.days.size > 0) render();
@@ -1718,7 +1729,7 @@ async function forceLeapPoll(dispatch = true, blink = true, reden = "tik op boll
   watchLeapStatus(before, undefined, blink);
 }
 
-const APP_VERSION = "v448";
+const APP_VERSION = "v449";
 function renderUpdated() {
   el.updated.textContent = `Laatst vernieuwd om ${new Intl.DateTimeFormat("nl-NL", {
     timeZone: TZ,
@@ -2776,6 +2787,7 @@ function watchLeapStatus(before, verwachting, blink = true) {
   const deadline = Date.now() + (verwachting === "stopped" ? 60000 : 240000);
   const optimistischTot = Date.now() + 180000;
   const stop = () => {
+    if (verwachting === "charging" || verwachting === "stopped") leapChargePending = null;
     clearInterval(leapWatchTimer);
     leapWatchTimer = null;
     leapPolling = false;
@@ -2905,23 +2917,34 @@ function dispatchLeapCommand(inputs, behoudWatch = false, commandId = null) {
 }
 
 async function leapCommand(actie) {
-  if (leapBusy) return;
+  if (leapBusy || leapChargePending) return;
   if (!readLeapPat()) {
     el.leapToken.hidden = false;
     el.leapPat.focus();
     return;
   }
+  stopLeapWatch();
   leapBusy = true;
   const commandStartedAt = Date.now();
-  if (actie === "wake") el.leapText.textContent = "Wordt gewekt…";
+  if (actie === "charging-start" || actie === "charging-stop") {
+    leapChargePending = actie;
+    leapKlaar = false;
+    werkLeapChargeKlasseBij(lastLeapData || {});
+    const melding = actie === "charging-start" ? "Laden wordt gestart…" : "Laden wordt gestopt…";
+    el.leapText.textContent = melding;
+    el.leapCharge.title = melding;
+    el.leapCharge.setAttribute("aria-label", melding);
+  } else if (actie === "wake") {
+    el.leapText.textContent = "Wordt gewekt…";
+  }
   try {
-    const response = await dispatchLeapCommand({ actie });
+    const response = await dispatchLeapCommand({ actie }, true);
     if (response && response.ok) {
       if (actie === "charging-start") {
         leapCharging = true;
         leapStopGezien = false;
         schrijfAppLaden(LEAP_APPLADEN_KEY, true);
-        el.leapText.textContent = "Laden wordt gestart\u2026";
+        el.leapText.textContent = "Laden wordt gestart…";
         el.leapCharge.classList.add("on");
         setSlim(el.leapSlim, LEAP_SLIM_KEY, false, "leap");
         startLaadMonitor("leap");
@@ -2930,18 +2953,22 @@ async function leapCommand(actie) {
         leapCharging = false;
         leapStopGezien = true;
         schrijfAppLaden(LEAP_APPLADEN_KEY, false);
-        el.leapText.textContent = "Laden wordt gestopt\u2026";
+        el.leapText.textContent = "Laden wordt gestopt…";
         el.leapCharge.classList.remove("on");
         watchLeapStatus(lastLeapUpdatedAt, "stopped");
       } else if (actie === "wake") {
         await leesStatusNaWake("leap", commandStartedAt);
       }
     } else {
+      leapChargePending = null;
       stopLeapWatch();
+      werkLeapChargeKlasseBij(lastLeapData || {});
       el.leapText.textContent = `Commando mislukt: GitHub antwoordde ${response ? response.status : "een fout"}.`;
     }
   } catch (error) {
+    leapChargePending = null;
     stopLeapWatch();
+    werkLeapChargeKlasseBij(lastLeapData || {});
     el.leapText.textContent = `Commando mislukt: ${error.message}`;
   } finally {
     leapBusy = false;
@@ -3051,7 +3078,7 @@ setInterval(load, 3600000);
 if ("serviceWorker" in navigator) {
   // updateViaCache: "none" -> browser checkt sw.js altijd vers via netwerk,
   // dus een nieuwe deploy is bij heropenen van de app direct actief
-  navigator.serviceWorker.register("./sw.js?v=448", { updateViaCache: "none" });
+  navigator.serviceWorker.register("./sw.js?v=449", { updateViaCache: "none" });
 }
 
 el.teslaDot.addEventListener("click", forceTeslaPoll);

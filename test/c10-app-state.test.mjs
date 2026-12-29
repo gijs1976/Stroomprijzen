@@ -21,6 +21,11 @@ function classList() {
     add: (...names) => names.forEach(name => values.add(name)),
     remove: (...names) => names.forEach(name => values.delete(name)),
     contains: name => values.has(name),
+    toggle: (name, force) => {
+      const enabled = force === undefined ? !values.has(name) : force;
+      if (enabled) values.add(name);
+      else values.delete(name);
+    },
   };
 }
 
@@ -93,6 +98,8 @@ test("app gebruikt de nieuwe status-, desired- en dispatch-bestanden", () => {
   const render = fragment("function renderLeapStatus", "\nasync function forceLeapPoll");
   assert.equal(render.split("verwerkC10DoelState(data)").length - 1, 1);
   assert.ok(render.indexOf("verwerkC10DoelState(data)") < render.indexOf("const leapView"));
+  assert.ok(render.indexOf("verwerkC10ActieState(data)") < render.indexOf("werkLeapChargeKlasseBij(data, leapView)"));
+  assert.ok(render.indexOf("werkLeapChargeKlasseBij(data, leapView)") < render.indexOf("const klaar = !leapChargePending"));
   assert.match(swSource, /"\.\/js\/car-state\.js\?v=\d+"/);
   assert.match(swSource, /\/actual\/c10\.json/);
   assert.match(swSource, /\/desired\/c10\.json/);
@@ -322,6 +329,89 @@ test("resterende C10-acties gebruiken ook c10-desired", async () => {
   assert.equal(calls[0].inputs.goalSoc, "");
   assert.ok(!("actie" in calls[0].inputs));
   assert.ok(!("clientId" in calls[0].inputs));
+});
+
+function chargeContext(dispatch) {
+  const chargeClasses = classList();
+  const context = {
+    console,
+    Date,
+    el: {
+      leapToken: { hidden: true },
+      leapPat: { focus() {} },
+      leapText: { textContent: "" },
+      leapCharge: {
+        classList: chargeClasses,
+        title: "",
+        setAttribute(name, value) { this[name] = value; },
+      },
+      leapDot: { classList: classList() },
+      leapSlim: { checked: false },
+    },
+    leapBusy: false,
+    leapChargePending: null,
+    leapCharging: false,
+    leapKlaar: false,
+    leapStopGezien: false,
+    lastLeapData: { charging: false, plugged: true, asleep: false },
+    lastLeapUpdatedAt: null,
+    LEAP_APPLADEN_KEY: "app-laden",
+    LEAP_SLIM_KEY: "slim",
+    readLeapPat: () => "token",
+    stopLeapWatch: () => {},
+    dispatchLeapCommand: dispatch,
+    schrijfAppLaden: () => {},
+    setSlim: () => {},
+    startLaadMonitor: () => {},
+    watchLeapStatus: () => {},
+    leesStatusNaWake: async () => {},
+  };
+  vm.createContext(context);
+  vm.runInContext(fragment("function werkLeapChargeKlasseBij", "\nfunction renderLeapStatus"), context);
+  vm.runInContext(fragment("async function leapCommand", "\nfunction leapToggleCharge"), context);
+  return { context, chargeClasses };
+}
+
+test("C10 start geeft direct groene feedback en blokkeert herhaalde tikken", async () => {
+  const calls = [];
+  let resolveDispatch;
+  const { context, chargeClasses } = chargeContext((...args) => {
+    calls.push(args);
+    return new Promise(resolve => { resolveDispatch = resolve; });
+  });
+  const command = context.leapCommand("charging-start");
+  assert.equal(chargeClasses.contains("on"), true);
+  assert.equal(chargeClasses.contains("off"), false);
+  assert.equal(context.el.leapText.textContent, "Laden wordt gestart…");
+  assert.equal(context.leapChargePending, "charging-start");
+  await context.leapCommand("charging-stop");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1], true);
+  resolveDispatch({ ok: true });
+  await command;
+  assert.equal(context.leapChargePending, "charging-start");
+});
+
+test("C10 stop geeft direct feedback en herstelt bij een fout", async () => {
+  const { context, chargeClasses } = chargeContext(async () => ({ ok: true }));
+  context.lastLeapData.charging = true;
+  context.leapCharging = true;
+  chargeClasses.add("on");
+  const command = context.leapCommand("charging-stop");
+  assert.equal(chargeClasses.contains("on"), false);
+  assert.equal(context.el.leapText.textContent, "Laden wordt gestopt…");
+  assert.equal(context.leapChargePending, "charging-stop");
+  await command;
+  assert.equal(context.leapChargePending, "charging-stop");
+
+  const failed = chargeContext(async () => ({ ok: false, status: 500 }));
+  failed.context.lastLeapData.charging = true;
+  failed.context.leapCharging = true;
+  failed.chargeClasses.add("on");
+  await failed.context.leapCommand("charging-stop");
+  assert.equal(failed.context.leapChargePending, null);
+  assert.equal(failed.chargeClasses.contains("on"), true);
+  assert.match(failed.context.el.leapText.textContent, /500/);
 });
 
 test("C10 desired dispatcht goalSoc, commandId en requestedAt", async () => {
