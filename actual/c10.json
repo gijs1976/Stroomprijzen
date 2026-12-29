@@ -17,8 +17,10 @@
   "lon": 5.24,
   "asleep": false,
   "car": "c10",
-  "statusVersion": 2,
-  "sourceRunId": "52512911478",
-  "dataTimestamp": "2026-12-29T10:28:28+00:00",
-  "updatedAt": "2026-12-29T11:41:16.730401+00:00"
+  "statusVersion": 3,
+  "sourceRunId": "52515129462",
+  "dataTimestamp": "2026-12-29T11:45:54+00:00",
+  "updatedAt": "2026-12-29T11:55:09.671419+00:00",
+  "lastCommandId": "controlled-test-1798545144462-67de3a4c",
+  "commandStatus": "running"
 }
