@@ -196,6 +196,7 @@ class C10Adapter:
         device_id = (restored or {}).get("deviceId")
         if self.force_login:
             restored = None
+            device_id = None
         self.client = self.client_factory(
             username=self.username,
             password=self.password,

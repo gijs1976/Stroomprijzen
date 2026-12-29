@@ -64,7 +64,8 @@ Met de optionele string `cacheKey` herstelt de workflow één exacte Actions-cac
 plaats van de nieuwste sessiecaches. Alleen keys met prefix `c10-session-` zijn
 toegestaan. Bij een ontbrekende exacte key stopt de workflow vóór de adapter, zodat
 deze herstelroute nooit stilletjes een volledige login start. Een lege `cacheKey`
-behoudt het standaardgedrag.
+behoudt het standaardgedrag. Bij `forceLogin` krijgt de client een nieuwe device-id,
+zoals bij de eerdere losse loginroute; alleen sessieherstel hergebruikt de bestaande id.
 
 ### `c10-desired.yml`
 

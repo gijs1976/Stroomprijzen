@@ -29,7 +29,8 @@ class FakeClient:
     def __init__(self, login_dir, vehicles=None, **kwargs):
         self.login_dir = Path(login_dir)
         self.vehicles = vehicles or [types.SimpleNamespace(vin="c10-vin", car_type="C10")]
-        self.device_id = kwargs.get("device_id") or "stable-device"
+        self.device_id_argument = kwargs.get("device_id")
+        self.device_id = self.device_id_argument or "stable-device"
         self.user_id = None
         self.token = None
         self.refresh_token = None
@@ -356,18 +357,26 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(lees.call_count, 2)
             sleep.assert_called_once_with(5)
 
-    def test_force_login_is_een_expliciete_nieuwe_login_met_dezelfde_device_id(self):
+    def test_force_login_start_met_een_nieuwe_device_id_en_herstel_met_de_bestaande(self):
         with tempfile.TemporaryDirectory() as root:
             adapter = self.maak_adapter(root)
             with patch.object(c10_adapter, "verzamel_status", return_value={"soc": 90}):
                 adapter.read_status()
             adapter.close()
-            forced = self.maak_adapter(root, work_name="work-2", force_login=True)
+
+            restored = self.maak_adapter(root, work_name="work-2")
+            with patch.object(c10_adapter, "verzamel_status", return_value={"soc": 90}):
+                restored.read_status()
+            self.assertEqual(restored.session_state, "restored")
+            self.assertEqual(restored.client.device_id_argument, "stable-device")
+            restored.close()
+
+            forced = self.maak_adapter(root, work_name="work-3", force_login=True)
             with patch.object(c10_adapter, "verzamel_status", return_value={"soc": 90}):
                 forced.read_status()
             self.assertEqual(forced.session_state, "login")
             self.assertEqual(forced.auth_summary()["logins"], 1)
-            self.assertEqual(forced.client.device_id, "stable-device")
+            self.assertIsNone(forced.client.device_id_argument)
             forced.close()
 
     def test_auth_summary_toont_alleen_veilige_api_metadata(self):
