@@ -177,7 +177,8 @@ laden en slim laden gebruiken allemaal dezelfde geserialiseerde driver en
 sessiecache. De oude Leapmotor-status- en commando-workflows zijn verwijderd.
 
 - **C10 driver** meet de status, berekent de slimbeslissing en voert openstaande
-  commando's uit. `forceLogin` is alleen voor een expliciete eenmalige login.
+  commando's uit. `forceLogin` is alleen voor een expliciete eenmalige login;
+  `cacheKey` herstelt desgewenst één exacte eerdere sessiecache zonder login.
 - **C10 desired** persisteert eerst de actie in `desired/c10.json` en dispatcht
   daarna pas de driver. Deze workflow kan **echte auto-commando's versturen** en
   is daarom niet bedoeld voor read-only tests.

@@ -187,6 +187,15 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("C10_FORCE_LOGIN", workflow)
         self.assertIn("forceLogin", workflow)
 
+    def test_exacte_cachekey_valideert_en_mag_nooit_stil_een_login_starten(self):
+        workflow = self.lees("c10-driver.yml")
+        self.assertIn("cacheKey:", workflow)
+        self.assertIn("c10-session-*) ;;", workflow)
+        self.assertIn("inputs.cacheKey || format(", workflow)
+        self.assertIn("fail-on-cache-miss: \"${{ inputs.cacheKey != '' }}\"", workflow)
+        self.assertIn("path: /tmp/stroomprijzen-c10-session", workflow)
+        self.assertNotIn("stroomrijzen", workflow)
+
 
 class ActualPublisherTest(unittest.TestCase):
     def test_ongewijzigde_actual_wordt_niet_gecommit(self):

@@ -60,6 +60,12 @@ De workflow heeft een optionele boolean `forceLogin`. Die is uitsluitend bedoeld
 voor een expliciete eenmalige volledige login en sessievervanging. Zonder deze
 optie volgt na een tokenfout hoogstens één refresh, geen automatische volledige login.
 
+Met de optionele string `cacheKey` herstelt de workflow één exacte Actions-cache in
+plaats van de nieuwste sessiecaches. Alleen keys met prefix `c10-session-` zijn
+toegestaan. Bij een ontbrekende exacte key stopt de workflow vóór de adapter, zodat
+deze herstelroute nooit stilletjes een volledige login start. Een lege `cacheKey`
+behoudt het standaardgedrag.
+
 ### `c10-desired.yml`
 
 De workflow accepteert:
@@ -94,8 +100,8 @@ en worden niet in status-JSON of logs geprint.
 Bij een geldige cache herstelt de adapter token, device-id, sign-materiaal en
 accountcertificaat. Een tokenfout geeft één expliciete refresh en één nieuwe
 poging. Een mislukte refresh wordt niet door een blind loginretry gemaskeerd.
-Alleen een ontbrekende/ongeldige cache of expliciete `forceLogin` start een
-volledige login. Een driver-crash overschrijft de laatste goede cache niet;
+Bij de standaardroute start een ontbrekende/ongeldige cache of expliciete
+`forceLogin` een volledige login. Een driver-crash overschrijft de laatste goede cache niet;
 de workflow slaat de sessie alleen op na een afgerond driver-proces zonder exception
 en zonder `failed`- of `stale`-resultaat.
 

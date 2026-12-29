@@ -10,6 +10,11 @@ on:
         type: boolean
         required: false
         default: false
+      cacheKey:
+        description: "Optionele exacte Actions-cachekey; leeg voor nieuwste sessiecaches"
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   group: c10-driver
@@ -34,13 +39,23 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Valideer exacte cachekey
+        if: inputs.cacheKey != ''
+        env:
+          CACHE_KEY: ${{ inputs.cacheKey }}
+        run: |
+          case "$CACHE_KEY" in
+            c10-session-*) ;;
+            *) echo "Ongeldige cachekey; alleen c10-session-* is toegestaan"; exit 1 ;;
+          esac
+
       - name: Herstel C10-sessie
         uses: actions/cache/restore@v4
         with:
           path: /tmp/stroomprijzen-c10-session
-          key: c10-session-restore-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            c10-session-
+          key: "${{ inputs.cacheKey || format('c10-session-restore-{0}-{1}', github.run_id, github.run_attempt) }}"
+          restore-keys: "${{ inputs.cacheKey == '' ? 'c10-session-' : '' }}"
+          fail-on-cache-miss: "${{ inputs.cacheKey != '' }}"
 
       - name: Installeer leapmotor-api
         run: pip install leapmotor-api==0.6.0
