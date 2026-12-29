@@ -192,6 +192,8 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("cacheKey:", workflow)
         self.assertIn("c10-session-*) ;;", workflow)
         self.assertIn("inputs.cacheKey || format(", workflow)
+        self.assertIn("inputs.cacheKey == '' && 'c10-session-' || ''", workflow)
+        self.assertNotIn(" ? ", workflow)
         self.assertIn("fail-on-cache-miss: \"${{ inputs.cacheKey != '' }}\"", workflow)
         self.assertIn("path: /tmp/stroomprijzen-c10-session", workflow)
         self.assertNotIn("stroomrijzen", workflow)

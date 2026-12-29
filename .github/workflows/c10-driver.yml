@@ -54,7 +54,7 @@ jobs:
         with:
           path: /tmp/stroomprijzen-c10-session
           key: "${{ inputs.cacheKey || format('c10-session-restore-{0}-{1}', github.run_id, github.run_attempt) }}"
-          restore-keys: "${{ inputs.cacheKey == '' ? 'c10-session-' : '' }}"
+          restore-keys: "${{ inputs.cacheKey == '' && 'c10-session-' || '' }}"
           fail-on-cache-miss: "${{ inputs.cacheKey != '' }}"
 
       - name: Installeer leapmotor-api
