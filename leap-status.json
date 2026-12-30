@@ -16,6 +16,6 @@
   "lat": 52.14,
   "lon": 5.24,
   "dataTimestamp": "2026-12-30T13:54:56+00:00",
-  "asleep": false,
-  "updatedAt": "2026-12-30T13:57:02+00:00"
+  "asleep": true,
+  "updatedAt": "2026-12-30T23:39:30+00:00"
 }
