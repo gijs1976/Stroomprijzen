@@ -36,11 +36,11 @@
     "tesla": 89
   },
   "limietHerstel": {
-    "leap": 95,
+    "leap": null,
     "tesla": null
   },
   "appLaden": {
-    "leap": false,
+    "leap": true,
     "tesla": false
   },
   "teLangzaam": {
@@ -54,10 +54,10 @@
   "laadblokken": {
     "leap": {
       "uren": [
-        1798851600000,
-        1798855200000,
-        1798858800000,
-        1798862400000
+        1798869600000,
+        1798873200000,
+        1798887600000,
+        1798891200000
       ],
       "melding": "",
       "nodig": 4
@@ -68,5 +68,5 @@
       "nodig": null
     }
   },
-  "updatedAt": "2027-01-02T00:26:05+00:00"
+  "updatedAt": "2027-01-02T06:55:50+00:00"
 }
